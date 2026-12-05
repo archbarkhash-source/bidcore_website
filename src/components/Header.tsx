@@ -9,7 +9,7 @@ import { PRODUCTS, appLoginUrl } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
 import CountrySwitch from "@/components/CountrySwitch";
 
-// Products are the primary navigation. Marketplace = shop for products, suppliers and equipment; Explore = find companies and services.
+// Products are the primary navigation. Explore = find contractors, people and equipment.
 const PRODUCTS_LINKS = PRODUCTS.map((p) => ({ label: `BidcoreAI ${p.name}`, href: p.href }));
 
 interface NavLink {
@@ -29,15 +29,12 @@ const PRODUCTS_GROUPS: NavGroup[] = [
   { heading: "Construction software", links: [{ label: "All software products", href: "/products" }, ...PRODUCTS_LINKS] },
 ];
 
-// Explore = find contractors, services, vendors, people and equipment, list your own company, and help. (There is no separate Marketplace tab any more: the
-// Marketplace pages are reached from here and from the home page.)
+// Explore = find contractors, people and equipment, list your own company, and help.
 const EXPLORE_GROUPS: NavGroup[] = [
   {
     heading: "Find",
     links: [
       { label: "Find Contractors", href: "/contractors" },
-      { label: "Find Services", href: "/supply/services" },
-      { label: "Find Vendors", href: "/supply/companies?type=Supplier" },
       { label: "Site Engineers", href: "/professionals?role=Site+Engineer" },
       { label: "QA / QC Engineers", href: "/professionals?role=QA+%2F+QC+Engineer" },
       { label: "Surveyors", href: "/professionals?role=Surveyor" },
@@ -48,8 +45,7 @@ const EXPLORE_GROUPS: NavGroup[] = [
   {
     heading: "List your company",
     links: [
-      { label: "List Your Construction Services", href: "/supply/list-your-company" },
-      // A separate step from the Marketplace listing: company details for Tender Connect, so EPC companies can find the company and invite it to tender.
+      // Company details for Tender Connect, so EPC companies can find the company and invite it to tender.
       { label: "Add Your Company Info", href: "/add-company" },
     ],
   },

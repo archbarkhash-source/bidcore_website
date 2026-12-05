@@ -66,11 +66,6 @@ export const SOLUTIONS: Solution[] = [
         body: "Purchase orders, a procurement log and change orders; resource planning, work packages and subcontractor capacity; daily progress reports.",
         link: { label: "BidcoreAI Sync", href: SITE },
       },
-      {
-        title: "Find suppliers and manufacturers",
-        body: "Search suppliers and vendors for products and services across India.",
-        link: { label: "Suppliers and Vendors", href: "/supply" },
-      },
     ],
   },
   {
@@ -141,11 +136,6 @@ export const SOLUTIONS: Solution[] = [
         link: { label: "Tender Connect", href: TC },
       },
       {
-        title: "Find suppliers and manufacturers",
-        body: "Find suppliers, manufacturers and equipment providers.",
-        link: { label: "Suppliers and Vendors", href: "/supply" },
-      },
-      {
         title: "Control cost through delivery",
         body: "Budget and cost control, purchase orders and change orders.",
         link: { label: "BidcoreAI Sync", href: PM },
@@ -184,11 +174,6 @@ export const SOLUTIONS: Solution[] = [
         link: { label: "Tender Connect", href: TC },
       },
       {
-        title: "Be found by contractors",
-        body: "Build a company profile and list your construction services so general contractors and procurement teams can discover you.",
-        link: { label: "List Your Construction Services", href: "/supply/list-your-company" },
-      },
-      {
         title: "Plan crews and equipment",
         body: "A subcontractor workspace for crew and resource planning, with jobs and work orders you receive from contractors.",
         link: { label: "BidcoreAI Sync", href: SITE },
@@ -224,11 +209,6 @@ export const SOLUTIONS: Solution[] = [
         title: "Workflows that fit how you work",
         body: "Tailor how tendering, project management, procurement and site operations work alongside the systems you already depend on.",
         link: { label: "BidcoreAI Sync", href: PM },
-      },
-      {
-        title: "Own a construction product or service?",
-        body: "List your construction services on Bidcore so contractors and procurement teams can find your products and services.",
-        link: { label: "List Your Construction Services", href: "/supply/list-your-company" },
       },
     ],
     note: "Custom solutions are scoped case by case. They are not a catalogue of ready-made connectors, so tell us what you need and we will discuss what is possible.",

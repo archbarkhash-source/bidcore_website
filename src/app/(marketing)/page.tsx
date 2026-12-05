@@ -10,7 +10,7 @@ import { PRODUCTS, signUpHref, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/li
 import { getProductPage } from "@/lib/product-pages";
 
 // The landing page is about ONE thing: BidcoreAI, the complete AI-integrated construction life-cycle solution for contractors (tender to handover).
-// Public tenders and the contractor directory follow as connected parts; the products & services marketplace is reached from the menu and footer, not from here. Live sections (companies, tenders) use real data from the BidcoreAI API; a section with no data is left out rather than filled
+// Public tenders and the contractor directory follow as connected parts. Live sections (companies, tenders) use real data from the BidcoreAI API; a section with no data is left out rather than filled
 // with placeholders, and nothing here is an invented count, rating or testimonial.
 export const revalidate = 60;
 

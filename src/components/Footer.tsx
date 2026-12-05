@@ -65,12 +65,8 @@ export default function Footer() {
       links: [
         { label: "Public Tenders", href: "/tenders" },
         { label: "Find Contractors", href: "/contractors" },
-        { label: "Find Services", href: "/supply/services" },
-        { label: "Find Vendors and Suppliers", href: "/supply/companies?type=Supplier" },
-        { label: "Find Products", href: "/supply/products" },
         { label: "Professionals", href: "/professionals" },
         { label: "Equipment", href: "/equipment" },
-        { label: "List Your Construction Services", href: "/supply/list-your-company" },
       ],
     },
     {

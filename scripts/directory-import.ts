@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { DIRECTORY_SCHEMA_SQL } from "../src/lib/directory-schema";
 import { DIRECTORY_TYPES, cleanEmail, cleanPhone, keyOf, normaliseWebsite, slugify } from "../src/lib/directory-core";
-import { parseCsv } from "../src/lib/marketplace/csv";
+import { parseCsv } from "../src/lib/csv";
 
 const DEFAULT_STATE: Record<string, string> = { mumbai: "Maharashtra", delhi: "Delhi", "new delhi": "Delhi" };
 

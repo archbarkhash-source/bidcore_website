@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/products" },
 };
 
-// The software catalogue. Not to be confused with the construction products that businesses promote in the Marketplace.
+// The software catalogue.
 // The top of the page matches the product pages (dark band, logo, headline, buttons, an illustration); only Tender Connect has a free trial.
 export default function ProductsIndex() {
   return (
@@ -26,12 +26,7 @@ export default function ProductsIndex() {
               BidcoreAI products for India &amp; Asia
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-200">
-              BidcoreAI Scale is takeoff and estimating. BidcoreAI Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect publishes tenders and manages quotations on its own. Looking for construction products and
-              suppliers instead? Visit the{" "}
-              <Link href="/supply" className="font-semibold text-white underline underline-offset-2 hover:text-amber-300">
-                supplier and vendor directory
-              </Link>
-              .
+              BidcoreAI Scale is takeoff and estimating. BidcoreAI Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect publishes tenders and manages quotations on its own.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/request-demo" className="w-full justify-center sm:w-auto inline-flex items-center gap-2 rounded-sm bg-white px-5 py-3 text-sm font-semibold uppercase tracking-wider text-brand-navy transition hover:bg-slate-200">

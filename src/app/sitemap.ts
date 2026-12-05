@@ -5,14 +5,13 @@ import { CONTRACTOR_CATEGORIES } from "@/lib/contractor-categories";
 import { PRODUCT_PAGES } from "@/lib/product-pages";
 import { SOLUTIONS } from "@/lib/solutions";
 import { GUIDE_PAGES } from "@/lib/guide-pages";
-import { sitemapEntries } from "@/lib/marketplace/queries";
 import { directorySitemap } from "@/lib/directory";
 import { db } from "@/lib/db";
 
 export const revalidate = 3600;
 
 // Only approved public content that answers 200 itself: the landing page, products and solutions, every PUBLISHED public tender, the contractor directory (each LISTED
-// company's page), listed professionals and equipment, and the published marketplace. Drafts, withdrawn / private tenders, unlisted profiles, forms, sign-in, the
+// company's page), and listed professionals and equipment. Drafts, withdrawn / private tenders, unlisted profiles, forms, sign-in, the
 // invitation portal, dashboards, the not-yet-public /software page and pages that only redirect elsewhere (/states, /cities ...) are never listed.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -40,10 +39,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/contractors`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     ...CONTRACTOR_CATEGORIES.map((c) => ({ url: `${SITE_URL}/contractors/${c.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
-    { url: `${SITE_URL}/supply`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    { url: `${SITE_URL}/supply/companies`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
-    { url: `${SITE_URL}/supply/products`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
-    { url: `${SITE_URL}/supply/services`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
   ];
   // Contractor directory: one page per LISTED company (directory companies and members who chose to be listed).
   for (const c of await directorySitemap()) pages.push({ url: `${SITE_URL}/contractor/${c.slug}`, lastModified: c.updatedAt, changeFrequency: "weekly", priority: 0.6 });
@@ -52,11 +47,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const l of listings)
     if (l.kind === "professional" || l.kind === "equipment")
       pages.push({ url: `${SITE_URL}/${l.kind === "professional" ? "professionals" : "equipment"}/${l.slug}`, lastModified: l.updatedAt, changeFrequency: "weekly", priority: 0.4 });
-  // Marketplace: only published companies / listings, and only categories that actually contain listings (no empty or duplicate pages).
-  const mp = await sitemapEntries();
-  for (const slug of mp.categories) pages.push({ url: `${SITE_URL}/supply/categories/${slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
-  for (const c of mp.companies) if (c.marketplaceSlug) pages.push({ url: `${SITE_URL}/supply/companies/${c.marketplaceSlug}`, lastModified: c.updatedAt, changeFrequency: "weekly", priority: 0.6 });
-  for (const l of mp.listings) pages.push({ url: `${SITE_URL}/supply/${l.kind === "product" ? "products" : "services"}/${l.slug}`, lastModified: l.updatedAt, changeFrequency: "weekly", priority: 0.5 });
   const res = await getTenderSitemap();
   if (res.ok) {
     for (const t of res.data.items) {

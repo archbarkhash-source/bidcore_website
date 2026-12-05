@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Building2, CalendarClock, Calculator, Cpu, FileText, ShoppingBag, Truck } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, Calculator, Cpu, FileText, Truck } from "lucide-react";
 import { SITE_URL } from "@/lib/bidcore-api";
 
 export const metadata: Metadata = {
   title: "About Bidcore | AI-Powered End-to-End Construction Solutions",
   description:
-    "BidcoreAI connects construction software, public tenders, company discovery and a directory of construction suppliers and vendors in one integrated ecosystem, with BidcoreAI software serving both the United States and India.",
+    "BidcoreAI connects construction software, public tenders, company discovery and a directory of construction companies in one integrated ecosystem, with BidcoreAI software serving both the United States and India.",
   alternates: { canonical: "/about" },
   openGraph: { title: "About Bidcore", url: `${SITE_URL}/about`, type: "website", siteName: "Bidcore", locale: "en_IN" },
 };
@@ -26,16 +26,10 @@ const ECOSYSTEM = [
     cta: { label: "Explore Tenders", href: "/tenders" },
   },
   {
-    icon: ShoppingBag,
-    title: "Suppliers and Vendors",
-    body: "Discover construction materials, products, equipment, suppliers, manufacturers, and service providers.",
-    cta: { label: "Find Suppliers and Vendors", href: "/supply" },
-  },
-  {
     icon: Building2,
     title: "Company Directory",
-    body: "Find construction companies, EPC contractors, subcontractors, and professional service providers to build valuable contractor and supplier connections.",
-    cta: { label: "Find Contractors", href: "/supply/companies" },
+    body: "Find construction companies, EPC contractors, subcontractors, and professional service providers to build valuable contractor connections.",
+    cta: { label: "Find Contractors", href: "/contractors" },
   },
 ];
 
@@ -62,7 +56,7 @@ const POSITIONS = ["left-0 top-0", "right-0 top-0", "bottom-0 left-0", "bottom-0
 const BIDCORE_NODES: HubNode[] = [
   { icon: Cpu, label: "BidcoreAI software" },
   { icon: FileText, label: "Public tenders" },
-  { icon: ShoppingBag, label: "Suppliers and Vendors" },
+  { icon: Truck, label: "Professionals and equipment" },
   { icon: Building2, label: "Company directory" },
 ];
 const BIDCOREAI_NODES: HubNode[] = [
@@ -120,15 +114,15 @@ export default function AboutPage() {
             On One Integrated Platform
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-300">
-            BidcoreAI connects construction software, public tenders, company discovery, and a directory of construction suppliers and vendors, helping businesses
+            BidcoreAI connects construction software, public tenders, company discovery, and a directory of construction companies, helping businesses
             discover opportunities, prepare bids, manage projects, and connect with the wider construction industry.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/products" className={buttonSolid}>
               Explore Bidcore <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/supply" className={buttonOutline}>
-              Find suppliers and vendors
+            <Link href="/contractors" className={buttonOutline}>
+              Find contractors
             </Link>
           </div>
         </div>
@@ -244,8 +238,8 @@ export default function AboutPage() {
             <Link href="/products" className={buttonSolid}>
               Explore Bidcore <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/supply/list-your-company" className={buttonOutline}>
-              List Your Construction Services
+            <Link href="/add-company" className={buttonOutline}>
+              Add Your Company Info
             </Link>
           </div>
         </div>

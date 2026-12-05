@@ -1,3 +1,8 @@
+> **REMOVED from the site (December 2026).** The products & services marketplace (`/supply`, formerly `/marketplace`) and its admin screens (`/admin/marketplace`) were taken out of bidcore.in.
+> The old addresses now redirect to `/contractors`. The Prisma models and `docs/marketplace-migration.sql` were left in place so the database is untouched.
+> The full code, including work that was never committed (admin, upload, import, verify), is kept on the git branch `archive/marketplace`.
+> To bring it back: `git checkout archive/marketplace -- src/app/marketplace src/app/admin src/app/api src/components/marketplace src/lib/marketplace src/lib/supplier-seo.ts src/lib/network-nav.ts prisma/seed-marketplace.ts scripts/marketplace.test.ts`, then restore the `/supply` rewrites in `next.config.ts`, the menu and footer links, the sitemap entries and the two `package.json` scripts (`db:seed:marketplace`, `test:marketplace`).
+
 # Bidcore Marketplace — implementation notes
 
 Built inside the existing Next.js app (same database, same sign-in, same `Company` table). Nothing here creates a second company table or a second account system.

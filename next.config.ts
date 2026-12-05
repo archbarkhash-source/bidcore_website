@@ -20,17 +20,6 @@ const toContractors = [
 const nextConfig: NextConfig = {
   output: "standalone",
   distDir: process.env.NEXT_DIST_DIR || ".next", // lets a verification build run beside a running dev server
-  async rewrites() {
-    return {
-      beforeFiles: [
-        { source: "/supply/list-your-company", destination: "/marketplace/list-your-business" }, // the page file keeps its old folder name
-        { source: "/supply", destination: "/marketplace" },
-        { source: "/supply/:path*", destination: "/marketplace/:path*" },
-      ],
-      afterFiles: [],
-      fallback: [],
-    };
-  },
   async redirects() {
     return [
       // One address per page for search engines: bidcore.in (no www) goes to www.bidcore.in
@@ -43,11 +32,11 @@ const nextConfig: NextConfig = {
       { source: "/products/procurement-management", destination: "/products/sync", permanent: true },
       { source: "/products/site-management", destination: "/products/sync", permanent: true },
       { source: "/company/:slug", destination: "/contractor/:slug", permanent: true },      // the old address of a contractor's page
-      // The products & services pages used to live under /marketplace; the public address is /supply (the page files stay in src/app/marketplace, see rewrites)
-      { source: "/marketplace/list-your-business", destination: "/supply/list-your-company", permanent: true },
-      { source: "/supply/list-your-business", destination: "/supply/list-your-company", permanent: true },
-      { source: "/marketplace", destination: "/supply", permanent: true },
-      { source: "/marketplace/:path*", destination: "/supply/:path*", permanent: true },
+      // The products & services marketplace was removed (see docs/marketplace.md); its old addresses go to the contractor directory.
+      { source: "/supply", destination: "/contractors", permanent: true },
+      { source: "/supply/:path*", destination: "/contractors", permanent: true },
+      { source: "/marketplace", destination: "/contractors", permanent: true },
+      { source: "/marketplace/:path*", destination: "/contractors", permanent: true },
       ...toContractors.map((source) => ({ source, destination: "/contractors", permanent: false })),
     ];
   },
