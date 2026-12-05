@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PricingPlans from "@/components/PricingPlans";
+import PricingMatrix from "@/components/PricingMatrix";
 
 export const metadata: Metadata = {
   title: "BidcoreAI Pricing: Tender Connect, Scale and Sync | Bidcore",
@@ -30,6 +31,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <div className="mt-10">
         <PricingPlans initial={initial} />
       </div>
+      <PricingMatrix />
       <p className="mt-10 text-center text-sm text-slate-600">
         Questions about pricing? Contact us at{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-brand-accent hover:underline">

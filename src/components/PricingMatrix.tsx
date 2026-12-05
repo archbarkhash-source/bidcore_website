@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { Check, Minus } from "lucide-react";
+import { signUpHref, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
+
+// The "what is in each product" matrix under the pricing tabs. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
+// Sync includes Scale and Tender Connect, so it has a tick on every row those two have.
+type Cell = boolean;
+// [Tender Connect, Scale, Sync]
+type Row = [label: string, tenderConnect: Cell, scale: Cell, sync: Cell];
+
+const COLUMNS = [
+  { key: "tender-connect", name: "Tender Connect", sub: "Tenders & quotations", interest: "Tender Connect" },
+  { key: "scale", name: "Scale", sub: "Takeoff & estimating", interest: "BidcoreAI Scale" },
+  { key: "sync", name: "Sync", sub: "Everything, tender to site", interest: "BidcoreAI Sync", highlight: true },
+] as const;
+
+const GROUPS: { heading: string; rows: Row[] }[] = [
+  {
+    heading: "Tendering & quotations",
+    rows: [
+      ["Publish public and private tenders", true, false, true],
+      ["Invite contractors from your network or the Bidcore contractor directory", true, false, true],
+      ["Share the BOQ, bid form and documents, visibility set per document", true, false, true],
+      ["Compare item-wise quotations side by side on one BOQ", true, false, true],
+      ["Submit quotations on public tenders", true, false, true],
+      ["Go / No-Go eligibility checks", true, false, true],
+      ["Company profile so contractors can find you", true, false, true],
+    ],
+  },
+  {
+    heading: "Takeoff & estimating",
+    rows: [
+      ["AI-powered takeoff: symbol detection and counts for you to review", false, true, true],
+      ["Auto takeoff: Auto Count of matching symbols", false, true, true],
+      ["AI agents: Agent X, and your own AI assistant, with your approval", false, true, true],
+      ["CPWD Civil, CPWD E&M and MoRTH cost estimation", false, true, true],
+      ["Auto Assign of rate analyses to BOQ lines", false, true, true],
+      ["Your own Company cost model and rates", false, true, true],
+      ["BOQ, item-rate BOQ and market-rate references", false, true, true],
+    ],
+  },
+  {
+    heading: "Tender management",
+    rows: [
+      ["Tender document analysis with document and page references", false, false, true],
+      ["Bid pack checklist", false, false, true],
+      ["Tender cost and estimated project cost", false, false, true],
+      ["Tender schedule, WBS and productivity", false, false, true],
+    ],
+  },
+  {
+    heading: "Project management",
+    rows: [
+      ["Budget and cost control, scheduling and Gantt", false, false, true],
+      ["Daily Progress Reports, site visits, RA bills and monthly MIS", false, false, true],
+      ["Procurement log, purchase orders and change orders", false, false, true],
+    ],
+  },
+  {
+    heading: "Site operations",
+    rows: [
+      ["Resource planning, crews and equipment", false, false, true],
+      ["Work packages and subcontractor capacity", false, false, true],
+    ],
+  },
+];
+
+function Mark({ on, label }: { on: boolean; label: string }) {
+  return on ? (
+    <span role="img" aria-label={`${label}: included`} className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-navy text-white">
+      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+    </span>
+  ) : (
+    <span role="img" aria-label={`${label}: not included`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-300">
+      <Minus className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
+export default function PricingMatrix() {
+  return (
+    <section aria-labelledby="matrix-heading" className="mt-16">
+      <div className="text-center">
+        <h2 id="matrix-heading" className="text-2xl font-bold text-brand-navy">
+          Compare what is in each product
+        </h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">Sync includes everything in Scale and Tender Connect, and adds tender management, project management and site operations.</p>
+      </div>
+
+      {/* Scrolls sideways on a phone instead of dropping a column, so it still shows which product has what. */}
+      <div className="mx-auto mt-8 max-w-5xl overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[640px] border-collapse text-left">
+          <caption className="sr-only">Features in BidcoreAI Tender Connect, Scale and Sync</caption>
+          <thead>
+            <tr className="align-top">
+              <th scope="col" className="w-[34%] bg-slate-50 p-5 text-left">
+                <span className="block text-base font-bold text-brand-navy">Feature</span>
+                <span className="mt-1 block text-xs font-normal text-slate-500">Three products. Sync includes everything in Scale and Tender Connect.</span>
+              </th>
+              {COLUMNS.map((c) => {
+                const trial = c.key === "tender-connect";
+                const href = trial ? (FREE_TRIAL_OPEN ? signUpHref("tender-connect") : TENDER_CONNECT_DEMO) : `/request-demo?product=${encodeURIComponent(c.interest)}`;
+                return (
+                  <th key={c.key} scope="col" className={`p-5 text-center ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
+                    <span className="block text-base font-bold text-brand-navy">{c.name}</span>
+                    <span className="mt-1 block text-xs font-normal text-slate-500">{c.sub}</span>
+                    <span className="mt-3 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200">30-day free trial</span>
+                    <Link href={href} className="mt-3 block rounded-full bg-brand-accent px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-accent-light">
+                      {FREE_TRIAL_OPEN && trial ? "Start Free Trial" : "Request Free Trial"}
+                    </Link>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          {GROUPS.map((g) => (
+            <tbody key={g.heading}>
+              <tr>
+                <th colSpan={4} scope="colgroup" className="border-y border-slate-200 bg-slate-100 px-5 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
+                  {g.heading}
+                </th>
+              </tr>
+              {g.rows.map(([label, tc, scale, sync]) => (
+                <tr key={label} className="border-b border-slate-100 last:border-b-0">
+                  <th scope="row" className="px-5 py-3 text-left text-sm font-normal text-slate-800">
+                    {label}
+                  </th>
+                  <td className="px-3 py-3 text-center">
+                    <Mark on={tc} label={`${label}, Tender Connect`} />
+                  </td>
+                  <td className="px-3 py-3 text-center">
+                    <Mark on={scale} label={`${label}, Scale`} />
+                  </td>
+                  <td className="bg-amber-50/60 px-3 py-3 text-center">
+                    <Mark on={sync} label={`${label}, Sync`} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </section>
+  );
+}

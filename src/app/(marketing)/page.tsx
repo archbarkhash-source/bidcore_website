@@ -184,19 +184,19 @@ const VALUE_PROPS = [
     icon: FileSearch,
     title: "BidcoreAI Tender Connect",
     body: "Invite subcontractors from the Bidcore contractor directory, receive and compare their quotations, and check Go / No-Go eligibility on public tenders.",
-    cta: { label: "Tender Connect", href: "/products/tender-connect" },
+    cta: { label: "Tender Connect Software", href: "/products/tender-connect" },
   },
   {
     icon: Calculator,
     title: "BidcoreAI Scale",
     body: "Takeoff and estimating: digital quantity takeoff, BOQ, and cost estimation with CPWD, CPWD E&M and MoRTH cost models or your own rates, with the tender cost.",
-    cta: { label: "BidcoreAI Scale", href: "/products/scale" },
+    cta: { label: "Scale Software", href: "/products/scale" },
   },
   {
     icon: ClipboardList,
     title: "BidcoreAI Sync",
     body: "The end-to-end lifecycle: tender analysis, estimating, schedule, budget, procurement and site operations on one platform, with Scale and Tender Connect included.",
-    cta: { label: "BidcoreAI Sync", href: "/products/sync" },
+    cta: { label: "Sync Software", href: "/products/sync" },
   },
 ];
 
