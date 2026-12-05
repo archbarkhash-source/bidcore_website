@@ -219,7 +219,7 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
               <span className="font-semibold text-slate-800">Best for: </span>
               {product.bestFor}
             </p>
-            <Link href={product.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+            <Link href={product.href} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
               About {product.name} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

@@ -87,25 +87,25 @@ export default function PricingMatrix() {
         <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">Sync includes everything in Scale and Tender Connect, and adds tender management, project management and site operations.</p>
       </div>
 
-      {/* Scrolls sideways on a phone instead of dropping a column, so it still shows which product has what. */}
+      {/* Fits a phone screen: narrow columns and smaller type, so no product column is hidden off the edge. */}
       <div className="mx-auto mt-8 max-w-5xl overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[640px] border-collapse text-left">
+        <table className="w-full table-fixed border-collapse text-left">
           <caption className="sr-only">Features in Tender Connect, Scale and Sync</caption>
           <thead>
             <tr className="align-top">
-              <th scope="col" className="w-[34%] bg-slate-50 p-5 text-left">
+              <th scope="col" className="w-[34%] bg-slate-50 p-3 text-left sm:p-5">
                 <span className="block text-base font-bold text-brand-navy">Feature</span>
-                <span className="mt-1 block text-xs font-normal text-slate-500">Three products. Sync includes everything in Scale and Tender Connect.</span>
+                <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">Three products. Sync includes everything in Scale and Tender Connect.</span>
               </th>
               {COLUMNS.map((c) => {
                 const trial = c.key === "tender-connect";
                 const href = trial ? (FREE_TRIAL_OPEN ? signUpHref("tender-connect") : TENDER_CONNECT_DEMO) : `/request-demo?product=${encodeURIComponent(c.interest)}`;
                 return (
-                  <th key={c.key} scope="col" className={`p-5 text-center ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
-                    <span className="block text-base font-bold text-brand-navy">{c.name}</span>
-                    <span className="mt-1 block text-xs font-normal text-slate-500">{c.sub}</span>
-                    <span className="mt-3 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200">30-day free trial</span>
-                    <Link href={href} className="mt-3 block rounded-full bg-brand-accent px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-accent-light">
+                  <th key={c.key} scope="col" className={`p-2 text-center align-bottom sm:p-5 ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
+                    <span className="block text-sm font-bold text-brand-navy sm:text-base">{c.name}</span>
+                    <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">{c.sub}</span>
+                    <span className="mt-3 hidden rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:inline-block">30-day free trial</span>
+                    <Link href={href} className="mt-2 block rounded-full bg-brand-accent px-2 py-2.5 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
                       {FREE_TRIAL_OPEN && trial ? "Start Free Trial" : "Request Free Trial"}
                     </Link>
                   </th>
@@ -116,22 +116,22 @@ export default function PricingMatrix() {
           {GROUPS.map((g) => (
             <tbody key={g.heading}>
               <tr>
-                <th colSpan={4} scope="colgroup" className="border-y border-slate-200 bg-slate-100 px-5 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
+                <th colSpan={4} scope="colgroup" className="border-y border-slate-200 bg-slate-100 px-3 py-2.5 sm:px-5 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
                   {g.heading}
                 </th>
               </tr>
               {g.rows.map(([label, tc, scale, sync]) => (
                 <tr key={label} className="border-b border-slate-100 last:border-b-0">
-                  <th scope="row" className="px-5 py-3 text-left text-sm font-normal text-slate-800">
+                  <th scope="row" className="px-3 py-3 text-left text-[13px] font-normal leading-snug text-slate-800 sm:px-5 sm:text-sm">
                     {label}
                   </th>
-                  <td className="px-3 py-3 text-center">
+                  <td className="px-1 py-3 text-center sm:px-3">
                     <Mark on={tc} label={`${label}, Tender Connect`} />
                   </td>
-                  <td className="px-3 py-3 text-center">
+                  <td className="px-1 py-3 text-center sm:px-3">
                     <Mark on={scale} label={`${label}, Scale`} />
                   </td>
-                  <td className="bg-amber-50/60 px-3 py-3 text-center">
+                  <td className="bg-amber-50/60 px-1 py-3 text-center sm:px-3">
                     <Mark on={sync} label={`${label}, Sync`} />
                   </td>
                 </tr>

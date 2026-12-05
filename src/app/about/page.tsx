@@ -161,7 +161,7 @@ export default function AboutPage() {
                 </span>
                 <h3 className="mt-4 font-semibold text-brand-navy">{e.title}</h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{e.body}</p>
-                <Link href={e.cta.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+                <Link href={e.cta.href} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
                   {e.cta.label} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -180,7 +180,7 @@ export default function AboutPage() {
               BidcoreAI is the AI-powered software at the centre of Bidcore, used in both the United States and India. Its products follow the construction workflow from the first tender to the site: Tender
               Connect, Scale (takeoff and estimating) and Sync (the end-to-end lifecycle, from tender to site).
             </p>
-            <Link href="/products" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+            <Link href="/products" className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
               Explore the BidcoreAI software <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -202,11 +202,11 @@ export default function AboutPage() {
               <h3 className="mt-2 text-2xl font-bold text-brand-navy">BidcoreAI in {p.market === "United States" ? "the United States" : "India"}</h3>
               <p className="mt-3 flex-1 leading-relaxed text-slate-600">{p.body}</p>
               {p.cta.external ? (
-                <a href={p.cta.href} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+                <a href={p.cta.href} className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
                   {p.cta.label} <ArrowRight className="h-3.5 w-3.5" />
                 </a>
               ) : (
-                <Link href={p.cta.href} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+                <Link href={p.cta.href} className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
                   {p.cta.label} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}

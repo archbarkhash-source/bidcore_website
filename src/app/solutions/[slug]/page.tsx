@@ -69,7 +69,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                     </span>
                     <h3 className="mt-4 text-lg font-semibold text-brand-navy">{ex.title}</h3>
                     <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{ex.body}</p>
-                    <Link href={s.custom!.cta.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+                    <Link href={s.custom!.cta.href} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
                       Discuss this <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

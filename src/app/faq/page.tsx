@@ -35,13 +35,13 @@ export default function FaqPage() {
       <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
         {FAQ.map((f) => (
           <details key={f.q} className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-1 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
               {f.q}
               <span className="text-xl leading-none text-slate-400 transition group-open:rotate-45">+</span>
             </summary>
             <p className="mt-3 leading-relaxed text-slate-600">{f.a}</p>
             {f.link && (
-              <Link href={f.link.href} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+              <Link href={f.link.href} className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
                 {f.link.label} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}

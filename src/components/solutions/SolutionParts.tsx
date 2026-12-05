@@ -46,7 +46,7 @@ export function SolutionCard({ icon: Icon, title, body, link }: { icon: LucideIc
       </span>
       <h3 className="mt-4 font-semibold text-brand-navy">{title}</h3>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{body}</p>
-      <Link href={link.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
+      <Link href={link.href} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
         {link.label} <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </div>

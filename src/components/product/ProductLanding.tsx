@@ -287,7 +287,7 @@ function Faq({ items }: { items: ProductPage["faqs"] }) {
       <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
         {items.map((f) => (
           <details key={f.q} className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-1 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
               {f.q}
               <span className="text-xl leading-none text-slate-400 transition group-open:rotate-45">+</span>
             </summary>

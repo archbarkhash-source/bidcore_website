@@ -19,7 +19,7 @@ export default function CountrySwitch({ className = "" }: { className?: string }
   }, []);
 
   return (
-    <label className={`inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 ${className}`} title="Country / region">
+    <label className={`inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-700 ${className}`} title="Country / region">
       <Globe className="h-4 w-4" aria-hidden />
       <select
         ref={ref}

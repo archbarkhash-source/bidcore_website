@@ -132,8 +132,8 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
             </>
           )}
 
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="mt-10 flex justify-center">
+            <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white p-6 text-center">
               <h2 className="text-lg font-semibold text-brand-navy">Prepare and submit quotations</h2>
               <p className="mt-1 text-sm text-slate-500">
                 Browsing is free. Tender Connect starts with a 30-day free trial with no credit card required, and then continues on a yearly plan.
