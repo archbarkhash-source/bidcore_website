@@ -7,6 +7,8 @@ import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { payloadFor, pushContractor } from "@/lib/contractor-sync";
 import { syncMemberDirectory } from "@/lib/directory";
 import { readMemberContact, saveMemberContact } from "@/lib/member-contact";
+import { readMemberIdentifiers, saveMemberIdentifiers } from "@/lib/member-identifiers";
+import { parseMemberIdentifiers } from "@/lib/ni-identity-core";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +23,10 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   const saved = await db.memberCompany.findUnique({ where: { userId: user.id } }).catch(() => null);
   const contact = (await readMemberContact(user.id)) ?? { contactName: null, designation: null, country: null };
+  const identifiers = await readMemberIdentifiers(user.id);   // the member's own optional CIN / GSTIN, shown to them only
   return NextResponse.json({
     contact,
+    identifiers,
     company: saved ?? {
       companyName: user.companyName,
       companyType: null,
@@ -67,6 +71,8 @@ export async function POST(req: NextRequest) {
   const contactName = clean(body.contactName, 120) || null;
   const designation = clean(body.designation, 100) || null;
 
+  const ids = parseMemberIdentifiers({ cin: body.cin, gstin: body.gstin });   // optional; a value in the wrong format is refused
+  if (ids.error) return NextResponse.json({ error: ids.error.message, field: ids.error.field }, { status: 400 });
   if (!companyName) return NextResponse.json({ error: "Enter your company name.", field: "companyName" }, { status: 400 });
   if (companyType && !COMPANY_TYPES.includes(companyType as (typeof COMPANY_TYPES)[number]))
     return NextResponse.json({ error: "Choose a company type from the list.", field: "companyType" }, { status: 400 });
@@ -92,6 +98,7 @@ export async function POST(req: NextRequest) {
   }
 
   await saveMemberContact(user.id, { contactName, designation, country });
+  await saveMemberIdentifiers(user.id, { cin: ids.cin, gstin: ids.gstin });
   const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country });
   const synced = await pushContractor({
     ...payloadFor({ id: user.id, email: user.email, companyName, role: companyType ?? user.role, city, name: contactName ?? user.name, phone: user.phone }),

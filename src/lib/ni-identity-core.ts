@@ -112,6 +112,18 @@ export function domainOf(url: string | null | undefined): string | null {
   }
 }
 
+/** The optional CIN / GSTIN a member types on the Add company form. Empty is fine (it clears the value); a value that is not in the official format is refused, never guessed. */
+export function parseMemberIdentifiers(input: { cin?: unknown; gstin?: unknown }): { cin: string | null; gstin: string | null; error?: { field: "cin" | "gstin"; message: string } } {
+  const raw = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const cinRaw = raw(input.cin);
+  const gstRaw = raw(input.gstin);
+  const cin = cinRaw ? normalizeCin(cinRaw) : null;
+  const gstin = gstRaw ? normalizeGstin(gstRaw) : null;
+  if (cinRaw && !cin) return { cin: null, gstin: null, error: { field: "cin", message: "That is not a valid CIN. It has 21 characters, for example U45200TN2005PTC056789. Leave it empty if you are not sure." } };
+  if (gstRaw && !gstin) return { cin: null, gstin: null, error: { field: "gstin", message: "That is not a valid GSTIN. It has 15 characters, for example 33AABCS1234F1Z5. Leave it empty if you are not sure." } };
+  return { cin, gstin };
+}
+
 export const isJointVentureName = (name: string | null | undefined): boolean => /\b(jv|j\.v\.|joint venture|consortium)\b/i.test(name ?? "");
 
 // ------------------------------------------------------------------ facts and matching

@@ -196,7 +196,10 @@ export async function sourceFacts(system: SourceSystem, sourceId: string): Promi
   if (system === "member_company") {
     if (!(await tableHas("member_companies"))) return null;
     const r = (await q(`SELECT id, "userId", "companyName", state, website, listed FROM member_companies WHERE id = $1`, sourceId))[0];
-    return r ? { facts: { legalName: r.companyName, state: r.state, domain: r.website }, userId: r.userId, listed: r.listed } : null;
+    if (!r) return null;
+    // the optional CIN / GSTIN the member typed on the form (a claim, see member-identifiers.ts)
+    const own = (await tableHas("member_company_identifiers")) ? (await q(`SELECT cin, gstin FROM member_company_identifiers WHERE user_id = $1`, r.userId))[0] : null;
+    return { facts: { legalName: r.companyName, state: r.state, domain: r.website, cin: own?.cin ?? null, gstins: own?.gstin ? [own.gstin] : [] }, userId: r.userId, listed: r.listed };
   }
   if (system === "company") {
     if (!(await tableHas("companies"))) return null;
@@ -277,7 +280,8 @@ export async function decideLink(linkId: string, action: string, note: string | 
   const before = { status: l.status, class: l.match_class };
   if (action === "confirm") {
     if (l.status !== "proposed") throw new NiError(409, "NOT_PROPOSED", "Only a proposed link can be confirmed.");
-    if (l.match_class === "probable" && (!note || note.trim().length < 5)) throw new NiError(400, "NOTE_REQUIRED", "A probable match needs the evidence you checked (at least a short note).");
+    const selfDeclared = !!(l.evidence && (l.evidence as { self_declared?: boolean }).self_declared);
+    if ((l.match_class === "probable" || selfDeclared) && (!note || note.trim().length < 5)) throw new NiError(400, "NOTE_REQUIRED", selfDeclared ? "The member typed this identifier itself: say how you checked it (for example the MCA or GST portal)." : "A probable match needs the evidence you checked (at least a short note).");
     try {
       await x(`UPDATE ni_identity_link SET status = 'confirmed', decided_by = $2, decided_at = now(), evidence = COALESCE(evidence, '{}'::jsonb) || $3::jsonb WHERE id = $1`, linkId, actor, JSON.stringify({ confirmed_note: note }));
     } catch {
@@ -343,6 +347,12 @@ export async function discover(actor: string, opts: { registry?: boolean } = {})
     const res = resolve(sf.facts, known);
     const f = cleanFacts(sf.facts);
     if (res.conflicts.length) return void out.conflicts++;
+    if (res.exact.length === 1 && system === "member_company") {
+      // a CIN / GSTIN the MEMBER typed is a claim, not proof: anyone could type a competitor's. It is a strong proposal (exact, self-declared) that a person confirms.
+      const e = res.exact[0];
+      await writeLink({ identityId: e.identityId, system, sourceId, basis: e.via.join("+"), cls: "exact", status: "proposed", evidence: { via: e.via, self_declared: true }, actor });
+      return void out.proposed++;
+    }
     if (res.exact.length === 1) {
       const e = res.exact[0];
       await writeLink({ identityId: e.identityId, system, sourceId, basis: e.via.join("+"), cls: "exact", status: "confirmed", evidence: { via: e.via, self_declared: system === "member_company" }, actor });

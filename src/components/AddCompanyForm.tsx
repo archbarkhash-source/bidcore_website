@@ -20,9 +20,11 @@ interface Card {
   website: string;
   about: string;
   listed: boolean;
+  cin: string; // optional, India only: recognises the company, never shown publicly
+  gstin: string;
 }
 
-const EMPTY: Card = { companyName: "", companyType: "", country: "IN", state: "", city: "", trades: "", website: "", about: "", listed: true };
+const EMPTY: Card = { companyName: "", companyType: "", country: "IN", state: "", city: "", trades: "", website: "", about: "", listed: true, cin: "", gstin: "" };
 
 /** The sign-up role (lib/roles) that best matches a company type, for the OTP request. */
 function roleForType(t: string): string {
@@ -70,7 +72,11 @@ export default function AddCompanyForm() {
             website: c.website ?? "",
             about: c.about ?? "",
             listed: c.listed !== false,
+            cin: "",
+            gstin: "",
           });
+        const idn = d.identifiers;
+        if (idn) setCard((x) => ({ ...x, cin: idn.cin ?? "", gstin: idn.gstin ?? "" }));
         const k = d.contact;
         if (k) setContact((x) => ({ ...x, name: k.contactName ?? "", designation: k.designation ?? "" }));
         if (k?.country) {
@@ -339,6 +345,21 @@ export default function AddCompanyForm() {
             Website
             <input className={input + bad("website")} value={card.website} onChange={(e) => set("website", e.target.value)} placeholder="www.yourcompany.in" maxLength={300} />
           </label>
+          {india && (
+            <>
+              <label className="block text-sm font-medium text-slate-700">
+                CIN <span className="font-normal text-slate-400">(optional)</span>
+                <input className={input + bad("cin")} value={card.cin} onChange={(e) => set("cin", e.target.value.toUpperCase())} placeholder="U45200TN2005PTC056789" maxLength={21} autoComplete="off" />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                GSTIN <span className="font-normal text-slate-400">(optional)</span>
+                <input className={input + bad("gstin")} value={card.gstin} onChange={(e) => set("gstin", e.target.value.toUpperCase())} placeholder="33AABCS1234F1Z5" maxLength={15} autoComplete="off" />
+              </label>
+              <p className="text-xs text-slate-500 sm:col-span-2">
+                Optional. Helps Bidcore recognise your company and avoid a duplicate listing. Never shown on your public card, never shared with other companies or programs.
+              </p>
+            </>
+          )}
         </div>
         <label className="block text-sm font-medium text-slate-700">
           Trades / specializations <span className="font-normal text-slate-400">(separated by commas)</span>

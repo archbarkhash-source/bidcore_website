@@ -1,7 +1,7 @@
 // Network Intelligence step 2: unit tests of the pure identity rules. Run: npm run test:ni
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanFacts, domainOf, isJointVentureName, nameSimilarity, normalizeName, panOfGstin, pickCard, resolve, type KnownIdentity } from "../src/lib/ni-identity-core";
+import { cleanFacts, domainOf, parseMemberIdentifiers, isJointVentureName, nameSimilarity, normalizeName, panOfGstin, pickCard, resolve, type KnownIdentity } from "../src/lib/ni-identity-core";
 
 // two real-format identifiers of the same legal entity (one PAN, GST registrations in two states) and a second company
 const CIN_A = "U45200TN2005PTC056789";
@@ -99,4 +99,15 @@ test("one card per identity: a registered member's own card wins, the others are
   assert.deepEqual(pickCard([{ directoryId: 4, key: "crustdata:company/9" }, { directoryId: 9, key: "member:u1" }]), { show: 9, suppress: [4] });
   assert.deepEqual(pickCard([{ directoryId: 7, key: "a" }, { directoryId: 3, key: "b" }]), { show: 3, suppress: [7] });
   assert.deepEqual(pickCard([]), { show: null, suppress: [] });
+});
+
+test("the optional CIN / GSTIN on the form: empty is fine, a good one is normalised, a malformed one is refused (never guessed)", () => {
+  assert.deepEqual(parseMemberIdentifiers({}), { cin: null, gstin: null });
+  assert.deepEqual(parseMemberIdentifiers({ cin: "  ", gstin: "" }), { cin: null, gstin: null });
+  assert.deepEqual(parseMemberIdentifiers({ cin: " u45200tn2005ptc056789 ", gstin: "33aabcs1234f1z5" }), { cin: CIN_A, gstin: GST_TN });
+  const badCin = parseMemberIdentifiers({ cin: "U4520", gstin: GST_TN });
+  assert.equal(badCin.error?.field, "cin");
+  const badGst = parseMemberIdentifiers({ cin: CIN_A, gstin: "33AABCS1234F1" });
+  assert.equal(badGst.error?.field, "gstin");
+  assert.equal(parseMemberIdentifiers({ cin: 12345 as unknown as string }).error?.field, undefined); // not a string: ignored, not an error
 });
