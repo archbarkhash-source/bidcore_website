@@ -1,6 +1,12 @@
 // Choices on the "Request a Demo" form, shared by the form (client) and the API route (server validation).
 export const DEMO_ROLES = ["EPC / General Contractor", "Subcontractor", "Developer / Owner", "Consultant / PMC", "Supplier / Manufacturer", "Other"];
-export const DEMO_INTERESTS = ["Tender Connect", "BidcoreAI Scale", "BidcoreAI Sync", "Suppliers and Vendors", "Custom solutions / integration", "Not sure yet"];
+export const DEMO_INTERESTS = ["Tender Connect", "Scale", "Sync", "Custom solutions / integration", "Not sure yet"];
+
+/** The product names before "BidcoreAI" was dropped from them. Old links and open forms still send these, so they are mapped to the current name. */
+export function normalizeInterest(value: string | undefined): string {
+  const v = (value ?? "").replace(/^BidcoreAI /, "");
+  return v === "Suppliers and Vendors" ? "" : v;
+}
 
 /** How far ahead a demo date can be chosen (any day from tomorrow on). */
 export const DEMO_MAX_DAYS_AHEAD = 90;

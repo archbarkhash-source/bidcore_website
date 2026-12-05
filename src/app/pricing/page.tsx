@@ -25,7 +25,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           On One Integrated Platform
         </p>
         <p className="mx-auto mt-3 max-w-xl text-slate-600">
-          Browsing tenders and companies is free. BidcoreAI Tender Connect, Scale and Sync each start with a 30-day free trial, no credit card required. Request a demo, or contact us, to see pricing.
+          Browsing tenders and companies is free. Tender Connect, Scale and Sync each start with a 30-day free trial, no credit card required. Request a demo, or contact us, to see pricing.
         </p>
       </div>
       <div className="mt-10">

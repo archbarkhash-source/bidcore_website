@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
-// Content for the three BidcoreAI product landing pages (Tender Connect, BidcoreAI Scale = takeoff and estimating, BidcoreAI Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
+// Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff and estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
 //
 // Truthfulness rules for this file:
 //  - "live" / "coming-soon" = built in the BidcoreAI application. The website shows no label for either: only "planned" features get a visible marker.
@@ -65,7 +65,7 @@ export interface Workflow {
 export interface ProductPage {
   slug: string;
   key: ProductKey;
-  /** Full brand name, e.g. "BidcoreAI Tender Connect" (used in the nav, H1 eyebrow and metadata). */
+  /** Full brand name, e.g. "Tender Connect" (used in the nav, H1 eyebrow and metadata). */
   name: string;
   availability: "available" | "coming-soon";
   metaTitle: string;
@@ -102,8 +102,8 @@ const pricing: Cta = { label: "View Pricing", href: "/pricing" };
 const demo: Cta = { label: "Request a Demo", href: "/request-demo" };
 /** Every product has a 30-day free trial; Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
 const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
-  "tender-management": "BidcoreAI Scale",
-  "all-in-one": "BidcoreAI Sync",
+  "tender-management": "Scale",
+  "all-in-one": "Sync",
 };
 const demoFor = (key: ProductKey): Cta => ({ label: "Request a Demo", href: `/request-demo?product=${encodeURIComponent(DEMO_PRODUCT[key] ?? "")}` });
 const tenderConnectLive: Cta = { label: "See Tender Connect", href: productHref("tender-connect") };
@@ -140,7 +140,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
   {
     slug: "tender-connect",
     key: "tender-connect",
-    name: "BidcoreAI Tender Connect",
+    name: "Tender Connect",
     availability: "available",
     visual: "tender-connect",
     metaTitle: "BidcoreAI Tender Connect | Construction Tendering in India",
@@ -333,8 +333,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
         a: "No. It is per company, so colleagues share one trial and creating another login does not start another.",
       },
       {
-        q: "How is Tender Connect related to BidcoreAI Scale and Sync?",
-        a: "Tender Connect is its own product for publishing tenders, inviting contractors and quoting. BidcoreAI Scale is takeoff and estimating, and BidcoreAI Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale, so a contractor on Sync prices the package in Scale and sources it through Tender Connect.",
+        q: "How is Tender Connect related to Scale and Sync?",
+        a: "Tender Connect is its own product for publishing tenders, inviting contractors and quoting. Scale is takeoff and estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale, so a contractor on Sync prices the package in Scale and sources it through Tender Connect.",
       },
       {
         q: "Can I keep a tender private?",
@@ -358,19 +358,19 @@ export const PRODUCT_PAGES: ProductPage[] = [
     },
   },
 
-  // ────────────────────────────────────────────────────────────────────────────────────────────────── BidcoreAI Scale
+  // ────────────────────────────────────────────────────────────────────────────────────────────────── Scale
   {
     slug: "scale",
     visual: "tender-management",
     key: "tender-management",
-    name: "BidcoreAI Scale",
+    name: "Scale",
     availability: "coming-soon",
     metaTitle: "BidcoreAI Scale | AI Takeoff and Cost Estimating Software for Indian Contractors",
     metaDescription:
       "BidcoreAI Scale: AI-powered takeoff, auto takeoff, AI agents and cost estimating with CPWD Civil, CPWD E&M and MoRTH cost models and your own rates, for Indian EPC and general contractors.",
     headline: "Count in Minutes, Price on Your Own Numbers",
     intro:
-      "BidcoreAI Scale is AI-powered takeoff, auto takeoff, AI agents and cost estimating for India and the Asian market. It solves the slow, error-prone part of bidding: counting and measuring drawings by hand, and pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
+      "Scale is AI-powered takeoff, auto takeoff, AI agents and cost estimating for India and the Asian market. It solves the slow, error-prone part of bidding: counting and measuring drawings by hand, and pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
     atAGlance: [
       "AI-powered takeoff from PDF drawings",
       "Auto takeoff: count a symbol once, find the rest",
@@ -411,7 +411,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         points: ["Price your own scope on your own rates", "Respond to tender packages with item-wise quotations through Tender Connect"],
       },
     ],
-    capabilitiesHeading: "BidcoreAI Scale capabilities",
+    capabilitiesHeading: "Scale capabilities",
     capabilities: [
       {
         icon: Ruler,
@@ -470,14 +470,14 @@ export const PRODUCT_PAGES: ProductPage[] = [
       "Your own rates beside the published ones",
       "Unpriced lines are shown, not guessed",
     ],
-    access: COMING_SOON_NOTE("BidcoreAI Scale", "tender-management"),
+    access: COMING_SOON_NOTE("Scale", "tender-management"),
     faqs: [
       {
-        q: "What is BidcoreAI Scale?",
+        q: "What is Scale?",
         a: "The takeoff and cost estimating product of BidcoreAI: AI-powered takeoff, auto takeoff, AI agents and cost estimation on Indian cost models and your own rates.",
       },
       {
-        q: "How is Scale different from BidcoreAI Sync?",
+        q: "How is Scale different from Sync?",
         a: "Scale is takeoff and cost estimating. Sync includes everything in Scale and adds the tender cost, tender document analysis, Go / No-Go, schedules, project management, procurement and site operations.",
       },
       {
@@ -500,19 +500,19 @@ export const PRODUCT_PAGES: ProductPage[] = [
     },
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────────────────────────── BidcoreAI Sync
+  // ─────────────────────────────────────────────────────────────────────────────────────────────────── Sync
   {
     slug: "sync",
     visual: "project-management",
     key: "all-in-one",
-    name: "BidcoreAI Sync",
+    name: "Sync",
     availability: "coming-soon",
     metaTitle: "BidcoreAI Sync | End-to-End Construction Lifecycle Software for India and Asia",
     metaDescription:
       "BidcoreAI Sync connects tender analysis, takeoff, estimating, scheduling, budgeting, procurement and site operations on one platform for Indian EPC and general contractors.",
     headline: "One Platform from Tender to Site: the Whole Construction Lifecycle",
     intro:
-      "BidcoreAI Sync carries one project from the tender notice to the site. It includes everything in BidcoreAI Scale and Tender Connect, and adds tender document analysis, Go / No-Go, the tender schedule, project management, procurement and site operations, so the numbers you bid with are the numbers you build against.",
+      "Sync carries one project from the tender notice to the site. It includes everything in Scale and Tender Connect, and adds tender document analysis, Go / No-Go, the tender schedule, project management, procurement and site operations, so the numbers you bid with are the numbers you build against.",
     atAGlance: [
       "Tender documents analysed with page references",
       "Takeoff, BOQ and estimating on CPWD and MoRTH cost models (Scale)",
@@ -553,7 +553,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         points: ["Track job costing and progress billing for the work you receive", "Plan your own crews and equipment", "Log daily progress, site visits and existing conditions with photos"],
       },
     ],
-    capabilitiesHeading: "BidcoreAI Sync capabilities",
+    capabilitiesHeading: "Sync capabilities",
     capabilityGroups: [
       { name: "Tender Management", lead: "Win the work: read the tender, decide whether to bid, price it and bring subcontractors in." },
       { name: "Project Management", lead: "Run it on the numbers you bid with: budget, schedule, progress and procurement." },
@@ -586,7 +586,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         icon: Ruler,
-        title: "Everything in BidcoreAI Scale",
+        title: "Everything in Scale",
         problem: "Estimating tools that stop at the BOQ leave the rest to spreadsheets.",
         body: "AI-powered takeoff, auto takeoff, AI agents, the BOQ, and cost estimation on CPWD Civil, CPWD E&M and MoRTH cost models or your own rates, plus the Tender Cost workspace.",
         group: "Tender Management",
@@ -604,7 +604,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         icon: Megaphone,
         title: "Tender Connect Included",
         problem: "Subcontractor quotations arrive as mismatched files.",
-        body: "Publish public or private tenders, invite contractors from the Bidcore directory and compare item-wise quotations on one BOQ. See BidcoreAI Tender Connect.",
+        body: "Publish public or private tenders, invite contractors from the Bidcore directory and compare item-wise quotations on one BOQ. See Tender Connect.",
         group: "Tender Management",
         status: "live",
       },
@@ -679,14 +679,14 @@ export const PRODUCT_PAGES: ProductPage[] = [
       "Tender schedule and project schedule kept separate and in step",
       "Separate views for General Contractors and subcontractors",
     ],
-    access: COMING_SOON_NOTE("BidcoreAI Sync", "all-in-one"),
+    access: COMING_SOON_NOTE("Sync", "all-in-one"),
     faqs: [
       {
-        q: "What is BidcoreAI Sync?",
+        q: "What is Sync?",
         a: "The end-to-end lifecycle product of BidcoreAI: tender analysis, takeoff and estimating, scheduling, budgeting, procurement and site operations on one platform.",
       },
       {
-        q: "Does Sync include BidcoreAI Scale and Tender Connect?",
+        q: "Does Sync include Scale and Tender Connect?",
         a: "Yes. Everything in Scale and Tender Connect is part of Sync. Scale on its own is for teams that only need takeoff and estimating, and Tender Connect on its own is for publishing tenders and quoting.",
       },
       {

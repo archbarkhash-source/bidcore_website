@@ -10,7 +10,7 @@ import { SOLUTIONS } from "@/lib/solutions";
 import CountrySwitch from "@/components/CountrySwitch";
 
 // Products are the primary navigation. Explore = find contractors, people and equipment.
-const PRODUCTS_LINKS = PRODUCTS.map((p) => ({ label: `BidcoreAI ${p.name}`, href: p.href }));
+const PRODUCTS_LINKS = PRODUCTS.map((p) => ({ label: p.name, href: p.href }));
 
 interface NavLink {
   label: string;

@@ -10,8 +10,8 @@ type Row = [label: string, tenderConnect: Cell, scale: Cell, sync: Cell];
 
 const COLUMNS = [
   { key: "tender-connect", name: "Tender Connect", sub: "Tenders & quotations", interest: "Tender Connect" },
-  { key: "scale", name: "Scale", sub: "Takeoff & estimating", interest: "BidcoreAI Scale" },
-  { key: "sync", name: "Sync", sub: "Everything, tender to site", interest: "BidcoreAI Sync", highlight: true },
+  { key: "scale", name: "Scale", sub: "Takeoff & estimating", interest: "Scale" },
+  { key: "sync", name: "Sync", sub: "Everything, tender to site", interest: "Sync", highlight: true },
 ] as const;
 
 const GROUPS: { heading: string; rows: Row[] }[] = [
@@ -90,7 +90,7 @@ export default function PricingMatrix() {
       {/* Scrolls sideways on a phone instead of dropping a column, so it still shows which product has what. */}
       <div className="mx-auto mt-8 max-w-5xl overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[640px] border-collapse text-left">
-          <caption className="sr-only">Features in BidcoreAI Tender Connect, Scale and Sync</caption>
+          <caption className="sr-only">Features in Tender Connect, Scale and Sync</caption>
           <thead>
             <tr className="align-top">
               <th scope="col" className="w-[34%] bg-slate-50 p-5 text-left">

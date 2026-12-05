@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import DemoSlotPicker from "@/components/DemoSlotPicker";
-import { DEMO_INTERESTS, DEMO_ROLES } from "@/lib/demo";
+import { DEMO_INTERESTS, DEMO_ROLES, normalizeInterest } from "@/lib/demo";
 import { COUNTRIES } from "@/lib/roles";
 
 const inputClass =
@@ -100,7 +100,7 @@ export default function DemoRequestForm({ initialInterest }: { initialInterest?:
         </Field>
       </div>
       <Field label="Interested in">
-        <select name="interest" defaultValue={initialInterest && DEMO_INTERESTS.includes(initialInterest) ? initialInterest : ""} className={inputClass}>
+        <select name="interest" defaultValue={DEMO_INTERESTS.includes(normalizeInterest(initialInterest)) ? normalizeInterest(initialInterest) : ""} className={inputClass}>
           <option value="">Select a product</option>
           {DEMO_INTERESTS.map((r) => (
             <option key={r} value={r}>

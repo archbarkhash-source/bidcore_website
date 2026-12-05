@@ -158,8 +158,8 @@ export function SiteGraphic() {
 export function SuiteGraphic() {
   const rows: [typeof FileText, string, string, Tone, string][] = [
     [FileText, "Tender Connect", "72%", "green", "Publish"],
-    [FileSearch, "BidcoreAI Scale", "58%", "blue", "Estimate"],
-    [CalendarClock, "BidcoreAI Sync", "66%", "green", "Plan and build"],
+    [FileSearch, "Scale", "58%", "blue", "Estimate"],
+    [CalendarClock, "Sync", "66%", "green", "Plan and build"],
   ];
   return (
     <Frame>

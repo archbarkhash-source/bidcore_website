@@ -15,12 +15,12 @@ export interface Product {
   tagline: string;
 }
 
-// The Products menu and page show three products: Tender Connect, BidcoreAI Scale (takeoff and estimating) and BidcoreAI Sync (the end-to-end lifecycle).
+// The Products menu and page show three products: Tender Connect, Scale (takeoff and estimating) and Sync (the end-to-end lifecycle).
 // Scale and Sync keep the internal keys "tender-management" and "all-in-one", which are the sign-up product names the BidcoreAI application knows.
 export const PRODUCTS: Product[] = [
   { key: "tender-connect", name: "Tender Connect", demoInterest: "Tender Connect", href: "/products/tender-connect", tagline: "Publish tenders, find contractors and manage quotations." },
-  { key: "tender-management", name: "Scale", demoInterest: "BidcoreAI Scale", href: "/products/scale", tagline: "AI-powered takeoff, auto takeoff, agents and cost estimation on CPWD, CPWD E&M and MoRTH cost models." },
-  { key: "all-in-one", name: "Sync", demoInterest: "BidcoreAI Sync", href: "/products/sync", tagline: "The whole lifecycle: tender, estimate, schedule, budget, procurement and site." },
+  { key: "tender-management", name: "Scale", demoInterest: "Scale", href: "/products/scale", tagline: "AI-powered takeoff, auto takeoff, agents and cost estimation on CPWD, CPWD E&M and MoRTH cost models." },
+  { key: "all-in-one", name: "Sync", demoInterest: "Sync", href: "/products/sync", tagline: "The whole lifecycle: tender, estimate, schedule, budget, procurement and site." },
 ];
 
 /** While the downloadable Starter Lite programs are not published on the website, no page offers a "Start Free Trial": visitors are sent to Request a Demo instead.

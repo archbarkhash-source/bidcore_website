@@ -139,7 +139,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
           {t.status === "open" ? (
             <div className="space-y-2.5 rounded-lg border border-slate-200 bg-white p-5">
               <p className="text-sm font-medium text-slate-800">
-                Sign up to BidcoreAI Tender Connect to submit the quote
+                Sign up to Tender Connect to submit the quote
               </p>
               <p className="text-sm text-slate-500">
                 Review eligibility, prepare your pricing and submit. Your 30-day free trial covers quotations, with no
@@ -169,7 +169,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <p className="pt-1 text-xs text-slate-500">
                 {t.submission_mode === "external"
                   ? "This tender is submitted outside BidcoreAI. BidcoreAI helps you prepare the quotation; you submit it the way the publisher asks."
-                  : "Submit your quotation through BidcoreAI Tender Connect."}
+                  : "Submit your quotation through Tender Connect."}
               </p>
               <div className="border-t border-slate-100 pt-3 text-center text-sm text-slate-500">
                 Already a Tender Connect member?{" "}
@@ -233,7 +233,7 @@ function BidFormSection({ form, next }: { form: TenderBidForm; next: string }) {
         href={signUpHref("tender-connect", { next, intent: "quote" })}
         className="mt-3 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
       >
-        Sign Up to BidcoreAI Tender Connect to Submit a Quote
+        Sign Up to Tender Connect to Submit a Quote
       </Link>
     </section>
   );

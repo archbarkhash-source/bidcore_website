@@ -26,7 +26,7 @@ export default function ProductsIndex() {
               BidcoreAI products for India &amp; Asia
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-200">
-              BidcoreAI Scale is takeoff and estimating. BidcoreAI Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect publishes tenders and manages quotations on its own.
+              Scale is takeoff and estimating. Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect publishes tenders and manages quotations on its own.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/request-demo" className="w-full justify-center sm:w-auto inline-flex items-center gap-2 rounded-sm bg-white px-5 py-3 text-sm font-semibold uppercase tracking-wider text-brand-navy transition hover:bg-slate-200">
@@ -48,7 +48,7 @@ export default function ProductsIndex() {
               <div key={p.key} className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
                 <CardArt product={p.key} />
                 <div className="flex flex-1 flex-col p-6">
-                  <h2 className="font-semibold text-brand-navy">BidcoreAI {p.name}</h2>
+                  <h2 className="font-semibold text-brand-navy">{p.name}</h2>
                   <p className="mt-2 flex-1 text-sm text-slate-600">{p.tagline}</p>
                   <div className="mt-5 flex items-center gap-5 text-sm font-semibold">
                     <Link href={p.href} className="inline-flex items-center gap-1 text-brand-navy hover:text-brand-accent">
@@ -77,8 +77,8 @@ export default function ProductsIndex() {
                 <tr>
                   <th scope="col" className="px-4 py-3 font-bold text-brand-navy"></th>
                   <th scope="col" className="px-4 py-3 font-bold text-brand-navy">Tender Connect</th>
-                  <th scope="col" className="px-4 py-3 font-bold text-brand-navy">BidcoreAI Scale</th>
-                  <th scope="col" className="px-4 py-3 font-bold text-brand-navy">BidcoreAI Sync</th>
+                  <th scope="col" className="px-4 py-3 font-bold text-brand-navy">Scale</th>
+                  <th scope="col" className="px-4 py-3 font-bold text-brand-navy">Sync</th>
                 </tr>
               </thead>
               <tbody>

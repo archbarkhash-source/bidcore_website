@@ -39,7 +39,7 @@ export default function Footer() {
   const columns: { title: string; links: FooterLink[] }[] = [
     {
       title: "Software",
-      links: [{ label: "All products", href: "/products" }, ...PRODUCTS.map((p) => ({ label: `BidcoreAI ${p.name}`, href: p.href }))],
+      links: [{ label: "All products", href: "/products" }, ...PRODUCTS.map((p) => ({ label: p.name, href: p.href }))],
     },
     {
       title: "Solutions",

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail } from "@/lib/email-domain";
 import { sendMail } from "@/lib/mail";
-import { DEMO_INTERESTS, DEMO_ROLES, formatSlotIst, isDemoDate, isDemoTime, istTodayIso } from "@/lib/demo";
+import { DEMO_INTERESTS, DEMO_ROLES, normalizeInterest, formatSlotIst, isDemoDate, isDemoTime, istTodayIso } from "@/lib/demo";
 import { COUNTRIES } from "@/lib/roles";
 import { allow } from "@/lib/rate-limit";
 
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   const phone = clean(body.phone, 40);
   const company = clean(body.company, 160);
   const role = clean(body.role, 80);
-  const interest = clean(body.interest, 80);
+  const interest = normalizeInterest(clean(body.interest, 80));
   const message = clean(body.message, 2000);
   const preferredDate = clean(body.preferredDate, 10);
   const preferredTime = clean(body.preferredTime, 5);

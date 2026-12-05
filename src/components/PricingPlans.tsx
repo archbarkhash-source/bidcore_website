@@ -46,7 +46,7 @@ interface Product {
 const PRODUCTS: Product[] = [
   {
     key: "tender-connect",
-    name: "BidcoreAI Tender Connect",
+    name: "Tender Connect",
     tab: "Tender Connect",
     short: "Tenders and quotations",
     tagline: "Publish tenders, find contractors and manage quotations.",
@@ -78,12 +78,12 @@ const PRODUCTS: Product[] = [
   },
   {
     key: "scale",
-    name: "BidcoreAI Scale",
+    name: "Scale",
     tab: "Scale",
     short: "Takeoff and estimating",
     tagline: "AI-powered takeoff, auto takeoff, agents and cost estimating.",
     bestFor: "Estimators and quantity surveyors who count and measure drawings by hand and price the BOQ on CPWD, CPWD E&M and MoRTH cost models or their own rates.",
-    interest: "BidcoreAI Scale",
+    interest: "Scale",
     href: "/products/scale",
     groups: [
       {
@@ -128,12 +128,12 @@ const PRODUCTS: Product[] = [
   },
   {
     key: "sync",
-    name: "BidcoreAI Sync",
+    name: "Sync",
     tab: "Sync",
     short: "The whole lifecycle",
     tagline: "The whole lifecycle, from tender to site.",
     bestFor: "EPC and general contractors who want tender, estimate, budget and site on one set of numbers.",
-    interest: "BidcoreAI Sync",
+    interest: "Sync",
     href: "/products/sync",
     includes: ["scale", "tender-connect"],
     groups: [
