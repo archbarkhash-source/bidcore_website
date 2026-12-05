@@ -255,7 +255,7 @@ export async function directoryPage(cursor: string | null, limit: number): Promi
   const rows = await db.$queryRawUnsafe<
     { id: number; listed: boolean; slug: string; name: string; type: string; city: string; state: string | null; trades: string[] | null; website: string | null; updated_at: string }[]
   >(
-    `SELECT id, listed, slug, name, type, city, state, trades, website,
+    `SELECT id, (listed AND NOT EXISTS (SELECT 1 FROM ni_card_suppression s WHERE s.directory_id = directory_companies.id)) AS listed, slug, name, type, city, state, trades, website,
             to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
        FROM directory_companies
       WHERE $1::timestamptz IS NULL OR (updated_at, id) > ($1::timestamptz, $2::int)
