@@ -114,7 +114,7 @@ export default function Header() {
       <div className="mx-auto flex max-w-7xl items-center gap-5 px-4 py-3.5 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-2xl font-bold tracking-tight text-brand-navy">
           {/* eslint-disable-next-line @next/next/no-img-element -- plain img avoids Next's image-optimization cache while this asset is still being iterated on */}
-          <img src="/images/favicon.png" alt="Bidcore" className="h-8 w-8 rounded-lg" />
+          <img src="/images/favicon.png" alt="" className="h-8 w-8 rounded-lg" />
           Bidcore
         </Link>
 
