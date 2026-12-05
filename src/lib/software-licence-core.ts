@@ -76,6 +76,7 @@ export interface LicencePayload {
   deviceLimit?: number;
   machineId?: string;
   type?: string;
+  features?: unknown; // feature names; `all` does NOT include internal ones such as network-intel (src/lib/ni-core.ts)
 }
 
 export type LicenceCheck =

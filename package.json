@@ -15,7 +15,8 @@
     "requests": "tsx scripts/software-requests.ts",
     "db:studio": "prisma studio",
     "software": "tsx scripts/software-admin.ts",
-    "test:software": "tsx --test scripts/software-licence.test.ts"
+    "test:software": "tsx --test scripts/software-licence.test.ts",
+    "test:ni": "tsx --test scripts/ni.test.ts"
   },
   "dependencies": {
     "@google-cloud/storage": "^8.4.0",

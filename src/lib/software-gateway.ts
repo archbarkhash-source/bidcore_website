@@ -26,11 +26,13 @@ import {
 } from "@/lib/software-licence-core";
 import { SOFTWARE_SCHEMA_SQL } from "@/lib/software-schema";
 import { TC_SCHEMA_SQL } from "@/lib/tc-schema";
+import { NI_SCHEMA_SQL } from "@/lib/ni-schema";
+import { featuresOf } from "@/lib/ni-core";
 
 let ready = false;
 export async function ensureSoftwareTables() {
   if (ready) return;
-  for (const sql of [...SOFTWARE_SCHEMA_SQL, ...TC_SCHEMA_SQL]) await db.$executeRawUnsafe(sql);
+  for (const sql of [...SOFTWARE_SCHEMA_SQL, ...TC_SCHEMA_SQL, ...NI_SCHEMA_SQL]) await db.$executeRawUnsafe(sql);
   ready = true;
 }
 
@@ -98,6 +100,7 @@ export async function activate(body: unknown, ipHash: string): Promise<{ ok: tru
   const version = typeof b.version === "string" ? b.version.slice(0, 40) : null;
 
   let licenceId: string, product: string, licensee: string | null, expiresAt: Date, deviceLimit: number, tenantId: string;
+  let features: string[] = []; // from the SIGNED licence only; a trial has none
   const trial = b.trial === true && b.licence === undefined;
   if (trial) {
     product = typeof b.product === "string" ? b.product : "";
@@ -131,6 +134,7 @@ export async function activate(body: unknown, ipHash: string): Promise<{ ok: tru
     licenceId = check.payload.licenseId;
     product = check.payload.product;
     licensee = check.payload.licensee ?? null;
+    features = featuresOf(check.payload);
     tenantId = `lic:${licenceId}`;
     const revoked = await db.$queryRawUnsafe<{ licence_id: string }[]>(`SELECT licence_id FROM software_licence_revocations WHERE licence_id = $1`, licenceId);
     if (revoked.length) return refuse(403, "LICENCE_REVOKED", "This licence has been revoked. Contact Bidcore.", licenceId);
@@ -149,11 +153,11 @@ export async function activate(body: unknown, ipHash: string): Promise<{ ok: tru
   const token = newToken();
   const tokenExpires = new Date(Date.now() + TOKEN_HOURS * 3600 * 1000);
   await db.$executeRawUnsafe(
-    `INSERT INTO software_activations (licence_id, product, licensee, machine, install_id, app_version, licence_expires_at, token_hash, token_expires_at, tenant_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `INSERT INTO software_activations (licence_id, product, licensee, machine, install_id, app_version, licence_expires_at, token_hash, token_expires_at, tenant_id, features)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[])
      ON CONFLICT (licence_id, machine) DO UPDATE SET product = EXCLUDED.product, licensee = EXCLUDED.licensee, install_id = EXCLUDED.install_id,
        app_version = EXCLUDED.app_version, licence_expires_at = EXCLUDED.licence_expires_at, token_hash = EXCLUDED.token_hash,
-       token_expires_at = EXCLUDED.token_expires_at, tenant_id = EXCLUDED.tenant_id, last_seen_at = now(), deactivated_at = NULL`,
+       token_expires_at = EXCLUDED.token_expires_at, tenant_id = EXCLUDED.tenant_id, features = EXCLUDED.features, last_seen_at = now(), deactivated_at = NULL`,
     licenceId,
     product,
     licensee,
@@ -164,6 +168,7 @@ export async function activate(body: unknown, ipHash: string): Promise<{ ok: tru
     hashToken(token),
     tokenExpires,
     tenantId,
+    features,
   );
   const tc = DIRECTORY_PRODUCTS.has(product);
   return {
@@ -188,6 +193,7 @@ export interface Caller {
   tenantId: string;
   trial: boolean;
   licensee: string | null;
+  features: string[];
 }
 
 /** The program behind a request, or why it is refused. Revocation, deactivation, licence (or trial) expiry and token expiry are all checked on every call. */
@@ -196,9 +202,9 @@ export async function authenticate(headers: Headers): Promise<{ ok: true; caller
   const token = bearer(headers.get("authorization"));
   if (!token) return { ok: false, refusal: { status: 401, code: "NO_TOKEN", message: "Activate the program first." } };
   const rows = await db.$queryRawUnsafe<
-    { id: number; licence_id: string; product: string; tenant_id: string | null; licensee: string | null; token_ok: boolean; licence_ok: boolean; deactivated: boolean; revoked: boolean }[]
+    { id: number; licence_id: string; product: string; tenant_id: string | null; licensee: string | null; features: string[] | null; token_ok: boolean; licence_ok: boolean; deactivated: boolean; revoked: boolean }[]
   >(
-    `SELECT a.id, a.licence_id, a.product, a.tenant_id, a.licensee, a.token_expires_at > now() AS token_ok,
+    `SELECT a.id, a.licence_id, a.product, a.tenant_id, a.licensee, a.features, a.token_expires_at > now() AS token_ok,
             a.licence_expires_at > now() AND (t.expires_at IS NULL OR t.expires_at > now()) AS licence_ok,
             a.deactivated_at IS NOT NULL AS deactivated, r.licence_id IS NOT NULL AS revoked
        FROM software_activations a
@@ -217,6 +223,7 @@ export async function authenticate(headers: Headers): Promise<{ ok: true; caller
     tenantId: a.tenant_id ?? (trial ? a.licence_id : `lic:${a.licence_id}`),
     trial,
     licensee: a.licensee,
+    features: trial ? [] : (a.features ?? []),
   };
   if (a.revoked) return { ok: false, refusal: { status: 403, code: "LICENCE_REVOKED", message: "This licence has been revoked. Contact Bidcore." }, caller };
   if (a.deactivated) return { ok: false, refusal: { status: 403, code: "DEACTIVATED", message: "This computer has been deactivated. Contact Bidcore." }, caller };
