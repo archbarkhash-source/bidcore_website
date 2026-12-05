@@ -95,29 +95,34 @@ model Company {
   //   verificationStatus  an admin reviewed evidence and set "verified" (the legacy `verified` flag above is NOT used by the marketplace)
   //   featured            editorial placement chosen by an admin (not paid, not verification)
   //   marketplaceStatus   public visibility: unlisted (default) | pending | published | rejected | suspended
-  displayName        String?
-  logoUrl            String?
-  gstin              String?
-  pinCode            String?
-  industries         String[]  @default([])
-  capabilities       String[]  @default([])
-  certifications     String[]  @default([])
-  projectExperience  String?
-  sourceType         String    @default("registry")
-  sourceNote         String?
-  importBatchId      String?
-  contactPublic      Boolean   @default(false)
-  notifyEnquiries    Boolean   @default(true)
-  marketplaceStatus  String    @default("unlisted")
-  marketplaceSlug    String?   @unique
-  publishedAt        DateTime?
-  featured           Boolean   @default(false)
-  verificationStatus String    @default("unverified")
-  verifiedAt         DateTime?
-  verifiedBasis      String?
-  moderationNote     String?
-  normalizedName     String?
-  domain             String?
+  displayName         String?
+  logoUrl             String?
+  gstin               String?
+  pinCode             String?
+  industries          String[]  @default([])
+  capabilities        String[]  @default([])
+  certifications      String[]  @default([])
+  projectExperience   String?
+  sourceType          String    @default("registry")
+  sourceNote          String?
+  importBatchId       String?
+  contactPublic       Boolean   @default(false)
+  notifyEnquiries     Boolean   @default(true)
+  // Verified contact: emailVerifiedAt = the manager proved control of an address on the company's own domain; phoneVerifiedAt = an SMS one-time code confirmed
+  // phoneVerifiedNumber. Either is cleared when the website / email / phone it covers changes. Contact details are shown publicly only when verified.
+  emailVerifiedAt     DateTime?
+  phoneVerifiedAt     DateTime?
+  phoneVerifiedNumber String?
+  marketplaceStatus   String    @default("unlisted")
+  marketplaceSlug     String?   @unique
+  publishedAt         DateTime?
+  featured            Boolean   @default(false)
+  verificationStatus  String    @default("unverified")
+  verifiedAt          DateTime?
+  verifiedBasis       String?
+  moderationNote      String?
+  normalizedName      String?
+  domain              String?
 
   listings  MarketplaceListing[]
   enquiries MarketplaceEnquiry[]
@@ -304,6 +309,7 @@ model MarketplaceListing {
   availability     String?
   images           String[]             @default([])
   documents        Json                 @default("[]") // [{ name, url }]
+  brochureUrl      String? // main brochure (PDF), stored in Google Cloud Storage and served through /api/marketplace/files
   // service-specific
   scope            String?
   projectTypes     String[]             @default([])
@@ -451,4 +457,19 @@ model ImportBatch {
   createdAt  DateTime @default(now())
 
   @@map("import_batches")
+}
+
+// One pending SMS code per company phone number. Only an HMAC of the code is stored.
+model PhoneVerification {
+  id         String   @id @default(cuid())
+  companyId  String   @unique
+  phone      String // normalised number the code was sent to
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  sentCount  Int      @default(1)
+  windowFrom DateTime @default(now())
+  lastSentAt DateTime @default(now())
+
+  @@map("phone_verifications")
 }

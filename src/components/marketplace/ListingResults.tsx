@@ -19,9 +19,9 @@ const COPY = {
   service: {
     path: "services",
     h1: "Browse construction services",
-    lead: "Consultants, contractors, testing laboratories, surveyors and equipment rental providers.",
+    lead: "Contractors, testing laboratories, surveyors and equipment rental providers.",
     title: "Construction, Engineering and Testing Services in India | Bidcore",
-    description: "Find engineering consultants, contractors, testing and survey services and equipment rental. Send an enquiry directly.",
+    description: "Find contractors, testing and survey services and equipment rental. Send an enquiry directly.",
   },
 } as const;
 
@@ -31,7 +31,7 @@ export function listingsMetadata(kind: ListingKind, sp: SP, categoryName?: strin
   const page = Number(one(sp.page)) || 1;
   const base = `${MP}/${c.path}`;
   return {
-    title: categoryName ? `${categoryName} — ${kind === "product" ? "Suppliers and Products" : "Service Providers"} | Bidcore` : c.title,
+    title: categoryName ? `${categoryName}: ${kind === "product" ? "Suppliers and Products" : "Service Providers"} | Bidcore` : c.title,
     description: c.description,
     alternates: { canonical: page > 1 && !filtered ? `${base}?page=${page}` : base },
     robots: filtered ? { index: false, follow: true } : undefined,
@@ -82,7 +82,7 @@ export default async function ListingResults({ kind, sp }: { kind: ListingKind; 
       <div className="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
         <form method="get" action={base} className="space-y-3 self-start rounded-lg border border-slate-200 bg-white p-4 text-sm">
           <input type="hidden" name="q" value={f.q ?? ""} />
-          <Sel name="category" label="Category" value={f.category} options={cats.map((x) => [x.slug, x.parentId ? `— ${x.name}` : x.name])} />
+          <Sel name="category" label="Category" value={f.category} options={cats.map((x) => [x.slug, x.parentId ? `- ${x.name}` : x.name])} />
           <Sel name="state" label={kind === "product" ? "Supplies to / located in" : "Serves / located in"} value={f.state} options={STATES.map((s) => [s.name, s.name])} />
           <label className="block">
             <span className="font-medium text-slate-700">City</span>

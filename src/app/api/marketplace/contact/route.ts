@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Sign in to view contact details." }, { status: 401 });
   const slug = new URL(req.url).searchParams.get("slug");
   if (!slug) return NextResponse.json({ error: "slug is required." }, { status: 400 });
-  const c = await db.company.findFirst({ where: { marketplaceSlug: slug, ...visibleCompany }, select: { phone: true, email: true, address: true, pinCode: true } });
+  const c = await db.company.findFirst({ where: { marketplaceSlug: slug, ...visibleCompany }, select: { phone: true, email: true, address: true, pinCode: true, phoneVerifiedAt: true, emailVerifiedAt: true } });
   if (!c) return NextResponse.json({ error: "Company not found." }, { status: 404 });
-  return NextResponse.json({ contact: c });
+  // Only verified phone / email leave the server; unverified ones are never returned.
+  return NextResponse.json({ contact: { phone: c.phoneVerifiedAt ? c.phone : null, email: c.emailVerifiedAt ? c.email : null, address: c.address, pinCode: c.pinCode } });
 }

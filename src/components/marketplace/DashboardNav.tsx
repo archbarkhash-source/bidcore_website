@@ -66,6 +66,6 @@ export function Notice({ sp }: { sp: Record<string, string | string[] | undefine
   if (v("saved") === "pending") return <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Saved and submitted for review. It goes live once approved.</p>;
   if (v("saved")) return <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Saved.</p>;
   if (v("submitted")) return <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Submitted for review. We will publish your profile once it is approved.</p>;
-  if (v("welcome")) return <p role="status" className="mb-4 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">Welcome. Complete the checklist below at your own pace — only the basics are needed to publish.</p>;
+  if (v("welcome")) return <p role="status" className="mb-4 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">Welcome. Complete the checklist below at your own pace. Only the basics are needed to publish.</p>;
   return null;
 }

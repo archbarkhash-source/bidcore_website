@@ -6,6 +6,7 @@ ADD COLUMN     "certifications" TEXT[] DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN     "contactPublic" BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN     "displayName" TEXT,
 ADD COLUMN     "domain" TEXT,
+ADD COLUMN     "emailVerifiedAt" TIMESTAMP(3),
 ADD COLUMN     "featured" BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN     "gstin" TEXT,
 ADD COLUMN     "importBatchId" TEXT,
@@ -16,6 +17,8 @@ ADD COLUMN     "marketplaceStatus" TEXT NOT NULL DEFAULT 'unlisted',
 ADD COLUMN     "moderationNote" TEXT,
 ADD COLUMN     "normalizedName" TEXT,
 ADD COLUMN     "notifyEnquiries" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "phoneVerifiedAt" TIMESTAMP(3),
+ADD COLUMN     "phoneVerifiedNumber" TEXT,
 ADD COLUMN     "pinCode" TEXT,
 ADD COLUMN     "projectExperience" TEXT,
 ADD COLUMN     "publishedAt" TIMESTAMP(3),
@@ -64,6 +67,7 @@ CREATE TABLE "marketplace_listings" (
     "availability" TEXT,
     "images" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "documents" JSONB NOT NULL DEFAULT '[]',
+    "brochureUrl" TEXT,
     "scope" TEXT,
     "projectTypes" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "industries" TEXT[] DEFAULT ARRAY[]::TEXT[],
@@ -194,6 +198,21 @@ CREATE TABLE "import_batches" (
     CONSTRAINT "import_batches_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "phone_verifications" (
+    "id" TEXT NOT NULL,
+    "companyId" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "codeHash" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "sentCount" INTEGER NOT NULL DEFAULT 1,
+    "windowFrom" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "lastSentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "phone_verifications_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "marketplace_categories_slug_key" ON "marketplace_categories"("slug");
 
@@ -247,6 +266,9 @@ CREATE INDEX "marketplace_audit_entityType_entityId_idx" ON "marketplace_audit"(
 
 -- CreateIndex
 CREATE INDEX "marketplace_audit_createdAt_idx" ON "marketplace_audit"("createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "phone_verifications_companyId_key" ON "phone_verifications"("companyId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "companies_marketplaceSlug_key" ON "companies"("marketplaceSlug");

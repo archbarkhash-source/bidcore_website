@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { STATES } from "@/lib/data";
 import { audit } from "./audit";
-import { BUSINESS_TYPES, splitList } from "./constants";
+import { BUSINESS_TYPES, CONSULTANCY_MESSAGE, isConsultancyType, splitList } from "./constants";
 import { findDuplicates } from "./dedupe";
 import { domainOf, normalizeCin, normalizeEmail, normalizeGstin, normalizeName, normalizePhone, normalizeWebsite, PIN_RE } from "./identity";
 import { uniqueLegacySlug } from "./slugs";
@@ -46,33 +46,34 @@ function clean(r: ImportRow): { value?: Clean; errors: string[]; warnings: strin
   if (!state) errors.push(rawState ? `Unknown state “${v("state", 100)}”.` : "State is missing.");
 
   let type = v("type", 100);
+  if (isConsultancyType(BUSINESS_TYPES.find((t) => t.toLowerCase() === type.toLowerCase()) ?? type) || /consult|architect|pmc/i.test(type)) errors.push(CONSULTANCY_MESSAGE);
   if (!type) {
     type = "Other";
-    warnings.push("No company type — set to Other.");
+    warnings.push("No company type, so it was set to Other.");
   } else {
     const match = BUSINESS_TYPES.find((t) => t.toLowerCase() === type.toLowerCase());
     if (match) type = match;
     else {
-      warnings.push(`Unrecognised company type “${type}” — set to Other.`);
+      warnings.push(`Unrecognised company type “${type}” and was set to Other.`);
       type = "Other";
     }
   }
 
   const website = normalizeWebsite(v("website", 300));
-  if (v("website", 300) && !website) warnings.push("Website is not valid — dropped.");
+  if (v("website", 300) && !website) warnings.push("Website is not valid and was dropped.");
   const email = normalizeEmail(v("email", 200));
-  if (v("email", 200) && !email) warnings.push("Email is not valid — dropped.");
+  if (v("email", 200) && !email) warnings.push("Email is not valid and was dropped.");
   const phoneRaw = v("phone", 60);
   const phone = normalizePhone(phoneRaw);
-  if (phoneRaw && !phone) warnings.push("Phone is not valid — dropped.");
+  if (phoneRaw && !phone) warnings.push("Phone is not valid and was dropped.");
   const cin = normalizeCin(v("cin", 30));
-  if (v("cin", 30) && !cin) warnings.push("CIN is not in a valid format — dropped.");
+  if (v("cin", 30) && !cin) warnings.push("CIN is not in a valid format and was dropped.");
   const gstin = normalizeGstin(v("gstin", 30));
-  if (v("gstin", 30) && !gstin) warnings.push("GSTIN is not in a valid format — dropped.");
+  if (v("gstin", 30) && !gstin) warnings.push("GSTIN is not in a valid format and was dropped.");
   const pin = v("pinCode", 10);
   const pinCode = PIN_RE.test(pin) ? pin : null;
-  if (pin && !pinCode) warnings.push("PIN code is not valid — dropped.");
-  if (!website && !email && !phone) errors.push("No usable website, email or phone — a directory record needs at least one way to reach the company.");
+  if (pin && !pinCode) warnings.push("PIN code is not valid and was dropped.");
+  if (!website && !email && !phone) errors.push("No usable website, email or phone. A directory record needs at least one way to reach the company.");
 
   if (errors.length) return { errors, warnings };
   return {

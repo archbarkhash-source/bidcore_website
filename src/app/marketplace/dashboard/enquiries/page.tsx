@@ -41,7 +41,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
               <Link href={`${MP}/dashboard/enquiries/${e.id}?company=${company.id}`} className="flex flex-col gap-1 p-4 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900">{e.buyerName}{e.buyerCompany ? `, ${e.buyerCompany}` : ""}</p>
-                  <p className="truncate text-sm text-slate-500">{e.listing?.title ?? "General enquiry"} — {e.message}</p>
+                  <p className="truncate text-sm text-slate-500">{e.listing?.title ?? "General enquiry"}: {e.message}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 text-xs text-slate-500">
                   <span className={`rounded-full px-2.5 py-0.5 font-medium ${e.status === "new" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>{enquiryStatusLabel(e.status)}</span>

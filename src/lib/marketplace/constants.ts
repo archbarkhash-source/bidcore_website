@@ -176,12 +176,6 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
     description: "Hire of construction machinery, cranes, vehicles and survey instruments, with or without operator.",
   },
   {
-    slug: "engineering-consultancy",
-    name: "Engineering and Consultancy",
-    kind: "service",
-    description: "Structural and infrastructure design, project management consultancy and technical advisory.",
-  },
-  {
     slug: "testing-inspection-services",
     name: "Testing and Inspection Services",
     kind: "service",
@@ -206,16 +200,20 @@ export const SHOP_GROUPS: { key: string; title: string; blurb: string; slugs: st
   { key: "materials", title: "Construction Materials", blurb: "Steel, cement, aggregates, pipes and other materials.", slugs: ["building-materials", "roads-highway-products", "water-pipeline-systems", "infrastructure-products"], href: "/supply/products?category=building-materials" },
   { key: "equipment", title: "Equipment and Machinery", blurb: "Construction machinery, equipment and rental providers.", slugs: ["construction-equipment", "equipment-rental", "industrial-epc-equipment", "electrical-mechanical-products"], href: "/supply/categories/construction-equipment" },
   { key: "tools", title: "Tools, Safety and Site Products", blurb: "Surveying tools, safety products and site equipment.", slugs: ["tools-safety-site-products"], href: "/supply/categories/tools-safety-site-products" },
-  { key: "services", title: "Professional Services", blurb: "Engineering, surveying, testing and specialist services.", slugs: ["engineering-consultancy", "testing-inspection-services", "surveying-geotechnical-services", "construction-contractors"], href: "/supply/services" },
+  { key: "services", title: "Professional Services", blurb: "Testing, inspection, surveying and specialist contracting services.", slugs: ["testing-inspection-services", "surveying-geotechnical-services", "construction-contractors"], href: "/supply/services" },
 ];
 
+/** Consultancy is not part of the marketplace: these business types can neither register, list products or services, nor appear publicly there. */
+export const CONSULTANCY_TYPES: string[] = ["Construction Consultant", "Architect", "PMC", "Engineering Consultant"];
+export const isConsultancyType = (type: string | null | undefined) => !!type && CONSULTANCY_TYPES.includes(type);
+export const CONSULTANCY_MESSAGE = "Consultancy firms cannot list products or services on Bidcore.";
+
 export const BUSINESS_TYPES: string[] = [
-  ...COMPANY_TYPES,
+  ...COMPANY_TYPES.filter((t) => !CONSULTANCY_TYPES.includes(t)),
   "Manufacturer",
   "Distributor / Dealer",
   "Equipment Rental Provider",
   "Testing and Inspection Laboratory",
-  "Engineering Consultant",
   "Surveying and Geotechnical Firm",
   "Other",
 ];

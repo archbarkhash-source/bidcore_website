@@ -6,7 +6,7 @@ import { STATES } from "@/lib/data";
 import { emailMatchesCompany } from "@/lib/company-domain";
 import { claimCompany, createCompany } from "@/lib/marketplace/actions";
 import { signInUrl } from "@/lib/marketplace/auth";
-import { BUSINESS_TYPES, MP } from "@/lib/marketplace/constants";
+import { BUSINESS_TYPES, CONSULTANCY_TYPES, MP } from "@/lib/marketplace/constants";
 import { domainOf, normalizeCin, normalizeName } from "@/lib/marketplace/identity";
 import { Field, inputClass, outlineBtn, primaryBtn, one } from "@/components/marketplace/ui";
 
@@ -150,6 +150,7 @@ export default async function ListYourBusiness({ searchParams }: { searchParams:
     ? await db.company.findMany({
         where: {
           active: true,
+          type: { notIn: CONSULTANCY_TYPES },
           OR: [{ name: { contains: q, mode: "insensitive" } }, ...(nq.length >= 3 ? [{ normalizedName: { contains: nq } }] : []), ...(cin ? [{ cin }] : []), ...(domain ? [{ domain }] : [])],
         },
         select: { id: true, name: true, type: true, cityName: true, claimed: true, claimedById: true, state: { select: { name: true } } },

@@ -6,7 +6,7 @@ import { TrustBadges, primaryBtn, outlineBtn } from "@/components/marketplace/ui
 import { db } from "@/lib/db";
 import { analytics, completion, first, loadDashboard } from "@/lib/marketplace/dashboard";
 import { submitForPublication } from "@/lib/marketplace/actions";
-import { COMPANY_STATUS_LABEL, MP } from "@/lib/marketplace/constants";
+import { COMPANY_STATUS_LABEL, CONSULTANCY_MESSAGE, MP, isConsultancyType } from "@/lib/marketplace/constants";
 
 export const metadata: Metadata = { title: "Supplier dashboard | Bidcore", robots: { index: false, follow: false } };
 
@@ -43,7 +43,8 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
   const activeListings = listings.filter((l) => l.status !== "archived").reduce((n, l) => n + l._count._all, 0);
   const { checks, percent } = completion(company, activeListings);
   const q = `?company=${company.id}`;
-  const canSubmit = company.marketplaceStatus === "unlisted" || company.marketplaceStatus === "rejected";
+  const consultancy = isConsultancyType(company.type);
+  const canSubmit = !consultancy && (company.marketplaceStatus === "unlisted" || company.marketplaceStatus === "rejected");
 
   return (
     <DashboardShell active="" company={company} companies={companies}>
@@ -53,6 +54,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
         <div className="space-y-6">
           <section className="rounded-lg border border-slate-200 bg-white p-5">
             <h2 className="font-semibold text-slate-900">Listing status</h2>
+            {consultancy && <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{CONSULTANCY_MESSAGE}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{COMPANY_STATUS_LABEL[company.marketplaceStatus] ?? company.marketplaceStatus}</span>
               <TrustBadges company={company} />
@@ -71,7 +73,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
               </form>
             )}
             <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-400">Claim status</dt><dd className="text-slate-800">{company.claimed ? "Claimed" : pendingClaims ? "Claim under review" : company.sourceType === "member" ? "Submitted by you — not yet confirmed by company domain" : "Not claimed"}</dd></div>
+              <div><dt className="text-slate-400">Claim status</dt><dd className="text-slate-800">{company.claimed ? "Claimed" : pendingClaims ? "Claim under review" : company.sourceType === "member" ? "Submitted by you, not yet confirmed by company domain" : "Not claimed"}</dd></div>
               <div><dt className="text-slate-400">Verification</dt><dd className="text-slate-800">{company.verificationStatus === "verified" ? "Verified by Bidcore" : company.verificationStatus === "pending" ? "Under review" : "Not verified"}</dd></div>
             </dl>
           </section>
@@ -103,7 +105,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-brand-navy" style={{ width: `${percent}%` }} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">{percent}% — all optional</p>
+          <p className="mt-1 text-xs text-slate-500">{percent}% complete. Every step is optional</p>
           <ul className="mt-3 space-y-2 text-sm">
             {checks.map((c) => (
               <li key={c.label} className="flex items-start gap-2">

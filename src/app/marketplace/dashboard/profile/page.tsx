@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DashboardShell, { Notice } from "@/components/marketplace/DashboardNav";
+import FileUpload from "@/components/marketplace/FileUpload";
 import { Field, inputClass, primaryBtn } from "@/components/marketplace/ui";
 import { loadDashboard } from "@/lib/marketplace/dashboard";
 import { saveProfile } from "@/lib/marketplace/actions";
+import { sendCompanyPhoneCode, verifyCompanyPhoneCode } from "@/lib/marketplace/verify-actions";
+import { toIndianMobile } from "@/lib/marketplace/identity";
+import { db } from "@/lib/db";
 import { BUSINESS_TYPES, MP } from "@/lib/marketplace/constants";
 import { redirect } from "next/navigation";
 
@@ -16,11 +20,50 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const { companies, company: c } = await loadDashboard(sp, `${MP}/dashboard/profile`);
   if (!c) redirect(`${MP}/dashboard`);
+  const pending = await db.phoneVerification.findUnique({ where: { companyId: c.id }, select: { phone: true } }).catch(() => null);
+  const mobile91 = toIndianMobile(c.phone);
+  const phoneVerified = !!c.phoneVerifiedAt && !!mobile91 && c.phoneVerifiedNumber === mobile91;
+  const vError = typeof sp.vError === "string" ? sp.vError : "";
   const types = BUSINESS_TYPES.includes(c.type) ? BUSINESS_TYPES : [c.type, ...BUSINESS_TYPES];
 
   return (
     <DashboardShell active="profile" company={c} companies={companies}>
       <Notice sp={sp} />
+      <section id="contact-verification" className="mb-8 max-w-3xl rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold text-slate-900">Verified contact details</h2>
+        <p className="mt-1 text-sm text-slate-600">Your phone and email are shown on your public profile only after they are verified. Verification is never set automatically.</p>
+        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-slate-500">Company email {c.email ? `(${c.email})` : ""}</dt>
+            <dd className={c.emailVerifiedAt ? "font-medium text-emerald-700" : "text-slate-700"}>
+              {c.emailVerifiedAt ? "Verified" : "Not verified. Sign in with an email address on your company's website domain and claim the profile to verify it."}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Company phone {c.phone ? `(${c.phone})` : ""}</dt>
+            <dd className={phoneVerified ? "font-medium text-emerald-700" : "text-slate-700"}>{phoneVerified ? "Verified" : c.phone ? "Not verified" : "Add a phone number in the form below, save, then verify it here."}</dd>
+          </div>
+        </dl>
+        {vError && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{vError}</p>}
+        {sp.vDone && <p role="status" className="mt-3 text-sm font-medium text-emerald-700">Phone number verified.</p>}
+        {!phoneVerified && c.phone && (
+          <div className="mt-4 space-y-3">
+            <form action={sendCompanyPhoneCode}>
+              <input type="hidden" name="companyId" value={c.id} />
+              <button className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:border-slate-500">{pending || sp.vSent ? "Send a new code by SMS" : "Send a code by SMS"}</button>
+              <span className="ml-3 text-xs text-slate-500">Indian mobile numbers only. The code is sent to the number saved on your profile.</span>
+            </form>
+            {(pending || sp.vSent) && (
+              <form action={verifyCompanyPhoneCode} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="companyId" value={c.id} />
+                <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" aria-label="SMS code" className={`${inputClass} w-40`} />
+                <button className={primaryBtn}>Verify phone</button>
+              </form>
+            )}
+          </div>
+        )}
+      </section>
+
       <form action={saveProfile} className="max-w-3xl space-y-8">
         <input type="hidden" name="companyId" value={c.id} />
 
@@ -30,7 +73,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Display name" hint="How you want the company shown, if different from the registered name."><input name="displayName" defaultValue={c.displayName ?? ""} maxLength={200} className={inputClass} /></Field>
             <Field label="Company type *"><select name="type" defaultValue={c.type} className={inputClass}>{types.map((t) => <option key={t}>{t}</option>)}</select></Field>
-            <Field label="Logo (image address)" hint="A web address starting with https://. File upload is not available yet."><input name="logoUrl" type="url" defaultValue={c.logoUrl ?? ""} className={inputClass} /></Field>
+            <FileUpload name="logoUrl" companyId={c.id} purpose="logo" defaultValue={c.logoUrl} label="Company logo" />
             <Field label="Year founded"><input name="founded" inputMode="numeric" defaultValue={c.founded ?? ""} maxLength={4} className={inputClass} /></Field>
             <Field label="Company size"><input name="sizeRange" defaultValue={c.sizeRange ?? ""} placeholder="e.g. 51-200 employees" className={inputClass} /></Field>
             <Field label="GSTIN"><input name="gstin" defaultValue={c.gstin ?? ""} maxLength={15} className={inputClass} /></Field>

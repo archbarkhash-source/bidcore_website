@@ -18,7 +18,7 @@ export async function listingMetadata(kind: ListingKind, slug: string): Promise<
   if (!l) return { title: "Listing not found", robots: { index: false, follow: false } };
   const place = [l.company.cityName, l.company.state.name].filter(Boolean).join(", ");
   return {
-    title: `${l.title} — ${companyTitle(l.company)}, ${place} | Bidcore`,
+    title: `${l.title} by ${companyTitle(l.company)}, ${place} | Bidcore`,
     description: (l.shortDescription ?? l.description ?? `${l.title} from ${companyTitle(l.company)}.`).slice(0, 160),
     alternates: { canonical: `${MP}/${path(kind)}/${slug}` },
     openGraph: l.images[0] ? { images: [l.images[0]] } : undefined,
@@ -77,14 +77,19 @@ export default async function ListingDetail({ kind, slug }: { kind: ListingKind;
             <h1 className="text-2xl font-bold text-slate-900">{l.title}</h1>
             {l.brand && <p className="mt-1 text-sm text-slate-600">Brand / manufacturer: {l.brand}</p>}
             <p className="mt-2 text-lg font-semibold text-slate-800">{l.priceMode === "indicative" && l.priceText ? l.priceText : "Price on request"}</p>
-            {l.priceMode === "indicative" && <p className="text-xs text-slate-500">Indicative only — confirm the price with the supplier.</p>}
+            {l.priceMode === "indicative" && <p className="text-xs text-slate-500">Indicative only. Confirm the price with the supplier.</p>}
+            {l.brochureUrl && (
+              <a href={l.brochureUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:border-brand-navy">
+                <FileText className="h-4 w-4" /> Download brochure (PDF)
+              </a>
+            )}
           </header>
 
           {l.images.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {l.images.map((src, i) => (
                 // eslint-disable-next-line @next/next/no-img-element -- seller-supplied image URLs come from arbitrary hosts
-                <img key={src} src={src} alt={`${l.title} — image ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} className={`w-full rounded-lg border border-slate-200 bg-white object-contain ${i === 0 ? "col-span-2 row-span-2 h-72 sm:h-80" : "h-36"}`} />
+                <img key={src} src={src} alt={`${l.title}, image ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} className={`w-full rounded-lg border border-slate-200 bg-white object-contain ${i === 0 ? "col-span-2 row-span-2 h-72 sm:h-80" : "h-36"}`} />
               ))}
             </div>
           )}
@@ -160,9 +165,15 @@ export default async function ListingDetail({ kind, slug }: { kind: ListingKind;
         <aside className="space-y-6">
           <section className="rounded-lg border border-slate-200 bg-white p-5">
             <h2 className="text-sm font-medium text-slate-500">{kind === "product" ? "Supplier" : "Service provider"}</h2>
-            <Link href={`${MP}/companies/${company.marketplaceSlug}`} className="mt-1 block text-lg font-semibold text-brand-navy hover:text-brand-accent">
-              {companyTitle(company)}
-            </Link>
+            <div className="mt-1 flex items-center gap-3">
+              {company.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- company-supplied logo
+                <img src={company.logoUrl} alt="" className="h-12 w-12 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
+              )}
+              <Link href={`${MP}/companies/${company.marketplaceSlug}`} className="block text-lg font-semibold text-brand-navy hover:text-brand-accent">
+                {companyTitle(company)}
+              </Link>
+            </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" /> {place}</p>
             <div className="mt-2"><TrustBadges company={{ ...company, featured: false }} /></div>
             <a href="#enquiry" className="mt-4 block rounded-full bg-brand-accent px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-accent-light">

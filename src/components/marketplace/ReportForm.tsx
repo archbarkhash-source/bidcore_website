@@ -27,7 +27,7 @@ export default function ReportForm({ targetType, targetId }: { targetType: "comp
     }
   }
 
-  if (state === "done") return <p className="text-sm text-emerald-700">Thank you — our team will review this.</p>;
+  if (state === "done") return <p className="text-sm text-emerald-700">Thank you. Our team will review this.</p>;
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm text-slate-500 underline hover:text-slate-800">

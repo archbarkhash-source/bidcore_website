@@ -74,3 +74,10 @@ export function safeUrl(v: unknown, max = 500): string | null {
     return null;
   }
 }
+
+/** "98765 43210", "+91 98765 43210", "091-98765-43210" -> "919876543210"; null when it is not a 10-digit Indian number with an optional +91 / 91 / 0 prefix. */
+export function toIndianMobile(phone: string | null | undefined): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  const national = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits.length === 11 && digits.startsWith("0") ? digits.slice(1) : digits;
+  return /^[6-9]\d{9}$/.test(national) ? `91${national}` : null;
+}

@@ -111,7 +111,11 @@ export function ListingCard({ l }: { l: ListingCardData }) {
           {l.title}
         </Link>
         {l.category && <p className="mt-0.5 text-xs text-slate-500">{l.category.name}</p>}
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+          {company.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- company-supplied logo
+            <img src={company.logoUrl} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded border border-slate-200 bg-white object-contain" />
+          )}
           <Link href={`${MP}/companies/${company.marketplaceSlug}`} className="hover:text-brand-accent">
             {companyTitle(company)}
           </Link>

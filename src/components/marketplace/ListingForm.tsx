@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { saveListing } from "@/lib/marketplace/actions";
 import { AVAILABILITY_OPTIONS, UNITS, type AttributeDef } from "@/lib/marketplace/constants";
+import FileUpload from "./FileUpload";
 import { Field, inputClass } from "./ui";
 
 export interface CategoryOption {
@@ -36,6 +37,7 @@ export interface ListingValues {
   capabilities?: string[];
   certifications?: string[];
   pricingBasis?: string | null;
+  brochureUrl?: string | null;
   status?: string;
 }
 
@@ -147,7 +149,8 @@ export default function ListingForm({ companyId, kind, categories, values = {} }
 
       <fieldset className="space-y-4">
         <legend className="text-lg font-semibold text-slate-900">Images and documents</legend>
-        <p className="text-sm text-slate-500">File upload is not available yet. Paste web addresses (https://) of images and datasheets hosted on your own site or a file host.</p>
+        <p className="text-sm text-slate-500">Upload your brochure as a PDF. Images and extra datasheets are added as web addresses (https://) of files hosted on your own site.</p>
+        {isProduct && <FileUpload name="brochureUrl" companyId={companyId} purpose="brochure" defaultValue={values.brochureUrl} label="Product brochure (PDF)" />}
         <Field label="Images" hint="One address per line, up to 6. The first is the main image."><textarea name="images" rows={3} defaultValue={(values.images ?? []).join("\n")} className={inputClass} /></Field>
         <Field label="Datasheets and documents" hint='One per line as "Name | https://link", up to 6.'><textarea name="documents" rows={3} defaultValue={(values.documents ?? []).map((d) => `${d.name} | ${d.url}`).join("\n")} className={inputClass} /></Field>
       </fieldset>

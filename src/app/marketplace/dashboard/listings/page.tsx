@@ -56,7 +56,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No listings yet. Add your first product or service — a basic listing takes a few minutes.</p>
+        <p className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No listings yet. Add your first product or service. A basic listing takes a few minutes.</p>
       ) : (
         <ul className="mt-5 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
           {rows.map((r) => (

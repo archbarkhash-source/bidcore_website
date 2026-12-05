@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const thin = d.listings.total === 0 && d.companies.total === 0;
   const what = d.kind === "service" ? "service providers" : "suppliers and products";
   return {
-    title: `${d.node.name} — ${what} | Bidcore`,
+    title: `${d.node.name}: ${what} | Bidcore`,
     description: d.node.description ?? `Find ${what} for ${d.node.name.toLowerCase()} on Bidcore.`,
     alternates: { canonical: `${MP}/categories/${slug}` },
     // An empty category is not a useful page for a search engine; it stays reachable for visitors.

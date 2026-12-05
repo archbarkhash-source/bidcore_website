@@ -110,7 +110,7 @@ export default function EnquiryForm({ listingId, companyId, kind, subject, suppl
           <input name="timeline" maxLength={120} placeholder={isService ? "e.g. March 2027" : "e.g. within 2 weeks"} className={inputClass} />
         </Field>
       </div>
-      <Field label={isService ? "Scope and requirements *" : "Your requirement *"} hint="Specifications, grade, size, scope — whatever the supplier needs to reply with a useful answer.">
+      <Field label={isService ? "Scope and requirements *" : "Your requirement *"} hint="Specifications, grade, size and scope: whatever the supplier needs to reply with a useful answer.">
         <textarea name="message" required minLength={20} maxLength={3000} rows={5} className={inputClass + bad("message")} />
       </Field>
       <label className="flex items-start gap-2 text-sm text-slate-600">

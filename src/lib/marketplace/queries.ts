@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { DEFAULT_CATEGORIES, SHOP_GROUPS, type AttributeDef, type ListingKind } from "./constants";
+import { CONSULTANCY_TYPES, DEFAULT_CATEGORIES, SHOP_GROUPS, type AttributeDef, type ListingKind } from "./constants";
 
 // Public read side of the marketplace. Every query here is restricted to rows that are publicly visible:
 //   company  -> active && marketplaceStatus = "published"
@@ -89,7 +89,7 @@ export function categoryIds(node: CategoryNode): string[] {
 
 // ── public visibility ────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const visibleCompany: Prisma.CompanyWhereInput = { active: true, marketplaceStatus: "published" };
+export const visibleCompany: Prisma.CompanyWhereInput = { active: true, marketplaceStatus: "published", type: { notIn: CONSULTANCY_TYPES } };
 
 const visibleListing = (): Prisma.MarketplaceListingWhereInput => ({
   status: "published",
@@ -201,10 +201,10 @@ export interface ListingFilters {
 }
 
 const listingCard = {
-  id: true, slug: true, kind: true, title: true, brand: true, shortDescription: true, images: true, priceMode: true, priceText: true, availability: true, supplyLocations: true,
+  id: true, slug: true, kind: true, title: true, brand: true, brochureUrl: true, shortDescription: true, images: true, priceMode: true, priceText: true, availability: true, supplyLocations: true,
   projectTypes: true, industries: true, capabilities: true, updatedAt: true, publishedAt: true,
   category: { select: { slug: true, name: true } },
-  company: { select: { id: true, name: true, displayName: true, marketplaceSlug: true, cityName: true, claimed: true, verificationStatus: true, sourceType: true, state: { select: { name: true } } } },
+  company: { select: { id: true, name: true, displayName: true, logoUrl: true, marketplaceSlug: true, cityName: true, claimed: true, verificationStatus: true, sourceType: true, state: { select: { name: true } } } },
 } satisfies Prisma.MarketplaceListingSelect;
 export type ListingCardData = Prisma.MarketplaceListingGetPayload<{ select: typeof listingCard }>;
 

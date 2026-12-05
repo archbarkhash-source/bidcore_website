@@ -25,7 +25,7 @@ export default async function ListingEditor({ params, searchParams }: { params: 
   const tree = await getCategoryTree();
   const categories: CategoryOption[] = flattenCategories(tree)
     .filter((c) => !c.builtin) // only categories that exist in the database can be assigned
-    .map((c) => ({ id: c.id, label: c.parentId ? `— ${c.name}` : c.name, kind: c.kind, attributes: c.attributes }));
+    .map((c) => ({ id: c.id, label: c.parentId ? `- ${c.name}` : c.name, kind: c.kind, attributes: c.attributes }));
 
   return (
     <DashboardShell active="listings" company={company} companies={companies} title={existing ? "Edit listing" : kind === "product" ? "Add a product" : "Add a service"}>

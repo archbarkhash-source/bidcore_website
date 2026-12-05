@@ -8,10 +8,11 @@ import { STATES } from "@/lib/data";
 import { emailMatchesCompany } from "@/lib/company-domain";
 import { audit } from "./audit";
 import { manageableCompany, requireUser } from "./auth";
-import { BUSINESS_TYPES, FREE_LISTING_LIMIT, MP, splitList, type AttributeDef } from "./constants";
+import { BUSINESS_TYPES, CONSULTANCY_MESSAGE, FREE_LISTING_LIMIT, MP, isConsultancyType, splitList, type AttributeDef } from "./constants";
 import { findDuplicates } from "./dedupe";
 import { sendReplyToBuyer } from "./notify";
-import { domainOf, normalizeCin, normalizeGstin, normalizeName, normalizePhone, normalizeWebsite, normalizeEmail, PIN_RE, safeUrl } from "./identity";
+import { domainOf, normalizeCin, normalizeGstin, normalizeName, normalizePhone, normalizeWebsite, normalizeEmail, PIN_RE, safeUrl, toIndianMobile } from "./identity";
+import { acceptFileRef } from "./upload-rules";
 import { uniqueLegacySlug, uniqueListingSlug, stateIdByName } from "./slugs";
 import { getCategoryTree, flattenCategories } from "./queries";
 
@@ -33,12 +34,13 @@ export async function claimCompany(formData: FormData) {
   const company = await db.company.findFirst({ where: { id: companyId, active: true } });
   if (!company) redirect(back(`${MP}/list-your-company`, { error: "That company was not found." }));
 
+  if (isConsultancyType(company.type)) redirect(back(`${MP}/list-your-company`, { error: CONSULTANCY_MESSAGE }));
   if (company.claimedById === user.id) redirect(`${MP}/dashboard?company=${company.id}`);
   if (company.claimedById) redirect(back(here, { error: "This company is already managed by another member. If that is wrong, send a correction request from its profile page." }));
 
   if (emailMatchesCompany(user.email, company)) {
     await db.$transaction([
-      db.company.update({ where: { id: company.id }, data: { claimed: true, claimedById: user.id, claimedAt: new Date() } }),
+      db.company.update({ where: { id: company.id }, data: { claimed: true, claimedById: user.id, claimedAt: new Date(), emailVerifiedAt: new Date() } }),
       db.companyClaim.create({ data: { companyId: company.id, userId: user.id, method: "domain", status: "approved", reviewNote: "Company-domain email matched the company's website / email domain.", reviewedAt: new Date() } }),
     ]);
     await audit("company", company.id, "claim.domain", user, { userId: user.id });
@@ -112,6 +114,7 @@ export async function createCompany(formData: FormData) {
       claimedById: user.id,
       claimed: proven,
       claimedAt: proven ? new Date() : null,
+      emailVerifiedAt: proven ? new Date() : null,
       marketplaceStatus: "unlisted",
     },
   });
@@ -142,13 +145,22 @@ export async function saveProfile(formData: FormData) {
   if (phone && !normalizePhone(phone)) fail("Enter a valid phone number.");
   if (str(formData.get("gstin"), 30) && !gstin) fail("That GSTIN is not in a valid format.");
   if (pin && !PIN_RE.test(pin)) fail("Enter a valid 6-digit PIN code.");
-  if (logo && !safeUrl(logo)) fail("The logo must be a web address starting with https://");
+  if (logo && !acceptFileRef(logo, company.id, "logo")) fail("Upload the logo again, or use a web address starting with https://");
   if (founded && !(Number(founded) >= 1800 && Number(founded) <= new Date().getFullYear())) fail("Enter a valid founding year.");
+  if (type && isConsultancyType(type)) fail(CONSULTANCY_MESSAGE);
   if (type && !BUSINESS_TYPES.includes(type)) fail("Choose a business type from the list.");
 
+  // Verified contact follows the details it covers: a changed website / email keeps "email verified" only while the manager's own address is still on that domain,
+  // and a changed phone number must be verified again. Admins editing a profile do not alter the manager's verification.
+  const editedByManager = company.claimedById === user.id;
+  const domainOk = emailMatchesCompany(user.email, { website, email });
+  const emailVerifiedAt = !editedByManager ? company.emailVerifiedAt : company.emailVerifiedAt && domainOk ? company.emailVerifiedAt : null;
+  const phoneChanged = (phone || null) !== (company.phone ?? null) && toIndianMobile(phone) !== company.phoneVerifiedNumber;
   await db.company.update({
     where: { id: company.id },
     data: {
+      emailVerifiedAt,
+      ...(phoneChanged ? { phoneVerifiedAt: null, phoneVerifiedNumber: null } : {}),
       displayName: str(formData.get("displayName"), 200) || null,
       type: type || company.type,
       about: str(formData.get("about"), 4000) || null,
@@ -159,7 +171,7 @@ export async function saveProfile(formData: FormData) {
       cityName: str(formData.get("city"), 120) || null,
       pinCode: pin || null,
       gstin,
-      logoUrl: logo ? safeUrl(logo) : null,
+      logoUrl: logo ? acceptFileRef(logo, company.id, "logo") : null,
       founded: founded ? Number(founded) : null,
       sizeRange: str(formData.get("sizeRange"), 60) || null,
       specializations: splitList(str(formData.get("specializations"), 1500), 20, 60),
@@ -194,6 +206,7 @@ export async function submitForPublication(formData: FormData) {
   const company = await manageableCompany(user.id, user.email, companyId);
   const here = `${MP}/dashboard?company=${companyId}`;
   if (!company) redirect(MP);
+  if (isConsultancyType(company.type)) redirect(back(here, { error: CONSULTANCY_MESSAGE }));
   if (company.marketplaceStatus === "suspended") redirect(back(here, { error: "This profile is suspended. Contact Bidcore support." }));
   if (company.marketplaceStatus === "published" || company.marketplaceStatus === "pending") redirect(here);
   if (!company.name || !company.type || !(company.website || company.email || company.phone || company.about)) redirect(back(here, { error: "Add at least a contact method or a description before submitting." }));
@@ -228,6 +241,7 @@ export async function saveListing(formData: FormData) {
   const base = `${MP}/dashboard/listings/${listingId || "new"}?company=${companyId}&kind=${kind}`;
   if (!company) redirect(`${MP}/dashboard`);
   const fail = (error: string): never => redirect(back(base, { error }));
+  if (isConsultancyType(company.type)) fail(CONSULTANCY_MESSAGE);
 
   const existing = listingId ? await db.marketplaceListing.findFirst({ where: { id: listingId, companyId: company.id } }) : null;
   if (listingId && !existing) redirect(`${MP}/dashboard/listings?company=${company.id}`);
@@ -260,6 +274,10 @@ export async function saveListing(formData: FormData) {
     return { name: (name || "Document").slice(0, 120), url: safeUrl(url) };
   });
   if (documents.some((d) => !d.url)) fail('Documents must be written as "Name | https://link".');
+
+  const brochureRaw = str(formData.get("brochureUrl"), 500);
+  const brochureUrl = brochureRaw ? acceptFileRef(brochureRaw, company.id, "brochure") : null;
+  if (brochureRaw && !brochureUrl) fail("Upload the brochure again, or use a web address starting with https://");
 
   const priceMode = formData.get("priceMode") === "indicative" ? "indicative" : "on_request";
   const priceText = str(formData.get("priceText"), 200);
@@ -294,6 +312,7 @@ export async function saveListing(formData: FormData) {
     capabilities: kind === "service" ? lines(str(formData.get("capabilities"), 1500), 30) : [],
     certifications: kind === "service" ? lines(str(formData.get("certifications"), 1500), 30) : [],
     pricingBasis: kind === "service" ? str(formData.get("pricingBasis"), 300) || null : null,
+    brochureUrl,
   };
 
   let saved;

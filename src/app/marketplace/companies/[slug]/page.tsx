@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!c) return { title: "Company not found", robots: { index: false, follow: false } };
   const place = [c.cityName, c.state.name].filter(Boolean).join(", ");
   return {
-    title: `${companyTitle(c)} — ${c.type} in ${place} | Bidcore`,
+    title: `${companyTitle(c)}, ${c.type} in ${place} | Bidcore`,
     description: c.about?.slice(0, 160) ?? `${companyTitle(c)} is a ${c.type.toLowerCase()} in ${place}. View products, services and capabilities on Bidcore.`,
     alternates: { canonical: `${MP}/companies/${slug}` },
   };
@@ -43,7 +43,10 @@ export default async function CompanyProfile({ params }: { params: Promise<{ slu
   const [products, services] = await Promise.all([companyListings(c.id, "product"), companyListings(c.id, "service")]);
   const place = [c.cityName, c.state.name].filter(Boolean).join(", ");
   const url = `${SITE_URL}${MP}/companies/${slug}`;
-  const publicContact = c.contactPublic ? { phone: c.phone, email: c.email, address: c.address, pinCode: c.pinCode } : undefined;
+  // Phone and email are shown only when verified (never unverified imported data); the address follows the company's visibility choice.
+  const verifiedPhone = c.phoneVerifiedAt ? c.phone : null;
+  const verifiedEmail = c.emailVerifiedAt ? c.email : null;
+  const publicContact = c.contactPublic ? { phone: verifiedPhone, email: verifiedEmail, address: c.address, pinCode: c.pinCode } : undefined;
   const sourceLabel = c.sourceType === "member" ? "Submitted by the company" : c.sourceType === "admin" ? "Added by the Bidcore team" : "Compiled from public sources";
 
   const ld: Record<string, unknown> = {
@@ -55,8 +58,8 @@ export default async function CompanyProfile({ params }: { params: Promise<{ slu
     ...(c.about ? { description: c.about.slice(0, 300) } : {}),
     address: { "@type": "PostalAddress", ...(c.cityName ? { addressLocality: c.cityName } : {}), addressRegion: c.state.name, addressCountry: "IN" },
     ...(c.website ? { sameAs: [c.website] } : {}),
-    ...(c.contactPublic && c.phone ? { telephone: c.phone } : {}),
-    ...(c.contactPublic && c.email ? { email: c.email } : {}),
+    ...(c.contactPublic && verifiedPhone ? { telephone: verifiedPhone } : {}),
+    ...(c.contactPublic && verifiedEmail ? { email: verifiedEmail } : {}),
   };
 
   return (
