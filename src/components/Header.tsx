@@ -274,9 +274,7 @@ export default function Header() {
               <MobileLink href="/pricing" onNavigate={() => setMobileOpen(false)}>
                 Pricing
               </MobileLink>
-              {EXPLORE_GROUPS.map((g) => (
-                <MobileGroup key={g.heading} title={`Explore · ${g.heading}`} links={g.links} onNavigate={() => setMobileOpen(false)} />
-              ))}
+              <MobileGroup title="Explore" groups={EXPLORE_GROUPS} onNavigate={() => setMobileOpen(false)} />
 
               {session && (
                 <div className="mt-4 space-y-0.5 border-t border-slate-100 pt-4">
@@ -398,25 +396,39 @@ function NavDropdown({
   );
 }
 
+// A collapsed row with a chevron (the same look as the dropdowns on a laptop); tapping it opens the links. `groups` = several headed lists in one row (Explore).
 function MobileGroup({
   title,
   links,
+  groups,
   onNavigate,
 }: {
   title: string;
-  links: { label: string; href: string }[];
+  links?: { label: string; href: string }[];
+  groups?: NavGroup[];
   onNavigate: () => void;
 }) {
+  const lists: NavGroup[] = groups ?? [{ links: links ?? [] }];
   return (
-    <details className="group mb-1" open>
-      <summary className="flex list-none items-center justify-between rounded-md px-1 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400 [&::-webkit-details-marker]:hidden">
+    <details className="group border-b border-slate-100">
+      <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         {title}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-slate-400 transition group-open:rotate-180" aria-hidden>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
       </summary>
-      <div className="space-y-0.5 pb-2">
-        {links.map((link) => (
-          <MobileLink key={link.href} href={link.href} onNavigate={onNavigate}>
-            {link.label}
-          </MobileLink>
+      <div className="pb-2 pl-3">
+        {lists.map((g, i) => (
+          <div key={g.heading ?? i} className={i > 0 ? "mt-2 border-t border-slate-100 pt-2" : ""}>
+            {g.heading && <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{g.heading}</p>}
+            <div className="space-y-0.5">
+              {g.links.map((link) => (
+                <MobileLink key={link.href} href={link.href} onNavigate={onNavigate}>
+                  {link.label}
+                </MobileLink>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </details>
