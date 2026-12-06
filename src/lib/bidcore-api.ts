@@ -46,6 +46,9 @@ export interface Tender {
   eligibility?: string | null;
   clarification_deadline?: string | null;
   site_visit_date?: string | null;
+  online_bid_date?: string | null;
+  offline_bid_date?: string | null;
+  bid_security?: string | null;
   official_url?: string | null;
   required_documents?: string[];
   documents?: TenderDoc[];

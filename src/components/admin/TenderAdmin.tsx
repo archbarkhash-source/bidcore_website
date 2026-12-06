@@ -15,10 +15,11 @@ interface Tender {
   value_inr: number | null;
   summary: string | null;
   closing_date: string | null;
+  published_at: string | null;
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; bid_security?: string; required_documents?: string[] };
 }
 interface AuditRow {
   id: number;
@@ -28,7 +29,7 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
+const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -98,6 +99,12 @@ export default function TenderAdmin() {
       city: t.city ?? "",
       value_inr: t.value_inr != null ? String(t.value_inr) : "",
       closing_date: t.closing_date ?? "",
+      published_date: t.published_at ? t.published_at.slice(0, 10) : "",
+      clarification_deadline: t.detail.clarification_deadline ?? "",
+      site_visit_date: t.detail.site_visit_date ?? "",
+      online_bid_date: t.detail.online_bid_date ?? "",
+      offline_bid_date: t.detail.offline_bid_date ?? "",
+      bid_security: t.detail.bid_security ?? "",
       official_url: t.detail.official_url ?? "",
       summary: t.summary ?? "",
       eligibility: t.detail.eligibility ?? "",
@@ -152,6 +159,30 @@ export default function TenderAdmin() {
           <label className="block text-sm font-medium text-slate-700">
             Closing date
             <input className={input + bad("closing_date")} type="date" value={form.closing_date} onChange={(e) => set("closing_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Proposal published date <span className="font-normal text-slate-400">(date on the notice; empty = today)</span>
+            <input className={input + bad("published_date")} type="date" value={form.published_date} onChange={(e) => set("published_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            RFI / clarification due date
+            <input className={input + bad("clarification_deadline")} type="date" value={form.clarification_deadline} onChange={(e) => set("clarification_deadline", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Site visit date
+            <input className={input + bad("site_visit_date")} type="date" value={form.site_visit_date} onChange={(e) => set("site_visit_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Online bid submission date
+            <input className={input + bad("online_bid_date")} type="date" value={form.online_bid_date} onChange={(e) => set("online_bid_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Offline bid submission date <span className="font-normal text-slate-400">(physical documents)</span>
+            <input className={input + bad("offline_bid_date")} type="date" value={form.offline_bid_date} onChange={(e) => set("offline_bid_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Bid security <span className="font-normal text-slate-400">(as the notice states it)</span>
+            <input className={input} value={form.bid_security} onChange={(e) => set("bid_security", e.target.value)} maxLength={300} placeholder="Original Bank Guarantee against Bid Security" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             State

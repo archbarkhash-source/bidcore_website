@@ -32,10 +32,14 @@ export interface TenderInput {
   value_inr: number | null;
   summary: string | null;
   closing_date: string | null; // YYYY-MM-DD
+  published_date: string | null; // the date the issuer published the notice / proposal (YYYY-MM-DD); empty = the day it is added here
   official_url: string | null; // https only
   eligibility: string | null;
-  clarification_deadline: string | null;
+  clarification_deadline: string | null; // the RFI / queries due date
   site_visit_date: string | null;
+  online_bid_date: string | null; // last day to submit the bid online
+  offline_bid_date: string | null; // last day to deliver the physical (offline) documents
+  bid_security: string | null; // as the notice states it (an amount, a percentage or the instrument); never worked out
   required_documents: string[];
 }
 
@@ -61,10 +65,16 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
   if (!title || title.length < 5) return { ok: false, field: "title", message: "Enter the tender's title (at least 5 characters)." };
   const closing = isoDate(b.closing_date);
   if (closing === "bad") return { ok: false, field: "closing_date", message: "Enter the closing date as year-month-day, for example 2026-12-31." };
+  const published = isoDate(b.published_date);
+  if (published === "bad") return { ok: false, field: "published_date", message: "Enter the published date as year-month-day, for example 2026-10-30." };
   const clar = isoDate(b.clarification_deadline);
   if (clar === "bad") return { ok: false, field: "clarification_deadline", message: "Enter the clarification deadline as year-month-day." };
   const visit = isoDate(b.site_visit_date);
   if (visit === "bad") return { ok: false, field: "site_visit_date", message: "Enter the site visit date as year-month-day." };
+  const online = isoDate(b.online_bid_date);
+  if (online === "bad") return { ok: false, field: "online_bid_date", message: "Enter the online bid submission date as year-month-day." };
+  const offline = isoDate(b.offline_bid_date);
+  if (offline === "bad") return { ok: false, field: "offline_bid_date", message: "Enter the offline bid submission date as year-month-day." };
   let value: number | null = null;
   const rawValue = typeof b.value_inr === "string" ? b.value_inr.replace(/[,\s]/g, "") : b.value_inr;
   if (rawValue !== undefined && rawValue !== null && rawValue !== "") {
@@ -94,14 +104,21 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       value_inr: value,
       summary: text(b.summary, 8000),
       closing_date: closing,
+      published_date: published,
       official_url: officialUrl,
       eligibility: text(b.eligibility, 4000),
       clarification_deadline: clar,
       site_visit_date: visit,
+      online_bid_date: online,
+      offline_bid_date: offline,
+      bid_security: text(b.bid_security, 300),
       required_documents: docs,
     },
   };
 }
+
+/** A published date is a calendar day: stored at noon UTC so it reads as the same day in every time zone. */
+export const publishedAtOf = (day: string | null): string | null => (day ? `${day}T12:00:00Z` : null);
 
 /** Where a tender row came from decides what the admin may do with it. */
 export type Origin = "admin" | "software";
@@ -117,7 +134,7 @@ export function allowedActions(origin: Origin): ("update" | "withdraw" | "restor
 }
 
 /** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
-export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "clarification_deadline" | "site_visit_date" | "required_documents">): Record<string, unknown> {
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "bid_security" | "required_documents">): Record<string, unknown> {
   const d: Record<string, unknown> = { ...(existing ?? {}) };
   const put = (k: string, v: unknown, has: boolean) => {
     if (has) d[k] = v;
@@ -127,6 +144,9 @@ export function mergeDetail(existing: Record<string, unknown> | null | undefined
   put("eligibility", t.eligibility, !!t.eligibility);
   put("clarification_deadline", t.clarification_deadline, !!t.clarification_deadline);
   put("site_visit_date", t.site_visit_date, !!t.site_visit_date);
+  put("online_bid_date", t.online_bid_date, !!t.online_bid_date);
+  put("offline_bid_date", t.offline_bid_date, !!t.offline_bid_date);
+  put("bid_security", t.bid_security, !!t.bid_security);
   put("required_documents", t.required_documents, t.required_documents.length > 0);
   return d;
 }

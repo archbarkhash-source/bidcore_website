@@ -56,6 +56,9 @@ function toTender(r: Row, detail: boolean): Tender {
     eligibility: (d.eligibility as string) ?? null,
     clarification_deadline: (d.clarification_deadline as string) ?? null,
     site_visit_date: (d.site_visit_date as string) ?? null,
+    online_bid_date: (d.online_bid_date as string) ?? null,
+    offline_bid_date: (d.offline_bid_date as string) ?? null,
+    bid_security: (d.bid_security as string) ?? null,
     official_url: (d.official_url as string) ?? null,
     required_documents: Array.isArray(d.required_documents) ? (d.required_documents as string[]) : [],
     documents: [], // files are not hosted by the website; see backend/website_publish.py

@@ -24,7 +24,8 @@ const linkClass =
 
 const subscribeNever = () => () => {};
 
-export default function ShareTender({ url, title }: { url: string; title: string }) {
+// `compact` = only copy link, LinkedIn and WhatsApp (used on the tender cards); the default row also has e-mail and the phone's own share sheet.
+export default function ShareTender({ url, title, compact = false }: { url: string; title: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   // Read once on the client, false on the server and during hydration, so there is no SSR/client markup mismatch and no state update during render.
   const canNativeShare = useSyncExternalStore(subscribeNever, () => "share" in navigator, () => false);
@@ -69,15 +70,17 @@ export default function ShareTender({ url, title }: { url: string; title: string
       >
         <LinkedInIcon className="h-4 w-4" />
       </a>
-      <a
-        href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
-        aria-label="Share by email"
-        title="Share by email"
-        className={linkClass}
-      >
-        <Mail className="h-4 w-4" />
-      </a>
-      {canNativeShare && (
+      {!compact && (
+        <a
+          href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
+          aria-label="Share by email"
+          title="Share by email"
+          className={linkClass}
+        >
+          <Mail className="h-4 w-4" />
+        </a>
+      )}
+      {!compact && canNativeShare && (
         <button onClick={nativeShare} aria-label="More sharing options" title="More sharing options" className={linkClass}>
           <Share2 className="h-4 w-4" />
         </button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarClock, MapPin, Building2, Tag } from "lucide-react";
-import { type Tender, daysLeft, formatDate, formatValue } from "@/lib/bidcore-api";
+import ShareTender from "@/components/ShareTender";
+import { SITE_URL, type Tender, daysLeft, formatDate, formatValue } from "@/lib/bidcore-api";
 
 export function StatusBadge({ tender }: { tender: Pick<Tender, "status" | "closing_date"> }) {
   const left = daysLeft(tender.closing_date);
@@ -58,12 +59,15 @@ export default function TenderCard({ tender }: { tender: Tender }) {
         </li>
       </ul>
       {tender.summary && <p className="mt-3 line-clamp-2 text-sm text-slate-500">{tender.summary}</p>}
-      <Link
-        href={`/tenders/${tender.slug}`}
-        className="mt-4 inline-block self-start rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-accent-light"
-      >
-        View Tender &amp; Prepare Quotation
-      </Link>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={`/tenders/${tender.slug}`}
+          className="inline-block rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-accent-light"
+        >
+          View Tender &amp; Prepare Quotation
+        </Link>
+        <ShareTender url={`${SITE_URL}/tenders/${tender.slug}`} title={tender.title} compact />
+      </div>
     </article>
   );
 }

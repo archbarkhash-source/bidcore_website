@@ -132,6 +132,9 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <Fact label="Published" value={formatDate(t.published_at)} />
               <Fact label="Clarifications by" value={t.clarification_deadline ? formatDate(t.clarification_deadline) : null} />
               <Fact label="Site visit" value={t.site_visit_date ? formatDate(t.site_visit_date) : null} />
+              <Fact label="Bid security" value={t.bid_security ?? null} />
+              <Fact label="Online bid submission" value={t.online_bid_date ? formatDate(t.online_bid_date) : null} />
+              <Fact label="Offline bid submission" value={t.offline_bid_date ? formatDate(t.offline_bid_date) : null} />
               <Fact label="Quotation deadline" value={formatDate(t.closing_date)} strong />
             </dl>
           </div>

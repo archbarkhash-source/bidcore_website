@@ -3,7 +3,7 @@
 // touches. Every change is written to `site_admin_audit`. Rules that need no database are in admin-tenders-core.ts.
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { allowedActions, mergeDetail, originOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
+import { allowedActions, mergeDetail, originOf, publishedAtOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
 
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS site_tenders (
@@ -81,7 +81,7 @@ export interface AdminTender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; bid_security?: string; required_documents?: string[] };
 }
 
 const toAdmin = (r: Row): AdminTender => {
@@ -130,6 +130,9 @@ const detailOf = (t: TenderInput) => {
   if (t.eligibility) d.eligibility = t.eligibility;
   if (t.clarification_deadline) d.clarification_deadline = t.clarification_deadline;
   if (t.site_visit_date) d.site_visit_date = t.site_visit_date;
+  if (t.online_bid_date) d.online_bid_date = t.online_bid_date;
+  if (t.offline_bid_date) d.offline_bid_date = t.offline_bid_date;
+  if (t.bid_security) d.bid_security = t.bid_security;
   if (t.required_documents.length) d.required_documents = t.required_documents;
   return d;
 };
@@ -140,8 +143,8 @@ export async function createTender(t: TenderInput, admin: string): Promise<Admin
   const slug = `${base}-${randomUUID().slice(0, 6)}`;
   const rows = await db.$queryRawUnsafe<Row[]>(
     `INSERT INTO site_tenders (source_key, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, status, submission_mode, notice_type, detail)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, now(), 'published', 'external', 'tender', $12::jsonb) RETURNING ${COLS}`,
-    `admin:${randomUUID()}`, slug, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)),
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, COALESCE($13::timestamptz, now()), 'published', 'external', 'tender', $12::jsonb) RETURNING ${COLS}`,
+    `admin:${randomUUID()}`, slug, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)), publishedAtOf(t.published_date),
   );
   await audit(admin, "create", rows[0].id, null, toAdmin(rows[0]));
   return toAdmin(rows[0]);
@@ -152,8 +155,8 @@ export async function updateTender(id: number, t: TenderInput, admin: string): P
   const before = await get(id);
   const rows = await db.$queryRawUnsafe<Row[]>(
     `UPDATE site_tenders SET title = $2, reference_no = $3, organization = $4, category = $5, state = $6, city = $7, value_inr = $8, summary = $9, closing_date = $10::date,
-       detail = $11::jsonb, amended_at = now(), amendment_count = amendment_count + 1, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
-    id, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(mergeDetail(before.detail, t)),
+       detail = $11::jsonb, published_at = COALESCE($12::timestamptz, published_at), amended_at = now(), amendment_count = amendment_count + 1, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
+    id, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(mergeDetail(before.detail, t)), publishedAtOf(t.published_date),
   );
   await audit(admin, "update", id, toAdmin(before), toAdmin(rows[0]));
   return toAdmin(rows[0]);
