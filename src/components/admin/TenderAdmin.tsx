@@ -42,25 +42,30 @@ function rupeesShown(raw: string): string {
   return `₹ ${grouped}${frac !== undefined ? `.${frac}` : ""}`;
 }
 
-/** An hour list, a colon and a minute list: a time always written 00:00 - 23:59 (the browser's own time box shows AM / PM on many computers). Empty = no time. */
-function TimeLists({ value, onChange, label, invalid }: { value: string; onChange: (v: string) => void; label: string; invalid: boolean }) {
-  const cls = input + (invalid ? " border-red-400" : "") + " !mt-0 w-[4.5rem]";
+/**
+ * One box for a date and a time: the date, then hour : minute, always 24-hour (00:00 - 23:59; the browser's own time box shows AM / PM on many computers).
+ * The box has one border, so it reads as a single field; an empty hour = no time.
+ */
+function DateTimeField({ date, time, onDate, onTime, label, dateInvalid, timeInvalid }: { date: string; time: string; onDate: (v: string) => void; onTime: (v: string) => void; label: string; dateInvalid: boolean; timeInvalid: boolean }) {
+  const bare = "bg-transparent py-2 text-sm text-slate-900 outline-none";
   return (
-    <>
-      <select className={cls} aria-label={`${label} hour`} value={value.slice(0, 2)} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${value.slice(3, 5) || "00"}` : "")}>
+    <div className={`mt-1 flex items-center rounded-md border bg-white px-3 focus-within:border-slate-700 ${dateInvalid || timeInvalid ? "border-red-400" : "border-slate-300"}`}>
+      <input className={`${bare} min-w-0 flex-1`} type="date" aria-label={`${label} date`} value={date} onChange={(e) => onDate(e.target.value)} />
+      <span className="mx-2 h-5 w-px bg-slate-300" aria-hidden />
+      <select className={`${bare} w-14 cursor-pointer`} aria-label={`${label} hour`} value={time.slice(0, 2)} onChange={(e) => onTime(e.target.value ? `${e.target.value}:${time.slice(3, 5) || "00"}` : "")}>
         <option value="">hh</option>
         {Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).map((h) => (
           <option key={h} value={h}>{h}</option>
         ))}
       </select>
-      <span aria-hidden>:</span>
-      <select className={cls} aria-label={`${label} minute`} disabled={!value} value={value.slice(3, 5)} onChange={(e) => onChange(`${value.slice(0, 2)}:${e.target.value}`)}>
-        {!value && <option value="">mm</option>}
+      <span className="text-slate-500" aria-hidden>:</span>
+      <select className={`${bare} w-14 cursor-pointer disabled:cursor-default disabled:text-slate-400`} aria-label={`${label} minute`} disabled={!time} value={time.slice(3, 5)} onChange={(e) => onTime(`${time.slice(0, 2)}:${e.target.value}`)}>
+        {!time && <option value="">mm</option>}
         {Array.from({ length: 60 }, (_, m) => String(m).padStart(2, "0")).map((m) => (
           <option key={m} value={m}>{m}</option>
         ))}
       </select>
-    </>
+    </div>
   );
 }
 
@@ -211,11 +216,7 @@ export default function TenderAdmin() {
           </label>
           <div className="block text-sm font-medium text-slate-700">
             Closing date and time <span className="font-normal text-slate-400">(last day and time to submit the bid, 24-hour, India time)</span>
-            {/* One field: the date, then the hour : minute. Two lists instead of the browser's time box, which shows AM / PM on many computers; this time is always written 00:00 - 23:59. */}
-            <div className="mt-1 flex items-center gap-2">
-              <input className={input + bad("closing_date") + " !mt-0 min-w-0 flex-1"} type="date" aria-label="Closing date" value={form.closing_date} onChange={(e) => set("closing_date", e.target.value)} />
-              <TimeLists value={form.closing_time} onChange={(v) => set("closing_time", v)} label="Bid submission" invalid={bad("closing_time") !== ""} />
-            </div>
+            <DateTimeField label="Closing" date={form.closing_date} time={form.closing_time} onDate={(v) => set("closing_date", v)} onTime={(v) => set("closing_time", v)} dateInvalid={bad("closing_date") !== ""} timeInvalid={bad("closing_time") !== ""} />
           </div>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             E-tender submission web link <span className="font-normal text-slate-400">(where the bid is submitted online)</span>
@@ -239,10 +240,7 @@ export default function TenderAdmin() {
           </label>
           <div className="block text-sm font-medium text-slate-700">
             Bid opening date and time <span className="font-normal text-slate-400">(24-hour, India time)</span>
-            <div className="mt-1 flex items-center gap-2">
-              <input className={input + bad("online_bid_date") + " !mt-0 min-w-0 flex-1"} type="date" aria-label="Bid opening date" value={form.online_bid_date} onChange={(e) => set("online_bid_date", e.target.value)} />
-              <TimeLists value={form.opening_time} onChange={(v) => set("opening_time", v)} label="Bid opening" invalid={bad("opening_time") !== ""} />
-            </div>
+            <DateTimeField label="Bid opening" date={form.online_bid_date} time={form.opening_time} onDate={(v) => set("online_bid_date", v)} onTime={(v) => set("opening_time", v)} dateInvalid={bad("online_bid_date") !== ""} timeInvalid={bad("opening_time") !== ""} />
           </div>
           <label className="block text-sm font-medium text-slate-700">
             Offline bid submission date <span className="font-normal text-slate-400">(physical documents)</span>
