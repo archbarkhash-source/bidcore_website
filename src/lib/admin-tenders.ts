@@ -33,12 +33,19 @@ const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS site_admin_audit (
      id          BIGSERIAL PRIMARY KEY,
      at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-     admin_email TEXT NOT NULL,
+     admin_id    TEXT NOT NULL,
      action      TEXT NOT NULL,
      tender_id   INTEGER,
      before      JSONB,
      after       JSONB
    )`,
+  `CREATE TABLE IF NOT EXISTS site_admin_login (
+     id      BIGSERIAL PRIMARY KEY,
+     at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+     ip_hash TEXT NOT NULL,
+     ok      BOOLEAN NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS site_admin_login_at ON site_admin_login (at)`,
 ];
 
 let ready = false;
@@ -103,7 +110,7 @@ const toAdmin = (r: Row): AdminTender => {
 const COLS = `id, source_key, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, amendment_count, status, detail`;
 
 async function audit(admin: string, action: string, id: number | null, before: unknown, after: unknown) {
-  await db.$executeRawUnsafe(`INSERT INTO site_admin_audit (admin_email, action, tender_id, before, after) VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`, admin, action, id, JSON.stringify(before ?? null), JSON.stringify(after ?? null));
+  await db.$executeRawUnsafe(`INSERT INTO site_admin_audit (admin_id, action, tender_id, before, after) VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`, admin, action, id, JSON.stringify(before ?? null), JSON.stringify(after ?? null));
 }
 
 export async function listTenders(): Promise<AdminTender[]> {
@@ -172,5 +179,19 @@ export async function deleteTender(id: number, admin: string): Promise<void> {
 
 export async function recentAudit(limit = 50) {
   await ensure();
-  return db.$queryRawUnsafe<Row[]>(`SELECT id::int AS id, at, admin_email, action, tender_id FROM site_admin_audit ORDER BY id DESC LIMIT ${Math.min(Math.max(limit, 1), 200)}`);
+  return db.$queryRawUnsafe<Row[]>(`SELECT id::int AS id, at, admin_id, action, tender_id FROM site_admin_audit ORDER BY id DESC LIMIT ${Math.min(Math.max(limit, 1), 200)}`);
+}
+
+// ---- sign-in attempts (counted from the table, so the limit holds across restarts and across the site's many server instances)
+export async function loginThrottled(ipHash: string, perIp: number, inAll: number, minutes: number): Promise<boolean> {
+  await ensure();
+  const r = (await db.$queryRawUnsafe<{ ip: bigint; total: bigint }[]>(
+    `SELECT COUNT(*) FILTER (WHERE ip_hash = $1) AS ip, COUNT(*) AS total FROM site_admin_login WHERE ok = FALSE AND at > now() - make_interval(mins => $2::int)`, ipHash, minutes))[0];
+  return Number(r?.ip ?? 0) >= perIp || Number(r?.total ?? 0) >= inAll;
+}
+
+export async function recordLogin(ipHash: string, ok: boolean): Promise<void> {
+  await ensure();
+  await db.$executeRawUnsafe(`INSERT INTO site_admin_login (ip_hash, ok) VALUES ($1, $2)`, ipHash, ok);
+  await db.$executeRawUnsafe(`DELETE FROM site_admin_login WHERE at < now() - interval '2 days'`);
 }

@@ -23,7 +23,7 @@ interface Tender {
 interface AuditRow {
   id: number;
   at: string;
-  admin_email: string;
+  admin_id: string;
   action: string;
   tender_id: number | null;
 }
@@ -109,6 +109,19 @@ export default function TenderAdmin() {
           {msg.text}
         </div>
       )}
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className={btn}
+          onClick={async () => {
+            await fetch("/api/admin/logout", { method: "POST" });
+            window.location.reload();
+          }}
+        >
+          Sign out
+        </button>
+      </div>
 
       <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit tender" : "Add a tender"}</h2>
@@ -234,7 +247,7 @@ export default function TenderAdmin() {
             {audit.slice(0, 15).map((a) => (
               <li key={a.id} className="flex justify-between px-3 py-2">
                 <span>{a.action} {a.tender_id ? `(tender ${a.tender_id})` : ""}</span>
-                <span className="text-slate-500">{a.admin_email} · {new Date(a.at).toLocaleString("en-IN")}</span>
+                <span className="text-slate-500">{a.admin_id} · {new Date(a.at).toLocaleString("en-IN")}</span>
               </li>
             ))}
           </ul>

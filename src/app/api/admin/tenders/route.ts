@@ -1,11 +1,10 @@
-// The tender admin API. Only a signed-in member whose e-mail is in ADMIN_EMAILS may use it; everyone else (and everyone, when ADMIN_EMAILS is unset) gets "not found".
+// The tender admin API. Only the signed-in admin (user ID + password, see /api/admin/login) may use it; everyone else gets "not found".
 //   GET   -> every tender (published and withdrawn) with what the admin may do to it, and the recent audit entries
 //   POST  -> {action: create | update | withdraw | restore | delete, id?, ...fields}   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
-import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
-import { isAdminEmail, parseTenderInput, sameOrigin } from "@/lib/admin-tenders-core";
+import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
+import { parseTenderInput, sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError, createTender, deleteTender, listTenders, recentAudit, setStatus, updateTender } from "@/lib/admin-tenders";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +12,11 @@ export const dynamic = "force-dynamic";
 const json = (status: number, body: unknown) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const notFound = () => json(404, { error: "Not found" });
 
-/** The admin's e-mail, or null: not signed in, not a member, or not in ADMIN_EMAILS. */
-async function adminOf(req: NextRequest): Promise<string | null> {
-  const userId = readSessionUserId(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!userId) return null;
-  const user = await db.user.findUnique({ where: { id: userId } }).catch(() => null);
-  return user && isAdminEmail(user.email, process.env.ADMIN_EMAILS) ? user.email.toLowerCase() : null;
-}
+/** "Admin" when the request carries a valid admin sign-in, else null (the name goes into the change log). */
+const adminOf = (req: NextRequest): string | null => (isAdminCookie(req.cookies.get(ADMIN_COOKIE_NAME)?.value) ? "Admin" : null);
 
 export async function GET(req: NextRequest) {
-  if (!(await adminOf(req))) return notFound();
+  if (!adminOf(req)) return notFound();
   try {
     return json(200, { tenders: await listTenders(), audit: await recentAudit() });
   } catch {
@@ -31,7 +25,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await adminOf(req);
+  const admin = adminOf(req);
   if (!admin) return notFound();
   if (!sameOrigin(req.headers.get("origin"), req.headers.get("host"))) return json(403, { error: "This request did not come from this website." });
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) return json(415, { error: "JSON expected." });

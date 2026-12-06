@@ -1,16 +1,7 @@
 // Unit tests for the website tender admin's pure rules. Run: npm run test:admin
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adminEmails, allowedActions, isAdminEmail, originOf, parseTenderInput, sameOrigin, slugify } from "../src/lib/admin-tenders-core";
-
-test("only the e-mails in ADMIN_EMAILS are admins; unset means nobody", () => {
-  assert.deepEqual(adminEmails(" Owner@Example.com, second@x.in;third@y.org  not-an-email"), ["owner@example.com", "second@x.in", "third@y.org"]);
-  assert.equal(isAdminEmail("OWNER@example.com", "owner@example.com"), true);
-  assert.equal(isAdminEmail("someone@example.com", "owner@example.com"), false);
-  assert.equal(isAdminEmail("owner@example.com", undefined), false);
-  assert.equal(isAdminEmail("owner@example.com", ""), false);
-  assert.equal(isAdminEmail(null, "owner@example.com"), false);
-});
+import { allowedActions, originOf, parseTenderInput, sameOrigin, slugify } from "../src/lib/admin-tenders-core";
 
 test("a change request must come from this site", () => {
   assert.equal(sameOrigin("https://www.bidcore.in", "www.bidcore.in"), true);

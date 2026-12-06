@@ -1,20 +1,6 @@
 // The website's tender admin: the pure rules (no database, no network), so they can be unit-tested. See admin-tenders.ts for the storage and the routes.
 //
-// Who is an admin: a signed-in member whose e-mail is in the host setting ADMIN_EMAILS (comma separated). There is no admin password and no admin account to create:
-// the member signs in with the usual e-mail code. With ADMIN_EMAILS unset nobody is an admin and every admin address answers "not found".
-
-/** The members who may administer tenders. `env` is process.env.ADMIN_EMAILS. */
-export function adminEmails(env: string | undefined): string[] {
-  return (env ?? "")
-    .split(/[,;\s]+/)
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-}
-
-export function isAdminEmail(email: string | null | undefined, env: string | undefined): boolean {
-  const e = (email ?? "").trim().toLowerCase();
-  return !!e && adminEmails(env).includes(e);
-}
+// Who is the admin: see admin-password-core.ts (User ID + password, no member account). The rules below need no database.
 
 /** A change request from another website must not be accepted just because the browser attached the cookie: the Origin must be this site (or absent for a same-site tool). */
 export function sameOrigin(origin: string | null, host: string | null): boolean {
