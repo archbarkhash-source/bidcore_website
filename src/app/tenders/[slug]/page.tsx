@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink, FileText } from "lucide-react";
 import { StatusBadge } from "@/components/TenderCard";
 import ShareTender from "@/components/ShareTender";
-import { SITE_URL, formatDate, formatValue, type TenderBidForm } from "@/lib/bidcore-api";
+import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
 import { getTender } from "@/lib/site-tenders";
 import { appLoginUrl, signUpHref } from "@/lib/app-links";
 
@@ -129,13 +129,14 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <Fact label="Location" value={t.location} />
               <Fact label="Work category" value={t.category} />
               <Fact label="Estimated value" value={value} />
-              <Fact label="Published" value={formatDate(t.published_at)} />
+              <Fact label="Published by issuer" value={t.issuer_published_date ? formatDate(t.issuer_published_date) : null} />
+              <Fact label={t.issuer_published_date ? "Published on Bidcore" : "Published"} value={formatDate(t.published_at)} />
               <Fact label="Clarifications by" value={t.clarification_deadline ? formatDate(t.clarification_deadline) : null} />
               <Fact label="Site visit" value={t.site_visit_date ? formatDate(t.site_visit_date) : null} />
               <Fact label="Bid security" value={t.bid_security ?? null} />
-              <Fact label="Online bid submission" value={t.online_bid_date ? formatDate(t.online_bid_date) : null} />
+              <Fact label="Bid opening" value={t.online_bid_date ? formatDate(t.online_bid_date) : null} />
               <Fact label="Offline bid submission" value={t.offline_bid_date ? formatDate(t.offline_bid_date) : null} />
-              <Fact label="Quotation deadline" value={formatDate(t.closing_date)} strong />
+              <Fact label="Quotation deadline" value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
             </dl>
           </div>
 
@@ -157,6 +158,16 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               {t.documents && t.documents.length > 0 && (
                 <a href="#documents" className="block text-center text-sm text-slate-600 hover:text-brand-accent">
                   View tender documents
+                </a>
+              )}
+              {t.etender_url && (
+                <a
+                  href={t.etender_url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-accent"
+                >
+                  Submit the bid on the e-tender portal <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
               {t.submission_mode === "external" && t.official_url && (

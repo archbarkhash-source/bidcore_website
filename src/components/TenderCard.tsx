@@ -55,7 +55,13 @@ export default function TenderCard({ tender }: { tender: Tender }) {
         <li className="flex items-center gap-2">
           <CalendarClock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           Submission by {formatDate(tender.closing_date)}
-          <span className="text-slate-400">· Published {formatDate(tender.published_at)}</span>
+          {tender.issuer_published_date ? (
+            <span className="text-slate-400">
+              · Issued {formatDate(tender.issuer_published_date)} · On Bidcore {formatDate(tender.published_at)}
+            </span>
+          ) : (
+            <span className="text-slate-400">· Published {formatDate(tender.published_at)}</span>
+          )}
         </li>
       </ul>
       {tender.summary && <p className="mt-3 line-clamp-2 text-sm text-slate-500">{tender.summary}</p>}

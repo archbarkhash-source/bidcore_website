@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TenderCard from "@/components/TenderCard";
 import TenderFilters from "@/components/TenderFilters";
-import { getTenders } from "@/lib/site-tenders";
+import { getTenderFacets, getTenders } from "@/lib/site-tenders";
 import { STATES } from "@/lib/data";
 import { signUpHref } from "@/lib/app-links";
 
@@ -54,7 +54,9 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
   // `role` only shapes the filter panel; it is not a search filter
   const { role: _role, ...search } = f;
   void _role;
-  const res = await getTenders({ ...search, page_size: "12" });
+  const [res, facets] = await Promise.all([getTenders({ ...search, page_size: "12" }), getTenderFacets()]);
+  // The usual categories first, then any other category the published tenders use (typed in the admin or sent from the software).
+  const categories = [...CATEGORIES, ...facets.categories.filter((c) => !CATEGORIES.some((x) => x.toLowerCase() === c.toLowerCase()))];
   const page = Number(f.page) || 1;
   const link = (p: number) => {
     const qs = new URLSearchParams();
@@ -91,7 +93,8 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
             sort: f.sort,
           }}
           states={STATES.map((s) => s.name)}
-          categories={CATEGORIES}
+          categories={categories}
+          organizations={facets.organizations}
         />
 
         <div>

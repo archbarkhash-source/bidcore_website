@@ -81,7 +81,7 @@ export interface AdminTender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; bid_security?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
 }
 
 const toAdmin = (r: Row): AdminTender => {
@@ -129,9 +129,12 @@ const detailOf = (t: TenderInput) => {
   if (t.official_url) d.official_url = t.official_url;
   if (t.eligibility) d.eligibility = t.eligibility;
   if (t.clarification_deadline) d.clarification_deadline = t.clarification_deadline;
+  if (t.issuer_published_date) d.issuer_published_date = t.issuer_published_date;
   if (t.site_visit_date) d.site_visit_date = t.site_visit_date;
   if (t.online_bid_date) d.online_bid_date = t.online_bid_date;
   if (t.offline_bid_date) d.offline_bid_date = t.offline_bid_date;
+  if (t.closing_time) d.closing_time = t.closing_time;
+  if (t.etender_url) d.etender_url = t.etender_url;
   if (t.bid_security) d.bid_security = t.bid_security;
   if (t.required_documents.length) d.required_documents = t.required_documents;
   return d;
@@ -174,8 +177,8 @@ export async function setStatus(id: number, status: "published" | "withdrawn", a
 export async function deleteTender(id: number, admin: string): Promise<void> {
   await ensure();
   const before = await get(id);
-  if (originOf(String(before.source_key)) !== "admin") throw new AdminError(409, "SOFTWARE_TENDER", "This tender comes from the BidcoreAI software, so deleting it here would not last. Withdraw it here, or withdraw it in the software.");
   await db.$executeRawUnsafe(`DELETE FROM site_tenders WHERE id = $1`, id);
+  // The log keeps what was deleted (before), so a delete can be reviewed or the tender typed in again; the tender itself is gone from the website for good.
   await audit(admin, "delete", id, toAdmin(before), null);
 }
 

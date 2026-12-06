@@ -47,6 +47,28 @@ test("RFI, site visit, online and offline submission dates and the bid security 
   }
 });
 
+test("the bid submission time and the e-tender web link are read and checked", () => {
+  const ok = parseTenderInput({ title: "Road works, Phase 2", closing_time: "15:00", etender_url: "mahatenders.gov.in" });
+  assert.equal(ok.ok && ok.value.closing_time, "15:00");
+  assert.equal(ok.ok && ok.value.etender_url, "https://mahatenders.gov.in");
+  const none = parseTenderInput({ title: "Road works, Phase 2" });
+  assert.equal(none.ok && none.value.closing_time, null);
+  assert.equal(none.ok && none.value.etender_url, null);
+  for (const t of ["3 pm", "24:00", "15:60", "9:00"]) assert.equal(parseTenderInput({ title: "Road works, Phase 2", closing_time: t }).ok, false, t);
+  assert.equal(parseTenderInput({ title: "Road works, Phase 2", etender_url: "javascript:alert(1)" }).ok, false);
+});
+
+test("the government's publication date and the bidcore.in publication date are two separate dates", () => {
+  const ok = parseTenderInput({ title: "Road works, Phase 2", issuer_published_date: "2026-10-30", published_date: "2026-12-06" });
+  assert.equal(ok.ok && ok.value.issuer_published_date, "2026-10-30");
+  assert.equal(ok.ok && ok.value.published_date, "2026-12-06");
+  assert.equal(mergeDetail({ site_visit_date: "2026-11-16" }, { official_url: null, eligibility: null, issuer_published_date: "2026-10-30", clarification_deadline: null, site_visit_date: "2026-11-16", online_bid_date: null, offline_bid_date: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [] }).issuer_published_date, "2026-10-30");
+  const bad = parseTenderInput({ title: "Road works, Phase 2", issuer_published_date: "30/10/2026" });
+  assert.equal(bad.ok === false && bad.field, "issuer_published_date");
+  const none = parseTenderInput({ title: "Road works, Phase 2" });
+  assert.equal(none.ok && none.value.issuer_published_date, null);
+});
+
 test("the proposal's published date is the date on the notice; empty means the day it is added", () => {
   const ok = parseTenderInput({ title: "Road works, Phase 2", published_date: "2026-10-30" });
   assert.equal(ok.ok && ok.value.published_date, "2026-10-30");
@@ -69,19 +91,21 @@ test("slugs are plain ASCII", () => {
   assert.equal(slugify("   "), "");
 });
 
-test("every tender can be edited, hidden and shown; only the admin's own can be deleted", () => {
+test("every tender can be edited, hidden, shown and completely deleted, whether typed here or published from the software", () => {
   assert.equal(originOf("admin:3f2a"), "admin");
   assert.equal(originOf("local:41"), "software");
-  assert.deepEqual(allowedActions("software"), ["update", "withdraw", "restore"]);
+  assert.deepEqual(allowedActions("software"), ["update", "withdraw", "restore", "delete"]);
   assert.deepEqual(allowedActions("admin"), ["update", "withdraw", "restore", "delete"]);
 });
 
 test("editing keeps the stored detail keys the form does not show and removes a field that was emptied", () => {
   const stored = { official_url: "https://old.example/n", eligibility: "Class A", required_documents: ["PAN"], documents: [{ id: 7, name: "NIT.pdf" }], bid_form: { lines: 3 } };
-  const merged = mergeDetail(stored, { official_url: "https://new.example/n", eligibility: null, clarification_deadline: "2026-12-20", site_visit_date: null, online_bid_date: "2026-12-23", offline_bid_date: "2026-12-24", bid_security: "Original Bank Guarantee", required_documents: [] });
+  const merged = mergeDetail(stored, { official_url: "https://new.example/n", eligibility: null, issuer_published_date: null, clarification_deadline: "2026-12-20", site_visit_date: null, online_bid_date: "2026-12-23", offline_bid_date: "2026-12-24", closing_time: "15:00", etender_url: "https://mahatenders.gov.in", bid_security: "Original Bank Guarantee", required_documents: [] });
   assert.equal(merged.online_bid_date, "2026-12-23");
   assert.equal(merged.offline_bid_date, "2026-12-24");
   assert.equal(merged.bid_security, "Original Bank Guarantee");
+  assert.equal(merged.closing_time, "15:00");
+  assert.equal(merged.etender_url, "https://mahatenders.gov.in");
   assert.equal(merged.official_url, "https://new.example/n");
   assert.equal("eligibility" in merged, false);
   assert.equal("required_documents" in merged, false);
@@ -89,5 +113,5 @@ test("editing keeps the stored detail keys the form does not show and removes a 
   assert.deepEqual(merged.documents, [{ id: 7, name: "NIT.pdf" }]);
   assert.deepEqual(merged.bid_form, { lines: 3 });
   assert.deepEqual(stored.required_documents, ["PAN"]); // the stored object itself is not changed
-  assert.deepEqual(mergeDetail(null, { official_url: null, eligibility: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, bid_security: null, required_documents: [] }), {});
+  assert.deepEqual(mergeDetail(null, { official_url: null, eligibility: null, issuer_published_date: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [] }), {});
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 // The owner's tender list on www.bidcore.in: add, edit and delete the tenders typed here; withdraw / restore any tender. Talks only to /api/admin/tenders.
 interface Tender {
@@ -19,7 +19,7 @@ interface Tender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; bid_security?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
 }
 interface AuditRow {
   id: number;
@@ -29,7 +29,7 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
+const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -46,6 +46,24 @@ export default function TenderAdmin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  // Filters of the list below (applied on this page, to the tenders already loaded).
+  const [search, setSearch] = useState("");
+  const [fCategory, setFCategory] = useState("");
+  const [fOrganization, setFOrganization] = useState("");
+
+  const categoryOptions = useMemo(() => [...new Set(tenders.map((t) => t.category).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b)), [tenders]);
+  const organizationOptions = useMemo(() => [...new Set(tenders.map((t) => t.organization).filter((o): o is string => !!o))].sort((a, b) => a.localeCompare(b)), [tenders]);
+  const shown = useMemo(() => {
+    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return tenders.filter((t) => {
+      if (fCategory && t.category !== fCategory) return false;
+      if (fOrganization && t.organization !== fOrganization) return false;
+      if (!terms.length) return true;
+      const hay = [t.title, t.reference_no, t.organization, t.category, t.city, t.state, t.summary].filter(Boolean).join(" ").toLowerCase();
+      return terms.every((w) => hay.includes(w));
+    });
+  }, [tenders, search, fCategory, fOrganization]);
+  const filtering = !!(search.trim() || fCategory || fOrganization);
 
   const load = useCallback(() => fetchAll().then((j) => { setTenders(j.tenders); setAudit(j.audit); setState("ready"); }).catch(() => setState("error")), []);
   useEffect(() => {
@@ -100,10 +118,13 @@ export default function TenderAdmin() {
       value_inr: t.value_inr != null ? String(t.value_inr) : "",
       closing_date: t.closing_date ?? "",
       published_date: t.published_at ? t.published_at.slice(0, 10) : "",
+      issuer_published_date: t.detail.issuer_published_date ?? "",
       clarification_deadline: t.detail.clarification_deadline ?? "",
       site_visit_date: t.detail.site_visit_date ?? "",
       online_bid_date: t.detail.online_bid_date ?? "",
       offline_bid_date: t.detail.offline_bid_date ?? "",
+      closing_time: t.detail.closing_time ?? "",
+      etender_url: t.detail.etender_url ?? "",
       bid_security: t.detail.bid_security ?? "",
       official_url: t.detail.official_url ?? "",
       summary: t.summary ?? "",
@@ -157,11 +178,23 @@ export default function TenderAdmin() {
             <input className={input} value={form.category} onChange={(e) => set("category", e.target.value)} maxLength={100} placeholder="Roads & Highways" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Closing date
+            Closing date <span className="font-normal text-slate-400">(last day to submit the bid)</span>
             <input className={input + bad("closing_date")} type="date" value={form.closing_date} onChange={(e) => set("closing_date", e.target.value)} />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Proposal published date <span className="font-normal text-slate-400">(date on the notice; empty = today)</span>
+            Bid submission time <span className="font-normal text-slate-400">(on the closing date, India time)</span>
+            <input className={input + bad("closing_time")} type="time" value={form.closing_time} onChange={(e) => set("closing_time", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+            E-tender submission web link <span className="font-normal text-slate-400">(where the bid is submitted online)</span>
+            <input className={input + bad("etender_url")} value={form.etender_url} onChange={(e) => set("etender_url", e.target.value)} placeholder="https://mahatenders.gov.in" maxLength={500} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Published by government / issuer on <span className="font-normal text-slate-400">(date on the notice)</span>
+            <input className={input + bad("issuer_published_date")} type="date" value={form.issuer_published_date} onChange={(e) => set("issuer_published_date", e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Published on bidcore.in <span className="font-normal text-slate-400">(empty = today)</span>
             <input className={input + bad("published_date")} type="date" value={form.published_date} onChange={(e) => set("published_date", e.target.value)} />
           </label>
           <label className="block text-sm font-medium text-slate-700">
@@ -173,7 +206,7 @@ export default function TenderAdmin() {
             <input className={input + bad("site_visit_date")} type="date" value={form.site_visit_date} onChange={(e) => set("site_visit_date", e.target.value)} />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Online bid submission date
+            Bid opening date
             <input className={input + bad("online_bid_date")} type="date" value={form.online_bid_date} onChange={(e) => set("online_bid_date", e.target.value)} />
           </label>
           <label className="block text-sm font-medium text-slate-700">
@@ -231,6 +264,54 @@ export default function TenderAdmin() {
         {state === "error" && <p className="mt-2 text-sm text-red-700">The list could not be loaded. Try again shortly.</p>}
         {state === "ready" && tenders.length === 0 && <p className="mt-2 text-sm text-slate-500">No tenders yet.</p>}
         {tenders.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            <label className="block min-w-[14rem] flex-1 text-xs font-medium text-slate-600">
+              Search
+              <input
+                type="search"
+                className={input}
+                placeholder="Title, reference, organisation, place…"
+                aria-label="Search the tender list"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            <label className="block min-w-[11rem] text-xs font-medium text-slate-600">
+              Category
+              <select className={input} aria-label="Filter by category" value={fCategory} onChange={(e) => setFCategory(e.target.value)}>
+                <option value="">All categories</option>
+                {categoryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-[14rem] text-xs font-medium text-slate-600">
+              Organisation
+              <select className={input} aria-label="Filter by organisation" value={fOrganization} onChange={(e) => setFOrganization(e.target.value)}>
+                <option value="">All organisations</option>
+                {organizationOptions.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {filtering && (
+              <button type="button" className={btn + " mb-px"} onClick={() => { setSearch(""); setFCategory(""); setFOrganization(""); }}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
+        {tenders.length > 0 && (
+          <p className="mt-2 text-xs text-slate-500" data-testid="tender-count">
+            {filtering ? `Showing ${shown.length} of ${tenders.length} tenders` : `${tenders.length} tender${tenders.length === 1 ? "" : "s"}`}
+          </p>
+        )}
+        {tenders.length > 0 && shown.length === 0 && <p className="mt-2 rounded-md border border-slate-200 bg-white px-3 py-4 text-sm text-slate-600">No tender matches these filters.</p>}
+        {shown.length > 0 && (
           <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -243,7 +324,7 @@ export default function TenderAdmin() {
                 </tr>
               </thead>
               <tbody>
-                {tenders.map((t) => (
+                {shown.map((t) => (
                   <tr key={t.id} className="border-t border-slate-100 align-top">
                     <td className="px-3 py-2">
                       <a className="font-medium text-slate-900 underline-offset-2 hover:underline" href={`/tenders/${t.slug}`} target="_blank" rel="noreferrer">{t.title}</a>
@@ -262,9 +343,20 @@ export default function TenderAdmin() {
                         )}
                         {t.actions.includes("delete") &&
                           (confirmDelete === t.id ? (
-                            <button className={btn + " border-red-400 text-red-700"} disabled={busy} onClick={() => { setConfirmDelete(null); void send({ action: "delete", id: t.id }, "Tender deleted."); }}>
-                              Confirm delete
-                            </button>
+                            <>
+                              <button
+                                className={btn + " border-red-400 text-red-700"}
+                                disabled={busy}
+                                title="Deletes this tender from the website completely. The change log keeps a copy of what was deleted."
+                                onClick={() => {
+                                  setConfirmDelete(null);
+                                  void send({ action: "delete", id: t.id }, t.origin === "software" ? "Tender deleted completely. If the BidcoreAI software publishes it again, it will come back." : "Tender deleted completely.");
+                                }}
+                              >
+                                Confirm delete
+                              </button>
+                              <button className={btn} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                            </>
                           ) : (
                             <button className={btn} disabled={busy} onClick={() => setConfirmDelete(t.id)}>Delete</button>
                           ))}

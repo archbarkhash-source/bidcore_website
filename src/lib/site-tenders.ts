@@ -42,7 +42,8 @@ function toTender(r: Row, detail: boolean): Tender {
     location: [r.city, r.state].filter(Boolean).join(", ") || null,
     value_inr: r.value_inr,
     summary: detail ? r.summary : (r.summary ?? "").slice(0, 400) || null,
-    published_at: iso(r.published_at),
+    published_at: iso(r.published_at), // the day it went up on bidcore.in
+    issuer_published_date: ((r.detail ?? {}) as Record<string, unknown>).issuer_published_date as string | undefined ?? null, // the date the government / issuer published it
     closing_date: day(r.closing_date),
     status: r.is_open ? "open" : "closed",
     submission_mode: r.submission_mode === "external" ? "external" : "bidcore",
@@ -58,6 +59,8 @@ function toTender(r: Row, detail: boolean): Tender {
     site_visit_date: (d.site_visit_date as string) ?? null,
     online_bid_date: (d.online_bid_date as string) ?? null,
     offline_bid_date: (d.offline_bid_date as string) ?? null,
+    closing_time: (d.closing_time as string) ?? null,
+    etender_url: (d.etender_url as string) ?? null,
     bid_security: (d.bid_security as string) ?? null,
     official_url: (d.official_url as string) ?? null,
     required_documents: Array.isArray(d.required_documents) ? (d.required_documents as string[]) : [],
@@ -66,8 +69,11 @@ function toTender(r: Row, detail: boolean): Tender {
   };
 }
 
+// "Today" is the calendar day in India, not the database's own (UTC) day, so a tender closes at the end of its closing day in India and the card's days left agree with it.
+const TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
+
 const COLUMNS = `id, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, amended_at, amendment_count, submission_mode,
-  (NOT closed AND (closing_date IS NULL OR closing_date >= CURRENT_DATE)) AS is_open, detail`;
+  (NOT closed AND (closing_date IS NULL OR closing_date >= ${TODAY})) AS is_open, detail`;
 
 const keywordList = (raw?: string): string[] => {
   const out: string[] = [];
@@ -88,7 +94,7 @@ export async function getTenders(params?: Record<string, string | undefined>): P
     args.push(value);
     where.push(sql.replaceAll("?", `$${args.length}`));
   };
-  const open = "(NOT closed AND (closing_date IS NULL OR closing_date >= CURRENT_DATE))";
+  const open = `(NOT closed AND (closing_date IS NULL OR closing_date >= ${TODAY}))`;
   const status = p.status ?? "open";
   if (status === "open") where.push(open);
   else if (status === "closed") where.push(`NOT ${open}`);
@@ -99,7 +105,7 @@ export async function getTenders(params?: Record<string, string | undefined>): P
   if (p.value_min && !Number.isNaN(Number(p.value_min))) add("value_inr >= ?", Number(p.value_min));
   if (p.value_max && !Number.isNaN(Number(p.value_max))) add("value_inr <= ?", Number(p.value_max));
   if (p.closing_within_days && !Number.isNaN(Number(p.closing_within_days))) {
-    where.push(`closing_date >= CURRENT_DATE AND closing_date <= CURRENT_DATE + ${Math.min(365, Math.max(0, Math.floor(Number(p.closing_within_days))))}::int`);
+    where.push(`closing_date >= ${TODAY} AND closing_date <= ${TODAY} + ${Math.min(365, Math.max(0, Math.floor(Number(p.closing_within_days))))}::int`);
   }
   for (const term of (p.q ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean)) {
     args.push(`%${term}%`);
@@ -123,6 +129,19 @@ export async function getTenders(params?: Record<string, string | undefined>): P
     return { ok: true, data: { items: rows.map((r) => toTender(r, false)), total, page, page_size: size, pages: Math.max(1, Math.ceil(total / size)) } };
   } catch {
     return { ok: false, status: 0 }; // nothing has been published yet (no table), or the database is unreachable
+  }
+}
+
+/** The categories and organisations that published tenders actually have, so the filters on /tenders offer real choices (including ones typed in the admin). */
+export async function getTenderFacets(): Promise<{ categories: string[]; organizations: string[] }> {
+  try {
+    const [c, o] = await Promise.all([
+      db.$queryRawUnsafe<{ v: string }[]>(`SELECT DISTINCT TRIM(category) AS v FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(category, '')) <> '' ORDER BY 1 LIMIT 200`),
+      db.$queryRawUnsafe<{ v: string }[]>(`SELECT DISTINCT TRIM(organization) AS v FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(organization, '')) <> '' ORDER BY 1 LIMIT 300`),
+    ]);
+    return { categories: c.map((r) => r.v), organizations: o.map((r) => r.v) };
+  } catch {
+    return { categories: [], organizations: [] };
   }
 }
 

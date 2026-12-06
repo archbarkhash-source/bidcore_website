@@ -28,10 +28,12 @@ export default function TenderFilters({
   values,
   states,
   categories,
+  organizations = [],
 }: {
   values: FilterValues;
   states: string[];
   categories: string[];
+  organizations?: string[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -216,7 +218,20 @@ export default function TenderFilters({
         </label>
         <label className={label}>
           Organisation / department
-          <input name="organization" defaultValue={values.organization} className={field} />
+          {organizations.length > 0 ? (
+            // The organisations that have published tenders; one already in the address is kept even if it is not listed.
+            <select name="organization" defaultValue={values.organization ?? ""} onChange={submit} className={field}>
+              <option value="">Any</option>
+              {values.organization && !organizations.includes(values.organization) && <option value={values.organization}>{values.organization}</option>}
+              {organizations.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input name="organization" defaultValue={values.organization} className={field} />
+          )}
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>

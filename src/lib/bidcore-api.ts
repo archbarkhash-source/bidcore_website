@@ -36,7 +36,8 @@ export interface Tender {
   location: string | null;
   value_inr: number | null;
   summary: string | null;
-  published_at: string | null;
+  published_at: string | null; // published on bidcore.in
+  issuer_published_date?: string | null; // published by the government / issuer, as printed on the notice
   closing_date: string | null;
   status: "open" | "closed";
   submission_mode: "bidcore" | "external";
@@ -48,6 +49,8 @@ export interface Tender {
   site_visit_date?: string | null;
   online_bid_date?: string | null;
   offline_bid_date?: string | null;
+  closing_time?: string | null; // HH:MM, India time, on the closing date
+  etender_url?: string | null; // the e-tender portal the bid is submitted on
   bid_security?: string | null;
   official_url?: string | null;
   required_documents?: string[];
@@ -127,10 +130,28 @@ export function formatDate(iso: string | null | undefined): string {
   return isNaN(+d) ? iso : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export function daysLeft(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const end = new Date(`${iso}T23:59:59`);
-  return Math.ceil((+end - Date.now()) / 86400000);
+/** Today's calendar date in India (YYYY-MM-DD), whatever time zone the server runs in. */
+export function todayInIndia(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** "15:00" -> "3:00 PM" (the time of day a bid closes; the notice gives it in 24-hour India time). */
+export function timeLabel(hhmm: string): string {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!m) return hhmm;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * Whole calendar days from today (India) to the closing date: 0 = closes today, 1 = tomorrow, 17 = seventeen days from today. A past date is negative.
+ * Two calendar dates are compared, never a clock time to an end-of-day time, so the closing day is not counted as an extra day.
+ */
+export function daysLeft(iso: string | null | undefined, now: Date = new Date()): number | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
+  const [cy, cm, cd] = iso.slice(0, 10).split("-").map(Number);
+  const [ty, tm, td] = todayInIndia(now).split("-").map(Number);
+  return Math.round((Date.UTC(cy, cm - 1, cd) - Date.UTC(ty, tm - 1, td)) / 86400000);
 }
 
 export const getPlans = () => get<{ plans: PublicPlan[]; trial_days: number; credit_card_required: boolean }>("/api/public/plans");
