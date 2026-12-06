@@ -8,7 +8,7 @@ import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from
 export const ADMIN_COOKIE = "bidcore_admin";
 export const ADMIN_SUBJECT = "admin";
 export const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;
 const N = 16384;
 const R = 8;
 const P = 1;

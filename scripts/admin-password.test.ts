@@ -20,6 +20,8 @@ test("a missing, damaged or hostile stored value never verifies", () => {
 
 test("a weak password is refused when it is set", () => {
   assert.ok(passwordProblem("short"));
+  assert.ok(passwordProblem("abc1234")); // 7 characters
+  assert.equal(passwordProblem("abc12345"), null); // 8 characters
   assert.ok(passwordProblem("aaaaaaaaaaaaaaaa"));
   assert.equal(passwordProblem("three words 2026!"), null);
 });

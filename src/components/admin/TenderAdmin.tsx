@@ -53,6 +53,13 @@ export default function TenderAdmin() {
       .catch(() => setState("error"));
   }, []);
 
+  // The toast goes away by itself (a failure stays a little longer).
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), msg.ok ? 4000 : 8000);
+    return () => clearTimeout(t);
+  }, [msg]);
+
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
     setMsg(null);
@@ -105,26 +112,26 @@ export default function TenderAdmin() {
   return (
     <div className="mt-6 space-y-8">
       {msg && (
-        <div role="status" className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
-          {msg.text}
+        // A toast fixed to the screen, so the result of Withdraw / Restore / Delete is seen wherever the list is scrolled to.
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-6 right-6 z-50 flex max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${msg.ok ? "border-green-200 bg-green-50 text-green-900" : "border-red-200 bg-red-50 text-red-900"}`}
+        >
+          <span className="flex-1">{msg.text}</span>
+          <button type="button" aria-label="Dismiss" className="text-base leading-none opacity-60 hover:opacity-100" onClick={() => setMsg(null)}>
+            ×
+          </button>
         </div>
       )}
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className={btn}
-          onClick={async () => {
-            await fetch("/api/admin/logout", { method: "POST" });
-            window.location.reload();
-          }}
-        >
-          Sign out
-        </button>
-      </div>
-
       <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit tender" : "Add a tender"}</h2>
+        {tenders.find((t) => t.id === editing)?.origin === "software" && (
+          <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            This tender was published from the BidcoreAI software. Your changes show on the website now, but if the tender is published again from the software, the software&apos;s version replaces them.
+          </p>
+        )}
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             Title *

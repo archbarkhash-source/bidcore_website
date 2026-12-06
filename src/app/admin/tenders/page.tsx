@@ -18,7 +18,7 @@ export default async function AdminTendersPage() {
       {signedIn ? (
         <>
           <p className="mt-1 text-sm text-slate-600">
-            Add a tender, edit or delete one you added here, or withdraw any tender from the public pages. A tender published from the BidcoreAI software can only be withdrawn or restored here.
+            Add a tender, edit any tender, withdraw one from the public pages or restore it. Only a tender you added here can be deleted; one published from the BidcoreAI software is replaced by the software&apos;s version if it is published again from there. Sign out with the button at the top of the page.
           </p>
           <TenderAdmin />
         </>

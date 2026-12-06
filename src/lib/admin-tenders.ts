@@ -3,7 +3,7 @@
 // touches. Every change is written to `site_admin_audit`. Rules that need no database are in admin-tenders-core.ts.
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { allowedActions, originOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
+import { allowedActions, mergeDetail, originOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
 
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS site_tenders (
@@ -150,11 +150,10 @@ export async function createTender(t: TenderInput, admin: string): Promise<Admin
 export async function updateTender(id: number, t: TenderInput, admin: string): Promise<AdminTender> {
   await ensure();
   const before = await get(id);
-  if (originOf(String(before.source_key)) !== "admin") throw new AdminError(409, "SOFTWARE_TENDER", "This tender comes from the BidcoreAI software, which would overwrite an edit. Change it in the software, or withdraw it here.");
   const rows = await db.$queryRawUnsafe<Row[]>(
     `UPDATE site_tenders SET title = $2, reference_no = $3, organization = $4, category = $5, state = $6, city = $7, value_inr = $8, summary = $9, closing_date = $10::date,
        detail = $11::jsonb, amended_at = now(), amendment_count = amendment_count + 1, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
-    id, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)),
+    id, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(mergeDetail(before.detail, t)),
   );
   await audit(admin, "update", id, toAdmin(before), toAdmin(rows[0]));
   return toAdmin(rows[0]);

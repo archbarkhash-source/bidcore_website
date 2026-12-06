@@ -108,9 +108,25 @@ export type Origin = "admin" | "software";
 export const originOf = (sourceKey: string): Origin => (sourceKey.startsWith("admin:") ? "admin" : "software");
 
 /**
- * A tender published from the BidcoreAI software is that software's record: the next `push-all` rewrites it, so the admin can only hide / show it (an edit or a delete would
- * silently come back). A tender the admin typed on the site is the site's own: it can be edited, withdrawn and deleted.
+ * Every tender can be edited, withdrawn and restored. Only a tender the admin typed on the site can be deleted: a tender published from the BidcoreAI software is that
+ * software's record, so a delete would come back with its next `push-all`, and so would an edit - the software re-sends every field each time it publishes the tender
+ * (the form warns about that). The software's own tender fields the form does not show (`detail` keys such as documents) are kept when it is edited here.
  */
 export function allowedActions(origin: Origin): ("update" | "withdraw" | "restore" | "delete")[] {
-  return origin === "admin" ? ["update", "withdraw", "restore", "delete"] : ["withdraw", "restore"];
+  return origin === "admin" ? ["update", "withdraw", "restore", "delete"] : ["update", "withdraw", "restore"];
+}
+
+/** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "clarification_deadline" | "site_visit_date" | "required_documents">): Record<string, unknown> {
+  const d: Record<string, unknown> = { ...(existing ?? {}) };
+  const put = (k: string, v: unknown, has: boolean) => {
+    if (has) d[k] = v;
+    else delete d[k];
+  };
+  put("official_url", t.official_url, !!t.official_url);
+  put("eligibility", t.eligibility, !!t.eligibility);
+  put("clarification_deadline", t.clarification_deadline, !!t.clarification_deadline);
+  put("site_visit_date", t.site_visit_date, !!t.site_visit_date);
+  put("required_documents", t.required_documents, t.required_documents.length > 0);
+  return d;
 }

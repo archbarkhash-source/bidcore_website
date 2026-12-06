@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Search, UserRound, X } from "lucide-react";
-import { notifySessionChange, useSession } from "@/lib/use-session";
+import { notifySessionChange, useSessionInfo } from "@/lib/use-session";
 import { PRODUCTS, appLoginUrl } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
 import CountrySwitch from "@/components/CountrySwitch";
@@ -69,10 +69,18 @@ export default function Header() {
   const [query, setQuery] = useState("");
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
-  const session = useSession();
+  const { user: memberSession, admin } = useSessionInfo();
+  // The website admin (signed in at /admin/tenders) takes the place of the Sign In link: "Admin" and a Sign Out button. A member session is shown again after the admin signs out.
+  const session = admin ? undefined : memberSession;
 
   async function signOut() {
     await fetch("/api/signout", { method: "POST" });
+    notifySessionChange();
+    router.push("/");
+  }
+
+  async function adminSignOut() {
+    await fetch("/api/admin/logout", { method: "POST" });
     notifySessionChange();
     router.push("/");
   }
@@ -130,7 +138,21 @@ export default function Header() {
           {/* Country: IN is this site; choosing US goes to the BidcoreAI website. (The phone menu has its own switcher.) */}
           <CountrySwitch className="hidden sm:inline-flex" />
           <span aria-hidden className="hidden h-5 w-px bg-slate-300 sm:block" />
-          {session === null && (
+          {admin && (
+            <>
+              <Link href="/admin/tenders" className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-slate-900 hover:text-brand-accent sm:inline-flex">
+                <UserRound className="h-4 w-4" />
+                Admin
+              </Link>
+              <button
+                onClick={adminSignOut}
+                className="hidden rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-navy hover:text-brand-navy sm:inline-block"
+              >
+                Sign Out
+              </button>
+            </>
+          )}
+          {!admin && session === null && (
             <>
               <a
                 href={appLoginUrl()}
@@ -265,7 +287,22 @@ export default function Header() {
               )}
             </div>
             <div className="space-y-2 border-t border-slate-200 p-5">
-              {session ? (
+              {admin ? (
+                <>
+                  <MobileLink href="/admin/tenders" onNavigate={() => setMobileOpen(false)}>
+                    Admin
+                  </MobileLink>
+                  <button
+                    onClick={() => {
+                      setMobileOpen(false);
+                      adminSignOut();
+                    }}
+                    className="block w-full rounded-md border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-brand-navy hover:border-slate-400"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : session ? (
                 <button
                   onClick={() => {
                     setMobileOpen(false);
