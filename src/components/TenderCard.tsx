@@ -27,7 +27,7 @@ export default function TenderCard({ tender }: { tender: Tender }) {
         <StatusBadge tender={tender} />
       </div>
       <h3 className="mt-2 text-base font-semibold leading-snug text-brand-navy">
-        <Link href={`/tenders/${tender.slug}`} className="hover:text-brand-accent">
+        <Link href={`/tenders/${tender.slug}`} title={tender.title} className="line-clamp-4 hover:text-brand-accent">
           {tender.title}
         </Link>
       </h3>

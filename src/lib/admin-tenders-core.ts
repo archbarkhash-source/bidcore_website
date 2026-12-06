@@ -40,6 +40,7 @@ export interface TenderInput {
   site_visit_date: string | null;
   online_bid_date: string | null; // the bid opening date (the stored key kept its first name, "online bid date", so tenders saved earlier still read it)
   offline_bid_date: string | null; // last day to deliver the physical (offline) documents
+  opening_time: string | null; // the time of day the bids are opened on the bid opening date, HH:MM 24-hour, India time
   closing_time: string | null; // the time of day the bid submission closes on the closing date, HH:MM 24-hour, India time
   etender_url: string | null; // the e-tender portal where the bid must be submitted online (https only)
   bid_security: string | null; // as the notice states it (an amount, a percentage or the instrument); never worked out
@@ -64,7 +65,7 @@ function isoDate(v: unknown): string | null | "bad" {
 
 /** Validates what the admin typed. Nothing is invented: an empty optional field stays empty; a value in the wrong shape is refused with the field's name. */
 export function parseTenderInput(b: Record<string, unknown>): Parsed {
-  const title = text(b.title, 300);
+  const title = text(b.title, 600); // a government notice can name several projects in its title
   if (!title || title.length < 5) return { ok: false, field: "title", message: "Enter the tender's title (at least 5 characters)." };
   const closing = isoDate(b.closing_date);
   if (closing === "bad") return { ok: false, field: "closing_date", message: "Enter the closing date as year-month-day, for example 2026-12-31." };
@@ -80,6 +81,8 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
   if (online === "bad") return { ok: false, field: "online_bid_date", message: "Enter the bid opening date as year-month-day." };
   const closingTime = text(b.closing_time, 10);
   if (closingTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(closingTime)) return { ok: false, field: "closing_time", message: "Enter the bid submission time as hours:minutes in 24-hour format, for example 15:00." };
+  const openingTime = text(b.opening_time, 10);
+  if (openingTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(openingTime)) return { ok: false, field: "opening_time", message: "Enter the bid opening time as hours:minutes in 24-hour format, for example 15:30." };
   let etenderUrl = text(b.etender_url, 500);
   if (etenderUrl) {
     if (!/^https:\/\//i.test(etenderUrl)) etenderUrl = `https://${etenderUrl.replace(/^http:\/\//i, "")}`;
@@ -92,7 +95,7 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
   const offline = isoDate(b.offline_bid_date);
   if (offline === "bad") return { ok: false, field: "offline_bid_date", message: "Enter the offline bid submission date as year-month-day." };
   let value: number | null = null;
-  const rawValue = typeof b.value_inr === "string" ? b.value_inr.replace(/[,\s]/g, "") : b.value_inr;
+  const rawValue = typeof b.value_inr === "string" ? b.value_inr.replace(/[,\s₹]|rs\.?/gi, "") : b.value_inr;
   if (rawValue !== undefined && rawValue !== null && rawValue !== "") {
     value = Number(rawValue);
     if (!Number.isFinite(value) || value < 0 || value > 1e13) return { ok: false, field: "value_inr", message: "Enter the estimated value in rupees as a number." };
@@ -128,6 +131,7 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       site_visit_date: visit,
       online_bid_date: online,
       offline_bid_date: offline,
+      opening_time: openingTime,
       closing_time: closingTime,
       etender_url: etenderUrl,
       bid_security: text(b.bid_security, 300),
@@ -154,7 +158,7 @@ export function allowedActions(_origin: Origin): ("update" | "withdraw" | "resto
 }
 
 /** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
-export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "closing_time" | "etender_url" | "bid_security" | "required_documents">): Record<string, unknown> {
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents">): Record<string, unknown> {
   const d: Record<string, unknown> = { ...(existing ?? {}) };
   const put = (k: string, v: unknown, has: boolean) => {
     if (has) d[k] = v;
@@ -167,6 +171,7 @@ export function mergeDetail(existing: Record<string, unknown> | null | undefined
   put("site_visit_date", t.site_visit_date, !!t.site_visit_date);
   put("online_bid_date", t.online_bid_date, !!t.online_bid_date);
   put("offline_bid_date", t.offline_bid_date, !!t.offline_bid_date);
+  put("opening_time", t.opening_time, !!t.opening_time);
   put("closing_time", t.closing_time, !!t.closing_time);
   put("etender_url", t.etender_url, !!t.etender_url);
   put("bid_security", t.bid_security, !!t.bid_security);

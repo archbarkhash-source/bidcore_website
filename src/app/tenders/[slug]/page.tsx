@@ -57,7 +57,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
       </nav>
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="max-w-3xl text-2xl font-bold leading-snug text-brand-navy sm:text-3xl">{t.title}</h1>
+        <h1 className={`max-w-3xl font-bold leading-snug text-brand-navy ${t.title.length > 160 ? "text-lg sm:text-xl" : "text-2xl sm:text-3xl"}`}>{t.title}</h1>
         <div className="flex items-center gap-3">
           <StatusBadge tender={t} />
           <ShareTender url={`${SITE_URL}${next}`} title={t.title} />
@@ -134,7 +134,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <Fact label="Clarifications by" value={t.clarification_deadline ? formatDate(t.clarification_deadline) : null} />
               <Fact label="Site visit" value={t.site_visit_date ? formatDate(t.site_visit_date) : null} />
               <Fact label="Bid security" value={t.bid_security ?? null} />
-              <Fact label="Bid opening" value={t.online_bid_date ? formatDate(t.online_bid_date) : null} />
+              <Fact label="Bid opening" value={t.online_bid_date ? `${formatDate(t.online_bid_date)}${t.opening_time ? `, ${timeLabel(t.opening_time)} IST` : ""}` : null} />
               <Fact label="Offline bid submission" value={t.offline_bid_date ? formatDate(t.offline_bid_date) : null} />
               <Fact label="Quotation deadline" value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
             </dl>

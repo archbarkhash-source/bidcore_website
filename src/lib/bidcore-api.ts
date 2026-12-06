@@ -49,6 +49,7 @@ export interface Tender {
   site_visit_date?: string | null;
   online_bid_date?: string | null;
   offline_bid_date?: string | null;
+  opening_time?: string | null; // HH:MM, India time, on the bid opening date
   closing_time?: string | null; // HH:MM, India time, on the closing date
   etender_url?: string | null; // the e-tender portal the bid is submitted on
   bid_security?: string | null;

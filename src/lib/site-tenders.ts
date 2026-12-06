@@ -59,6 +59,7 @@ function toTender(r: Row, detail: boolean): Tender {
     site_visit_date: (d.site_visit_date as string) ?? null,
     online_bid_date: (d.online_bid_date as string) ?? null,
     offline_bid_date: (d.offline_bid_date as string) ?? null,
+    opening_time: (d.opening_time as string) ?? null,
     closing_time: (d.closing_time as string) ?? null,
     etender_url: (d.etender_url as string) ?? null,
     bid_security: (d.bid_security as string) ?? null,

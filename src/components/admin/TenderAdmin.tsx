@@ -19,7 +19,7 @@ interface Tender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
 }
 interface AuditRow {
   id: number;
@@ -29,10 +29,41 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
+const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
+
+/** The estimated value as the Indian reader writes it: the rupee sign and lakh / crore commas (2,88,119). The form keeps only the digits; the commas and the sign are for the eye. */
+function rupeesShown(raw: string): string {
+  if (!raw) return "";
+  const [whole, frac] = raw.split(".");
+  const grouped = whole ? Number(whole).toLocaleString("en-IN", { maximumFractionDigits: 0 }) : "0";
+  return `₹ ${grouped}${frac !== undefined ? `.${frac}` : ""}`;
+}
+
+/** An hour list, a colon and a minute list: a time always written 00:00 - 23:59 (the browser's own time box shows AM / PM on many computers). Empty = no time. */
+function TimeLists({ value, onChange, label, invalid }: { value: string; onChange: (v: string) => void; label: string; invalid: boolean }) {
+  const cls = input + (invalid ? " border-red-400" : "") + " !mt-0 w-[4.5rem]";
+  return (
+    <>
+      <select className={cls} aria-label={`${label} hour`} value={value.slice(0, 2)} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${value.slice(3, 5) || "00"}` : "")}>
+        <option value="">hh</option>
+        {Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).map((h) => (
+          <option key={h} value={h}>{h}</option>
+        ))}
+      </select>
+      <span aria-hidden>:</span>
+      <select className={cls} aria-label={`${label} minute`} disabled={!value} value={value.slice(3, 5)} onChange={(e) => onChange(`${value.slice(0, 2)}:${e.target.value}`)}>
+        {!value && <option value="">mm</option>}
+        {Array.from({ length: 60 }, (_, m) => String(m).padStart(2, "0")).map((m) => (
+          <option key={m} value={m}>{m}</option>
+        ))}
+      </select>
+    </>
+  );
+}
+
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 
 const fetchAll = () => fetch("/api/admin/tenders", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("not ok"); return r.json() as Promise<{ tenders: Tender[]; audit: AuditRow[] }>; });
@@ -123,6 +154,7 @@ export default function TenderAdmin() {
       site_visit_date: t.detail.site_visit_date ?? "",
       online_bid_date: t.detail.online_bid_date ?? "",
       offline_bid_date: t.detail.offline_bid_date ?? "",
+      opening_time: t.detail.opening_time ?? "",
       closing_time: t.detail.closing_time ?? "",
       etender_url: t.detail.etender_url ?? "",
       bid_security: t.detail.bid_security ?? "",
@@ -163,7 +195,7 @@ export default function TenderAdmin() {
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             Title *
-            <input className={input + bad("title")} value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={300} required />
+            <textarea className={input + bad("title")} rows={2} value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={600} required />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Reference number
@@ -177,14 +209,14 @@ export default function TenderAdmin() {
             Category
             <input className={input} value={form.category} onChange={(e) => set("category", e.target.value)} maxLength={100} placeholder="Roads & Highways" />
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Closing date <span className="font-normal text-slate-400">(last day to submit the bid)</span>
-            <input className={input + bad("closing_date")} type="date" value={form.closing_date} onChange={(e) => set("closing_date", e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Bid submission time <span className="font-normal text-slate-400">(on the closing date, India time)</span>
-            <input className={input + bad("closing_time")} type="time" value={form.closing_time} onChange={(e) => set("closing_time", e.target.value)} />
-          </label>
+          <div className="block text-sm font-medium text-slate-700">
+            Closing date and time <span className="font-normal text-slate-400">(last day and time to submit the bid, 24-hour, India time)</span>
+            {/* One field: the date, then the hour : minute. Two lists instead of the browser's time box, which shows AM / PM on many computers; this time is always written 00:00 - 23:59. */}
+            <div className="mt-1 flex items-center gap-2">
+              <input className={input + bad("closing_date") + " !mt-0 min-w-0 flex-1"} type="date" aria-label="Closing date" value={form.closing_date} onChange={(e) => set("closing_date", e.target.value)} />
+              <TimeLists value={form.closing_time} onChange={(v) => set("closing_time", v)} label="Bid submission" invalid={bad("closing_time") !== ""} />
+            </div>
+          </div>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             E-tender submission web link <span className="font-normal text-slate-400">(where the bid is submitted online)</span>
             <input className={input + bad("etender_url")} value={form.etender_url} onChange={(e) => set("etender_url", e.target.value)} placeholder="https://mahatenders.gov.in" maxLength={500} />
@@ -205,10 +237,13 @@ export default function TenderAdmin() {
             Site visit date
             <input className={input + bad("site_visit_date")} type="date" value={form.site_visit_date} onChange={(e) => set("site_visit_date", e.target.value)} />
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Bid opening date
-            <input className={input + bad("online_bid_date")} type="date" value={form.online_bid_date} onChange={(e) => set("online_bid_date", e.target.value)} />
-          </label>
+          <div className="block text-sm font-medium text-slate-700">
+            Bid opening date and time <span className="font-normal text-slate-400">(24-hour, India time)</span>
+            <div className="mt-1 flex items-center gap-2">
+              <input className={input + bad("online_bid_date") + " !mt-0 min-w-0 flex-1"} type="date" aria-label="Bid opening date" value={form.online_bid_date} onChange={(e) => set("online_bid_date", e.target.value)} />
+              <TimeLists value={form.opening_time} onChange={(v) => set("opening_time", v)} label="Bid opening" invalid={bad("opening_time") !== ""} />
+            </div>
+          </div>
           <label className="block text-sm font-medium text-slate-700">
             Offline bid submission date <span className="font-normal text-slate-400">(physical documents)</span>
             <input className={input + bad("offline_bid_date")} type="date" value={form.offline_bid_date} onChange={(e) => set("offline_bid_date", e.target.value)} />
@@ -227,7 +262,7 @@ export default function TenderAdmin() {
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Estimated value (rupees)
-            <input className={input + bad("value_inr")} inputMode="numeric" value={form.value_inr} onChange={(e) => set("value_inr", e.target.value)} placeholder="12500000" />
+            <input className={input + bad("value_inr")} inputMode="decimal" value={rupeesShown(form.value_inr)} onChange={(e) => set("value_inr", e.target.value.replace(/[^\d.]/g, "").replace(/^(\d*\.\d*).*$/, "$1"))} placeholder="₹ 1,25,00,000" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Official notice (web address)
