@@ -1,0 +1,176 @@
+// The website's tender admin: storage. Tenders live in `site_tenders` (the table the BidcoreAI software also writes to, see bidcoreai/backend/website_publish.py, whose
+// schema is repeated here so the table exists even before the software has published anything). Rows the admin types get a source_key "admin:<uuid>" that the software never
+// touches. Every change is written to `site_admin_audit`. Rules that need no database are in admin-tenders-core.ts.
+import { randomUUID } from "node:crypto";
+import { db } from "@/lib/db";
+import { allowedActions, originOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
+
+const SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS site_tenders (
+     id              SERIAL PRIMARY KEY,
+     source_key      TEXT NOT NULL UNIQUE,
+     slug            TEXT NOT NULL UNIQUE,
+     title           TEXT NOT NULL,
+     reference_no    TEXT,
+     organization    TEXT,
+     category        TEXT,
+     state           TEXT,
+     city            TEXT,
+     value_inr       DOUBLE PRECISION,
+     summary         TEXT,
+     closing_date    DATE,
+     published_at    TIMESTAMPTZ,
+     amended_at      TIMESTAMPTZ,
+     amendment_count INTEGER NOT NULL DEFAULT 0,
+     status          TEXT NOT NULL DEFAULT 'published',
+     closed          BOOLEAN NOT NULL DEFAULT FALSE,
+     submission_mode TEXT,
+     notice_type     TEXT NOT NULL DEFAULT 'tender',
+     detail          JSONB NOT NULL DEFAULT '{}'::jsonb,
+     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS site_tenders_status_closing ON site_tenders (status, closing_date)`,
+  `CREATE TABLE IF NOT EXISTS site_admin_audit (
+     id          BIGSERIAL PRIMARY KEY,
+     at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+     admin_email TEXT NOT NULL,
+     action      TEXT NOT NULL,
+     tender_id   INTEGER,
+     before      JSONB,
+     after       JSONB
+   )`,
+];
+
+let ready = false;
+async function ensure() {
+  if (ready) return;
+  for (const sql of SCHEMA_SQL) await db.$executeRawUnsafe(sql);
+  ready = true;
+}
+
+export class AdminError extends Error {
+  constructor(public status: number, public code: string, message: string) {
+    super(message);
+  }
+}
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const day = (d: Date | string | null): string | null => (d ? (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10)) : null);
+
+export interface AdminTender {
+  id: number;
+  slug: string;
+  title: string;
+  reference_no: string | null;
+  organization: string | null;
+  category: string | null;
+  state: string | null;
+  city: string | null;
+  value_inr: number | null;
+  summary: string | null;
+  closing_date: string | null;
+  published_at: string | null;
+  amendment_count: number;
+  status: "published" | "withdrawn";
+  origin: "admin" | "software";
+  actions: string[];
+  detail: { official_url?: string; eligibility?: string; clarification_deadline?: string; site_visit_date?: string; required_documents?: string[] };
+}
+
+const toAdmin = (r: Row): AdminTender => {
+  const origin = originOf(String(r.source_key));
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    reference_no: r.reference_no,
+    organization: r.organization,
+    category: r.category,
+    state: r.state,
+    city: r.city,
+    value_inr: r.value_inr,
+    summary: r.summary,
+    closing_date: day(r.closing_date),
+    published_at: r.published_at ? new Date(r.published_at).toISOString() : null,
+    amendment_count: r.amendment_count,
+    status: r.status === "published" ? "published" : "withdrawn",
+    origin,
+    actions: allowedActions(origin),
+    detail: (r.detail ?? {}) as AdminTender["detail"],
+  };
+};
+
+const COLS = `id, source_key, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, amendment_count, status, detail`;
+
+async function audit(admin: string, action: string, id: number | null, before: unknown, after: unknown) {
+  await db.$executeRawUnsafe(`INSERT INTO site_admin_audit (admin_email, action, tender_id, before, after) VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`, admin, action, id, JSON.stringify(before ?? null), JSON.stringify(after ?? null));
+}
+
+export async function listTenders(): Promise<AdminTender[]> {
+  await ensure();
+  return (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM site_tenders ORDER BY id DESC LIMIT 300`)).map(toAdmin);
+}
+
+async function get(id: number): Promise<Row> {
+  const r = (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM site_tenders WHERE id = $1`, id))[0];
+  if (!r) throw new AdminError(404, "NOT_FOUND", "No such tender.");
+  return r;
+}
+
+const detailOf = (t: TenderInput) => {
+  const d: Record<string, unknown> = {};
+  if (t.official_url) d.official_url = t.official_url;
+  if (t.eligibility) d.eligibility = t.eligibility;
+  if (t.clarification_deadline) d.clarification_deadline = t.clarification_deadline;
+  if (t.site_visit_date) d.site_visit_date = t.site_visit_date;
+  if (t.required_documents.length) d.required_documents = t.required_documents;
+  return d;
+};
+
+export async function createTender(t: TenderInput, admin: string): Promise<AdminTender> {
+  await ensure();
+  const base = slugify(t.title) || "tender";
+  const slug = `${base}-${randomUUID().slice(0, 6)}`;
+  const rows = await db.$queryRawUnsafe<Row[]>(
+    `INSERT INTO site_tenders (source_key, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, status, submission_mode, notice_type, detail)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, now(), 'published', 'external', 'tender', $12::jsonb) RETURNING ${COLS}`,
+    `admin:${randomUUID()}`, slug, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)),
+  );
+  await audit(admin, "create", rows[0].id, null, toAdmin(rows[0]));
+  return toAdmin(rows[0]);
+}
+
+export async function updateTender(id: number, t: TenderInput, admin: string): Promise<AdminTender> {
+  await ensure();
+  const before = await get(id);
+  if (originOf(String(before.source_key)) !== "admin") throw new AdminError(409, "SOFTWARE_TENDER", "This tender comes from the BidcoreAI software, which would overwrite an edit. Change it in the software, or withdraw it here.");
+  const rows = await db.$queryRawUnsafe<Row[]>(
+    `UPDATE site_tenders SET title = $2, reference_no = $3, organization = $4, category = $5, state = $6, city = $7, value_inr = $8, summary = $9, closing_date = $10::date,
+       detail = $11::jsonb, amended_at = now(), amendment_count = amendment_count + 1, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
+    id, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)),
+  );
+  await audit(admin, "update", id, toAdmin(before), toAdmin(rows[0]));
+  return toAdmin(rows[0]);
+}
+
+/** Hide a tender from the public pages (or show it again). Allowed for every tender; the software's own `push-all` may re-publish one of its own. */
+export async function setStatus(id: number, status: "published" | "withdrawn", admin: string): Promise<AdminTender> {
+  await ensure();
+  const before = await get(id);
+  const rows = await db.$queryRawUnsafe<Row[]>(`UPDATE site_tenders SET status = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, id, status);
+  await audit(admin, status === "withdrawn" ? "withdraw" : "restore", id, { status: before.status }, { status });
+  return toAdmin(rows[0]);
+}
+
+export async function deleteTender(id: number, admin: string): Promise<void> {
+  await ensure();
+  const before = await get(id);
+  if (originOf(String(before.source_key)) !== "admin") throw new AdminError(409, "SOFTWARE_TENDER", "This tender comes from the BidcoreAI software, so deleting it here would not last. Withdraw it here, or withdraw it in the software.");
+  await db.$executeRawUnsafe(`DELETE FROM site_tenders WHERE id = $1`, id);
+  await audit(admin, "delete", id, toAdmin(before), null);
+}
+
+export async function recentAudit(limit = 50) {
+  await ensure();
+  return db.$queryRawUnsafe<Row[]>(`SELECT id::int AS id, at, admin_email, action, tender_id FROM site_admin_audit ORDER BY id DESC LIMIT ${Math.min(Math.max(limit, 1), 200)}`);
+}
