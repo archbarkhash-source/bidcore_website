@@ -81,7 +81,7 @@ export interface AdminTender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string };
 }
 
 const toAdmin = (r: Row): AdminTender => {
@@ -138,6 +138,7 @@ const detailOf = (t: TenderInput) => {
   if (t.etender_url) d.etender_url = t.etender_url;
   if (t.bid_security) d.bid_security = t.bid_security;
   if (t.required_documents.length) d.required_documents = t.required_documents;
+  if (t.tender_type) d.tender_type = t.tender_type;
   return d;
 };
 

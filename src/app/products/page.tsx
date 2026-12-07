@@ -26,7 +26,7 @@ export default function ProductsIndex() {
               BidcoreAI products for India &amp; Asia
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-200">
-              Scale is takeoff and estimating. Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect publishes tenders and manages quotations on its own.
+              Scale is takeoff and estimating. Sync is the whole lifecycle, from the first tender to the last site report, and includes Scale and Tender Connect. Tender Connect invites contractors and manages quotations on its own.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/request-demo" className="w-full justify-center sm:w-auto inline-flex items-center gap-2 rounded-sm bg-white px-5 py-3 text-sm font-semibold uppercase tracking-wider text-brand-navy transition hover:bg-slate-200">
@@ -106,7 +106,7 @@ export default function ProductsIndex() {
 
 // [what, Tender Connect, Scale, Sync]
 const COMPARE_ROWS: [string, boolean, boolean, boolean][] = [
-  ["Publish public and private tenders, invite contractors, compare quotations", true, false, true],
+  ["Create tenders, invite contractors, compare quotations", true, false, true],
   ["Go / No-Go eligibility check", true, false, true],
   ["AI-powered and auto takeoff, and AI agents", false, true, true],
   ["BOQ", false, true, true],

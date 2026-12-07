@@ -157,7 +157,7 @@ export function SiteGraphic() {
 /** The whole suite: the five products as one workflow, for the top of the products page. */
 export function SuiteGraphic() {
   const rows: [typeof FileText, string, string, Tone, string][] = [
-    [FileText, "Tender Connect", "72%", "green", "Publish"],
+    [FileText, "Tender Connect", "72%", "green", "Invite"],
     [FileSearch, "Scale", "58%", "blue", "Estimate"],
     [CalendarClock, "Sync", "66%", "green", "Plan and build"],
   ];

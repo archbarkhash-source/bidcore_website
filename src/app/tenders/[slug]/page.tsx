@@ -6,7 +6,6 @@ import { StatusBadge } from "@/components/TenderCard";
 import ShareTender from "@/components/ShareTender";
 import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
 import { getTender } from "@/lib/site-tenders";
-import { signUpHref } from "@/lib/app-links";
 
 export const revalidate = 60;
 
@@ -51,7 +50,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
         <Link href="/tenders" className="hover:text-brand-accent">
-          Public Tenders
+          Tenders
         </Link>{" "}
         / <span>{t.reference_no ?? t.title}</span>
       </nav>
@@ -72,7 +71,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="space-y-8 lg:col-span-2">
-          <ScopeSection summary={t.summary} next={next} />
+          <ScopeSection summary={t.summary} />
 
           {t.eligibility && (
             <section>
@@ -184,25 +183,11 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
   );
 }
 
-function ScopeSection({ summary, next }: { summary: string | null; next: string }) {
-  const text = summary ?? "";
-  // Show roughly the first half of the scope; a short scope is shown in full
-  // rather than cut down to an awkward fragment.
-  const gated = text.length > 240;
-  const preview = gated ? text.slice(0, Math.ceil(text.length / 2)).replace(/\s+\S*$/, "") + "…" : text;
-
+function ScopeSection({ summary }: { summary: string | null }) {
   return (
     <section>
       <h2 className="text-lg font-semibold text-slate-900">Scope of work</h2>
-      <p className="mt-2 whitespace-pre-line text-slate-600">{preview}</p>
-      {gated && (
-        <p className="mt-2 text-sm text-slate-500">
-          <Link href={signUpHref("tender-connect", { next, intent: "view" })} className="font-medium text-brand-accent hover:underline">
-            Sign up to Tender Connect
-          </Link>{" "}
-          to view the complete scope of work.
-        </p>
-      )}
+      <p className="mt-2 whitespace-pre-line text-slate-600">{summary || "No scope of work is given for this tender."}</p>
     </section>
   );
 }

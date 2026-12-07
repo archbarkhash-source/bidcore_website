@@ -49,8 +49,8 @@ const PRODUCTS: Product[] = [
     name: "Tender Connect",
     tab: "Tender Connect",
     short: "Tenders and quotations",
-    tagline: "Publish tenders, find contractors and manage quotations.",
-    bestFor: "Contractors who invite subcontractor quotations, and subcontractors who respond to tenders.",
+    tagline: "Find contractors, invite them and manage quotations.",
+    bestFor: "Contractors who invite subcontractor quotations and compare them.",
     interest: "Tender Connect",
     href: "/products/tender-connect",
     groups: [
@@ -58,17 +58,16 @@ const PRODUCTS: Product[] = [
         heading: "Tendering",
         icon: Send,
         features: [
-          { title: "Publish public and private tenders" },
+          { title: "Create tender packages with a BOQ and bid form" },
           { title: "Invite contractors from your network or the Bidcore contractor directory" },
-          { title: "Share the BOQ, bid form and documents", body: "Visibility is set per document." },
+          { title: "Share the BOQ, bid form and documents", body: "With the companies you invite." },
           { title: "Compare item-wise quotations side by side", body: "On one BOQ, so the lowest and the odd one out are easy to see." },
         ],
       },
       {
-        heading: "Quoting",
+        heading: "Bidding",
         icon: FileSearch,
         features: [
-          { title: "Submit quotations on public tenders" },
           { title: "Go / No-Go eligibility checks", body: "Before you invest time in a quotation." },
           { title: "BOQ pricing, documents and checklists" },
           { title: "A company profile so contractors can find you" },

@@ -1,5 +1,5 @@
-// Is a tender on the homepage a government tender or a private business-to-business requirement? Both kinds can be published on Bidcore, but a tender record has
-// no field that says which it is, so this only answers when there is evidence, and otherwise says nothing (no badge):
+// Is a tender a government tender or a private business-to-business requirement? Used by the homepage badge and the filter on /tenders. The type chosen in the tender
+// admin (detail.tender_type) always wins. Without one, this only answers when there is evidence, and otherwise says nothing:
 //   - "government": the e-tender or official link is on a government domain, or the issuer's name is plainly a public body.
 //   - "private": published by a company from the BidcoreAI software (not typed in by the website admin) and not matching the above.
 export type OpportunityKind = "private" | "government" | null;
@@ -18,7 +18,8 @@ function onGovernmentDomain(url: string | null | undefined): boolean {
   }
 }
 
-export function opportunityKind(t: { sourceKey: string; organization: string | null; etenderUrl?: string | null; officialUrl?: string | null }): OpportunityKind {
+export function opportunityKind(t: { sourceKey: string; organization: string | null; etenderUrl?: string | null; officialUrl?: string | null; declared?: string | null }): OpportunityKind {
+  if (t.declared === "government" || t.declared === "private") return t.declared;
   if (onGovernmentDomain(t.etenderUrl) || onGovernmentDomain(t.officialUrl)) return "government";
   const name = t.organization ?? "";
   if (PUBLIC_BODY.test(name) && !PRIVATE_NAME.test(name)) return "government";

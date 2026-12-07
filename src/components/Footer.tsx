@@ -63,7 +63,7 @@ export default function Footer() {
     {
       title: "Explore",
       links: [
-        { label: "Public Tenders", href: "/tenders" },
+        { label: "Tenders", href: "/tenders" },
         { label: "Find Contractors", href: "/contractors" },
         { label: "Add Your Company Info", href: "/add-company" },
         { label: "Professionals", href: "/professionals" },

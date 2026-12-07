@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/bidcore-api";
 export const metadata: Metadata = {
   title: "About Bidcore | AI-Powered End-to-End Construction Solutions",
   description:
-    "BidcoreAI connects construction software, public tenders, company discovery and a directory of construction companies in one integrated ecosystem, with BidcoreAI software serving both the United States and India.",
+    "BidcoreAI connects construction software, tenders, company discovery and a directory of construction companies in one integrated ecosystem, with BidcoreAI software serving both the United States and India.",
   alternates: { canonical: "/about" },
   openGraph: { title: "About Bidcore", url: `${SITE_URL}/about`, type: "website", siteName: "Bidcore", locale: "en_IN" },
 };
@@ -21,8 +21,8 @@ const ECOSYSTEM = [
   },
   {
     icon: FileText,
-    title: "Public Tenders",
-    body: "Discover public tender opportunities, review key tender information, and publish tender opportunities for relevant construction companies.",
+    title: "Tenders",
+    body: "Browse private requirements and government tenders, and review the key information before you decide to bid.",
     cta: { label: "Explore Tenders", href: "/tenders" },
   },
   {
@@ -55,7 +55,7 @@ type HubNode = { icon: typeof Cpu; label: string };
 const POSITIONS = ["left-0 top-0", "right-0 top-0", "bottom-0 left-0", "bottom-0 right-0"];
 const BIDCORE_NODES: HubNode[] = [
   { icon: Cpu, label: "BidcoreAI software" },
-  { icon: FileText, label: "Public tenders" },
+  { icon: FileText, label: "Tenders" },
   { icon: Truck, label: "Professionals and equipment" },
   { icon: Building2, label: "Company directory" },
 ];
@@ -114,7 +114,7 @@ export default function AboutPage() {
             On One Integrated Platform
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-300">
-            BidcoreAI connects construction software, public tenders, company discovery, and a directory of construction companies, helping businesses
+            BidcoreAI connects construction software, tenders, company discovery, and a directory of construction companies, helping businesses
             discover opportunities, prepare bids, manage projects, and connect with the wider construction industry.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

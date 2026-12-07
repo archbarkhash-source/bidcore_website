@@ -20,3 +20,9 @@ test("private requirements come first, order otherwise kept", () => {
   const list = [{ id: 1, kind: "government" as const }, { id: 2, kind: null }, { id: 3, kind: "private" as const }, { id: 4, kind: "private" as const }];
   assert.deepEqual(privateFirst(list).map((x) => x.id), [3, 4, 2, 1]);
 });
+
+test("the type chosen in the tender admin wins over the evidence", () => {
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Public Works Department", declared: "private" }), "private");
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Acme", declared: "government" }), "government");
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Acme", declared: "other" }), null);
+});

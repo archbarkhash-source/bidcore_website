@@ -18,11 +18,10 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
   {
     heading: "Tendering & quotations",
     rows: [
-      ["Publish public and private tenders", true, false, true],
+      ["Create tender packages with a BOQ and bid form", true, false, true],
       ["Invite contractors from your network or the Bidcore contractor directory", true, false, true],
-      ["Share the BOQ, bid form and documents, visibility set per document", true, false, true],
+      ["Share the BOQ, bid form and documents with the companies you invite", true, false, true],
       ["Compare item-wise quotations side by side on one BOQ", true, false, true],
-      ["Submit quotations on public tenders", true, false, true],
       ["Go / No-Go eligibility checks", true, false, true],
       ["Company profile so contractors can find you", true, false, true],
     ],

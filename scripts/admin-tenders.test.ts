@@ -133,3 +133,16 @@ test("editing keeps the stored detail keys the form does not show and removes a 
   assert.deepEqual(stored.required_documents, ["PAN"]); // the stored object itself is not changed
   assert.deepEqual(mergeDetail(null, { official_url: null, eligibility: null, issuer_published_date: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [] }), {});
 });
+
+test("tender type: government, private or empty, kept in the stored detail", () => {
+  const gov = parseTenderInput({ title: "Road works, Phase 2", tender_type: "government" });
+  assert.equal(gov.ok && gov.value.tender_type, "government");
+  const none = parseTenderInput({ title: "Road works, Phase 2", tender_type: "" });
+  assert.equal(none.ok && none.value.tender_type, null);
+  assert.equal(parseTenderInput({ title: "Road works, Phase 2", tender_type: "ngo" }).ok, false);
+  assert.ok(gov.ok && none.ok);
+  if (gov.ok && none.ok) {
+    assert.equal(mergeDetail({}, gov.value).tender_type, "government");
+    assert.equal("tender_type" in mergeDetail({ tender_type: "private" }, none.value), false);
+  }
+});

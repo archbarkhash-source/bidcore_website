@@ -1,4 +1,4 @@
-import { CalendarClock, FileSpreadsheet, FileText, Mail, UserPlus } from "lucide-react";
+import { CalendarClock, FileSpreadsheet, FileText, Mail } from "lucide-react";
 
 // Product illustrations for Tender Connect. They are drawings of the screens' structure (tabs, bidder rows, quotation columns, opportunity stages), not screenshots,
 // and use only neutral labels - no real company names, tenders, prices or statistics. Replace with real screenshots when they exist.
@@ -40,7 +40,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
 }
 
 /** Publisher side: one tender package, its bidders and their status. */
-export function BiddersBoardGraphic({ publicBidder = true }: { publicBidder?: boolean }) {
+export function BiddersBoardGraphic() {
   const rows: [string, string, Tone, string][] = [
     ["Bidder A", "72%", "green", "Quoted"],
     ["Bidder B", "58%", "blue", "Invited"],
@@ -49,7 +49,6 @@ export function BiddersBoardGraphic({ publicBidder = true }: { publicBidder?: bo
   ];
   return (
     <Frame>
-      {publicBidder && <Float icon={UserPlus} title="New bidder" sub="Public tender" className="-top-1 left-0" />}
       <Float icon={Mail} title="Invitation sent" sub="Private tender" filled className="-right-1 top-6" />
       <Float icon={FileSpreadsheet} title="BOQ.xlsx" sub="Shared with bidders" className="-bottom-1 left-2" />
       <div className="rounded-lg border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">
@@ -70,6 +69,42 @@ export function BiddersBoardGraphic({ publicBidder = true }: { publicBidder?: bo
                 </div>
               </div>
               <Pill tone={tone}>{label}</Pill>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** Publisher side: your own bid form, with BOQ lines to price and questions to answer. */
+export function BidFormGraphic() {
+  return (
+    <Frame>
+      <Float icon={FileSpreadsheet} title="BOQ lines" sub="Priced item by item" filled className="-right-1 top-4" />
+      <Float icon={FileText} title="Form template" sub="Reuse next time" className="-bottom-1 left-0" />
+      <div className="rounded-lg border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Your bid form</p>
+        <div className="mt-3 grid grid-cols-[1.6fr_0.6fr_0.9fr] items-center gap-x-3 gap-y-2.5 text-[10px] text-slate-400">
+          <span>Item</span>
+          <span>Qty</span>
+          <span>Rate</span>
+          {["80%", "64%", "72%"].map((w) => (
+            <div key={w} className="contents">
+              <Bar w={w} className="bg-slate-300" />
+              <Bar w="55%" />
+              <div className="h-6 rounded border border-dashed border-slate-300" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 space-y-2 border-t border-slate-200 pt-3">
+          {["62%", "48%"].map((w) => (
+            <div key={w} className="flex items-center justify-between gap-3">
+              <Bar w={w} />
+              <span className="flex gap-1.5">
+                <Pill tone="green">Yes</Pill>
+                <Pill tone="slate">No</Pill>
+              </span>
             </div>
           ))}
         </div>

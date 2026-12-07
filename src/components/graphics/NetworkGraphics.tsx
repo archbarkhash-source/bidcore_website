@@ -1,6 +1,6 @@
 // The homepage's drawings. Plain SVG and CSS only: no image files, no stock photos, nothing to download, sharp on every screen.
 // They are illustrations of how the network works, so they carry no company names, counts or values.
-import { Building2, ClipboardCheck, HardHat, Mail, MapPin, MessageSquare, PaintRoller, Truck, Wrench, Zap } from "lucide-react";
+import { Building2, ClipboardCheck, HardHat, Mail, MapPin, MessageSquare, PaintRoller, Wrench, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Bar, Float, Frame, Pill } from "@/components/graphics/TenderConnectGraphics";
 
@@ -76,63 +76,6 @@ export function InvitedBidGraphic() {
         </div>
       </div>
     </Frame>
-  );
-}
-
-/** Hero: the four kinds of construction business, joined through Bidcore. */
-export function NetworkHeroGraphic() {
-  return (
-    <div className="relative mx-auto aspect-[5/4] w-full max-w-xl" role="img" aria-label="EPC companies, general contractors, subcontractors and material suppliers connected through Bidcore">
-      <svg viewBox="0 0 500 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        {[190, 140, 90].map((r) => (
-          <circle key={r} cx="250" cy="200" r={r} fill="none" stroke="#ffffff" strokeOpacity="0.07" />
-        ))}
-        <g stroke="#fb923c" strokeWidth="2" strokeDasharray="5 7" fill="none" strokeLinecap="round">
-          <path d="M250 200 L92 78" />
-          <path d="M250 200 L408 78" />
-          <path d="M250 200 L92 322" />
-          <path d="M250 200 L408 322" />
-        </g>
-        <g stroke="#ffffff" strokeOpacity="0.18" fill="none">
-          <path d="M92 78 Q250 10 408 78" />
-          <path d="M408 78 Q470 200 408 322" />
-          <path d="M408 322 Q250 390 92 322" />
-          <path d="M92 322 Q30 200 92 78" />
-        </g>
-        {[
-          [171, 139],
-          [329, 139],
-          [171, 261],
-          [329, 261],
-          [250, 44],
-          [439, 200],
-          [250, 356],
-          [61, 200],
-        ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="4.5" fill="#fb923c" />
-        ))}
-      </svg>
-
-      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-2xl bg-orange-500 shadow-2xl shadow-orange-500/30 sm:h-28 sm:w-28">
-        {/* eslint-disable-next-line @next/next/no-img-element -- the same logo mark as the header */}
-        <img src="/images/favicon.png" alt="" className="h-9 w-9 rounded-lg sm:h-11 sm:w-11" />
-        <span className="mt-1.5 text-sm font-bold text-white">Bidcore</span>
-      </div>
-
-      <Node className="left-0 top-[8%]" icon={<Building2 className="h-5 w-5" />} label="EPC Companies" />
-      <Node className="right-0 top-[8%]" icon={<HardHat className="h-5 w-5" />} label="General Contractors" />
-      <Node className="bottom-[8%] left-0" icon={<Wrench className="h-5 w-5" />} label="Subcontractors" />
-      <Node className="bottom-[8%] right-0" icon={<Truck className="h-5 w-5" />} label="Material Suppliers" />
-    </div>
-  );
-}
-
-function Node({ className, icon, label }: { className: string; icon: ReactNode; label: string }) {
-  return (
-    <div className={`absolute flex w-[37%] flex-col items-center rounded-xl border border-white/10 bg-white px-2 py-3 text-center shadow-xl ${className}`}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-50 text-orange-600">{icon}</span>
-      <span className="mt-1.5 text-[11px] font-semibold leading-tight text-brand-navy sm:text-xs">{label}</span>
-    </div>
   );
 }
 

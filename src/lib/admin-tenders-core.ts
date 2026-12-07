@@ -27,6 +27,7 @@ export interface TenderInput {
   reference_no: string | null;
   organization: string | null;
   category: string | null;
+  tender_type?: "government" | "private" | null; // chosen by the admin; empty = worked out from the issuer and links (opportunity-kind.ts)
   state: string | null;
   city: string | null;
   value_inr: number | null;
@@ -67,6 +68,8 @@ function isoDate(v: unknown): string | null | "bad" {
 export function parseTenderInput(b: Record<string, unknown>): Parsed {
   const title = text(b.title, 600); // a government notice can name several projects in its title
   if (!title || title.length < 5) return { ok: false, field: "title", message: "Enter the tender's title (at least 5 characters)." };
+  const type = text(b.tender_type, 20);
+  if (type && type !== "government" && type !== "private") return { ok: false, field: "tender_type", message: "Choose Government or Private as the tender type, or leave it empty." };
   const closing = isoDate(b.closing_date);
   if (closing === "bad") return { ok: false, field: "closing_date", message: "Enter the closing date as year-month-day, for example 2026-12-31." };
   const published = isoDate(b.published_date);
@@ -118,6 +121,7 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       reference_no: text(b.reference_no, 120),
       organization: text(b.organization, 200),
       category: text(b.category, 100),
+      tender_type: type as TenderInput["tender_type"],
       state: text(b.state, 100),
       city: text(b.city, 120),
       value_inr: value,
@@ -158,7 +162,7 @@ export function allowedActions(_origin: Origin): ("update" | "withdraw" | "resto
 }
 
 /** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
-export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents">): Record<string, unknown> {
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents" | "tender_type">): Record<string, unknown> {
   const d: Record<string, unknown> = { ...(existing ?? {}) };
   const put = (k: string, v: unknown, has: boolean) => {
     if (has) d[k] = v;
@@ -176,5 +180,6 @@ export function mergeDetail(existing: Record<string, unknown> | null | undefined
   put("etender_url", t.etender_url, !!t.etender_url);
   put("bid_security", t.bid_security, !!t.bid_security);
   put("required_documents", t.required_documents, t.required_documents.length > 0);
+  put("tender_type", t.tender_type, !!t.tender_type);
   return d;
 }

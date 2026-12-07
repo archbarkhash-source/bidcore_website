@@ -1,6 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { ApiResult, Page, Tender } from "@/lib/bidcore-api";
+import { effectiveSort, rupees, type Sort } from "@/lib/tender-search";
+import { opportunityKind, type OpportunityKind } from "@/lib/opportunity-kind";
 
 // Public tenders shown on bidcore.in. They are published from the BidcoreAI software running on a local machine, which writes each one straight into this site's
 // own Postgres (Neon) table `site_tenders` (backend/website_publish.py) - there is no backend server for the website to call. Same function names and result shapes
@@ -85,6 +87,18 @@ const keywordList = (raw?: string): string[] => {
   return out.slice(0, 10);
 };
 
+type KindRow = { id: number; source_key: string; organization: string | null; etender_url: string | null; official_url: string | null; tender_type: string | null };
+
+/** Government or private for every published tender (see opportunity-kind.ts: one rule for the filter, its counts and the homepage). `extra` is a fixed SQL condition, never user input. */
+export async function getTenderKinds(extra = ""): Promise<Map<number, OpportunityKind>> {
+  const rows = await db.$queryRawUnsafe<KindRow[]>(
+    `SELECT id, source_key, organization, detail->>'etender_url' AS etender_url, detail->>'official_url' AS official_url, detail->>'tender_type' AS tender_type FROM site_tenders WHERE status = 'published'${extra}`,
+  );
+  return new Map(
+    rows.map((r) => [r.id, opportunityKind({ sourceKey: r.source_key, organization: r.organization, etenderUrl: r.etender_url, officialUrl: r.official_url, declared: r.tender_type })]),
+  );
+}
+
 export async function getTenders(params?: Record<string, string | undefined>): Promise<ApiResult<Page<Tender>>> {
   const p = params ?? {};
   const page = Math.max(1, Number(p.page) || 1);
@@ -100,31 +114,49 @@ export async function getTenders(params?: Record<string, string | undefined>): P
   if (status === "open") where.push(open);
   else if (status === "closed") where.push(`NOT ${open}`);
   if (p.state) add("LOWER(state) = LOWER(?)", p.state);
-  if (p.city) add("LOWER(city) = LOWER(?)", p.city);
+  if (p.city) add("city ILIKE ?", `%${p.city.trim().slice(0, 60)}%`);
   if (p.organization) add("organization ILIKE ?", `%${p.organization.slice(0, 100)}%`);
   if (p.category) add("LOWER(category) = LOWER(?)", p.category);
-  if (p.value_min && !Number.isNaN(Number(p.value_min))) add("value_inr >= ?", Number(p.value_min));
-  if (p.value_max && !Number.isNaN(Number(p.value_max))) add("value_inr <= ?", Number(p.value_max));
+  const min = rupees(p.value_min);
+  const max = rupees(p.value_max);
+  if (min !== undefined) add("value_inr >= ?", min);
+  if (max !== undefined) add("value_inr <= ?", max);
   if (p.closing_within_days && !Number.isNaN(Number(p.closing_within_days))) {
     where.push(`closing_date >= ${TODAY} AND closing_date <= ${TODAY} + ${Math.min(365, Math.max(0, Math.floor(Number(p.closing_within_days))))}::int`);
   }
+  const score: string[] = []; // best match: a word in the title counts for more than one in the organisation or category
+  const rank = (n: string) => score.push(`(CASE WHEN title ILIKE ${n} THEN 3 ELSE 0 END + CASE WHEN organization ILIKE ${n} OR category ILIKE ${n} THEN 1 ELSE 0 END)`);
   for (const term of (p.q ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean)) {
     args.push(`%${term}%`);
     const n = `$${args.length}`;
-    where.push(`(title ILIKE ${n} OR reference_no ILIKE ${n} OR organization ILIKE ${n} OR category ILIKE ${n} OR summary ILIKE ${n} OR city ILIKE ${n} OR state ILIKE ${n})`);
+    rank(n);
+    where.push(`(title ILIKE ${n} OR reference_no ILIKE ${n} OR organization ILIKE ${n} OR category ILIKE ${n} OR summary ILIKE ${n} OR city ILIKE ${n} OR state ILIKE ${n} OR detail->>'eligibility' ILIKE ${n})`);
   }
   const kws = keywordList(p.keywords);
   if (kws.length) {
     const ors = kws.map((k) => {
       args.push(`%${k}%`);
       const n = `$${args.length}`;
+      rank(n);
       return `(title ILIKE ${n} OR summary ILIKE ${n} OR category ILIKE ${n} OR organization ILIKE ${n} OR detail->>'eligibility' ILIKE ${n})`;
     });
     where.push(`(${ors.join(" OR ")})`);
   }
-  const order = p.sort === "closing_soon" ? "closing_date IS NULL, closing_date ASC, id DESC" : "published_at DESC NULLS LAST, id DESC";
-  const clause = where.join(" AND ");
+  const newest = "published_at DESC NULLS LAST, id DESC";
+  const orders: Record<Sort, string> = {
+    newest,
+    closing_soon: "closing_date IS NULL, closing_date ASC, id DESC",
+    value_high: "value_inr DESC NULLS LAST, id DESC",
+    value_low: "value_inr ASC NULLS LAST, id DESC",
+    relevance: score.length ? `(${score.join(" + ")}) DESC, ${newest}` : newest,
+  };
+  const order = orders[effectiveSort(p)];
   try {
+    if (p.type === "government" || p.type === "private") {
+      const ids = [...(await getTenderKinds())].filter(([, kind]) => kind === p.type).map(([id]) => Number(id)).filter(Number.isInteger);
+      where.push(ids.length ? `id IN (${ids.join(",")})` : "FALSE");
+    }
+    const clause = where.join(" AND ");
     const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM site_tenders WHERE ${clause}`, ...args))[0]?.n ?? 0);
     const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM site_tenders WHERE ${clause} ORDER BY ${order} LIMIT ${size} OFFSET ${(page - 1) * size}`, ...args);
     return { ok: true, data: { items: rows.map((r) => toTender(r, false)), total, page, page_size: size, pages: Math.max(1, Math.ceil(total / size)) } };
@@ -133,16 +165,35 @@ export async function getTenders(params?: Record<string, string | undefined>): P
   }
 }
 
-/** The categories and organisations that published tenders actually have, so the filters on /tenders offer real choices (including ones typed in the admin). */
-export async function getTenderFacets(): Promise<{ categories: string[]; organizations: string[] }> {
+export interface TenderFacets {
+  categories: string[];
+  organizations: string[];
+  cities: string[];
+  /** How many tenders of the chosen status each category / state has. */
+  categoryCounts: Record<string, number>;
+  stateCounts: Record<string, number>;
+  typeCounts: Record<string, number>;
+}
+
+/** The categories, organisations and places published tenders actually have, so the filters on /tenders offer real choices (including ones typed in the admin). */
+export async function getTenderFacets(status = "open"): Promise<TenderFacets> {
+  const open = `(NOT closed AND (closing_date IS NULL OR closing_date >= ${TODAY}))`;
+  const inStatus = status === "open" ? ` AND ${open}` : status === "closed" ? ` AND NOT ${open}` : "";
+  const distinct = (col: "category" | "organization" | "city") =>
+    db.$queryRawUnsafe<{ v: string }[]>(`SELECT DISTINCT TRIM(${col}) AS v FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(${col}, '')) <> '' ORDER BY 1 LIMIT 300`);
+  const counts = async (col: "category" | "state") => {
+    const rows = await db.$queryRawUnsafe<{ v: string; n: bigint }[]>(
+      `SELECT TRIM(${col}) AS v, COUNT(*) AS n FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(${col}, '')) <> ''${inStatus} GROUP BY 1`,
+    );
+    return Object.fromEntries(rows.map((r) => [r.v, Number(r.n)]));
+  };
   try {
-    const [c, o] = await Promise.all([
-      db.$queryRawUnsafe<{ v: string }[]>(`SELECT DISTINCT TRIM(category) AS v FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(category, '')) <> '' ORDER BY 1 LIMIT 200`),
-      db.$queryRawUnsafe<{ v: string }[]>(`SELECT DISTINCT TRIM(organization) AS v FROM site_tenders WHERE status = 'published' AND TRIM(COALESCE(organization, '')) <> '' ORDER BY 1 LIMIT 300`),
-    ]);
-    return { categories: c.map((r) => r.v), organizations: o.map((r) => r.v) };
+    const [c, o, city, categoryCounts, stateCounts, kinds] = await Promise.all([distinct("category"), distinct("organization"), distinct("city"), counts("category"), counts("state"), getTenderKinds(inStatus)]);
+    const typeCounts: Record<string, number> = {};
+    for (const kind of kinds.values()) if (kind) typeCounts[kind] = (typeCounts[kind] ?? 0) + 1;
+    return { categories: c.map((r) => r.v), organizations: o.map((r) => r.v), cities: city.map((r) => r.v), categoryCounts, stateCounts, typeCounts };
   } catch {
-    return { categories: [], organizations: [] };
+    return { categories: [], organizations: [], cities: [], categoryCounts: {}, stateCounts: {}, typeCounts: {} };
   }
 }
 

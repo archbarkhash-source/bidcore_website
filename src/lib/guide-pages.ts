@@ -48,10 +48,9 @@ export const GUIDE_PAGES: GuidePage[] = [
         h2: "How it works in Bidcore",
         bullets: [
           "Create a tender package with its documents and a bid form (questions, BOQ line items, alternates).",
-          "Invite subcontractors you already know, or search the Bidcore contractor directory by trade and city. Bidcore sends the invitation, so contractors respond on bidcore.in.",
+          "Invite subcontractors you already know, or search the Bidcore contractor directory by trade and city. Invitations to directory companies are sent through Bidcore, and they respond on bidcore.in.",
           "Contractors answer Bidding, Not bidding or Not sure, upload their quotation and message you through Bidcore.",
           "Compare quotations item by item against one BOQ, and share a contractor's contact details only when they approve.",
-          "Publish a public tender when you want more quotations than your own network gives you.",
         ],
       },
       {
@@ -160,13 +159,13 @@ export const GUIDE_PAGES: GuidePage[] = [
     eyebrow: "Finding tenders",
     h1: "AI Tender Search: Find, Qualify and Decide on Construction Tenders",
     lead: "Finding a tender is only the start. Bidcore helps you find tenders, check them against your company with Go / No-Go, and read the documents so you can decide quickly whether to bid.",
-    highlights: ["Public tenders on bidcore.in", "Go / No-Go against your company", "Documents read with page references", "Straight into takeoff and estimate"],
+    highlights: ["Tenders on bidcore.in", "Go / No-Go against your company", "Documents read with page references", "Straight into takeoff and estimate"],
     sections: [
       {
         h2: "Where tenders come from",
         bullets: [
-          "Public tenders: private requirements and government tenders listed on the Public Tenders page.",
-          "Private invitations: tenders sent to you by contractors appear on your Tender Board.",
+          "On bidcore.in: private requirements and government tenders listed on the Tenders page.",
+          "Invitations: contractors using Tender Connect can invite you by email, and you answer online.",
           "Government tenders: in the software, enter a Central Public Procurement Portal tender number, type the CAPTCHA yourself and Bidcore pulls the particulars into a project with a quick Go / No-Go.",
         ],
       },
@@ -177,12 +176,12 @@ export const GUIDE_PAGES: GuidePage[] = [
     ],
     faqs: [
       { q: "What is AI tender search?", a: "Search plus qualification: finding tenders and then using AI to read them and test them against your company, so you can decide quickly whether to bid." },
-      { q: "Are the public tenders on bidcore.in government tenders?", a: "No. They are tenders that EPC companies and general contractors publish on Bidcore to receive more quotations." },
+      { q: "Are the tenders on bidcore.in government tenders?", a: "Some can be. The list holds both private requirements and government tenders." },
       { q: "Can it find tenders on the government portal?", a: "In the software you can fetch a tender from its CPPP tender number, after typing the CAPTCHA yourself." },
-      { q: "Is it free to browse tenders?", a: "Browsing public tenders on bidcore.in is free." },
+      { q: "Is it free to browse tenders?", a: "Browsing tenders on bidcore.in is free." },
     ],
     related: [
-      { label: "Browse public tenders", href: "/tenders" },
+      { label: "Browse tenders", href: "/tenders" },
       { label: "Tender Connect", href: "/products/tender-connect" },
       { label: "Tender management software", href: "/software/tender-management-software" },
       { label: "Construction bidding software", href: "/software/construction-bidding-software" },

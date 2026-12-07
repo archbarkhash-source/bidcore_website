@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Building2, Calculator, CalendarClock, ClipboardCheck, EyeOff, Globe2, HardHat, MapPin, MessagesSquare, Network, Search, Send, Truck, UserPlus, Users, Workflow, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
-import { GrowNetworkGraphic, InvitedBidGraphic, LocationMatchGraphic, NetworkHeroGraphic, InviteGraphic, Skyline } from "@/components/graphics/NetworkGraphics";
-import { BiddersBoardGraphic, OpportunityBoardGraphic, QuotationCompareGraphic } from "@/components/graphics/TenderConnectGraphics";
+import { GrowNetworkGraphic, InvitedBidGraphic, LocationMatchGraphic, InviteGraphic, Skyline } from "@/components/graphics/NetworkGraphics";
+import { BidFormGraphic, BiddersBoardGraphic, OpportunityBoardGraphic, QuotationCompareGraphic } from "@/components/graphics/TenderConnectGraphics";
 import { daysLeft, formatDate } from "@/lib/bidcore-api";
 import { getHomeOpportunities, type HomeOpportunity } from "@/lib/home-opportunities";
 import { BIDCORE_LINKEDIN, TENDER_CONNECT_DEMO, appLoginUrl } from "@/lib/app-links";
@@ -56,10 +57,9 @@ export default async function Home() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-brand-navy text-white">
-      <Skyline className="absolute inset-x-0 bottom-0 h-44 w-full text-white/[0.06]" />
-      <div className={`${WRAP} relative grid gap-10 py-12 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:py-16`}>
-        <div>
+    <section className="relative flex flex-col overflow-hidden bg-brand-navy text-white lg:min-h-[600px] lg:justify-center">
+      <div className={`${WRAP} relative z-10 w-full py-12 lg:py-16`}>
+        <div className="max-w-xl">
           <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">India&apos;s Digital Contractor Network</h1>
           <p className="mt-5 text-xl font-semibold text-orange-400 sm:text-2xl">Find Opportunities. Find Contractors. Build Connections.</p>
           <p className="mt-4 max-w-lg text-base text-slate-300 sm:text-lg">
@@ -80,7 +80,18 @@ function Hero() {
             <strong className="font-semibold text-white">Join the network for free.</strong> Expand your business beyond your existing connections.
           </p>
         </div>
-        <NetworkHeroGraphic />
+      </div>
+      <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[68%]">
+        <Image
+          src="/images/photos/team-on-site.webp"
+          alt="A construction team in safety helmets on a bridge construction site"
+          fill
+          sizes="(min-width: 1024px) 68vw, 100vw"
+          loading="eager"
+          fetchPriority="high"
+          className="object-cover object-[80%_35%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-navy via-transparent via-25% to-transparent lg:bg-gradient-to-r lg:via-brand-navy/20" aria-hidden />
       </div>
     </section>
   );
@@ -120,10 +131,12 @@ function Problems() {
 
 /* ── 03 Who benefits ───────────────────────────────────────────────────────────────────────────────────────────── */
 
-const AUDIENCES: { icon: ReactNode; title: string; points: string[]; cta: string; href: string }[] = [
+const AUDIENCES: { icon: ReactNode; title: string; photo: string; alt: string; points: string[]; cta: string; href: string }[] = [
   {
     icon: <Building2 />,
     title: "EPC Companies & General Contractors",
+    photo: "/images/photos/planning-meeting.webp",
+    alt: "A project team reviewing drawings in a meeting room beside a construction site",
     points: ["Find contractors by type and city", "Invite companies to your tenders", "Receive and compare quotes in Tender Connect"],
     cta: "Find Contractors",
     href: "/contractors",
@@ -131,6 +144,8 @@ const AUDIENCES: { icon: ReactNode; title: string; points: string[]; cta: string
   {
     icon: <Wrench />,
     title: "Subcontractors & Specialist Contractors",
+    photo: "/images/photos/engineers-with-plans.webp",
+    alt: "Engineers in safety helmets discussing a construction drawing on site",
     points: ["Find subcontracting packages", "Showcase your trades and company", "Get found by EPC and general contractors"],
     cta: "Find Tenders",
     href: "/tenders",
@@ -138,6 +153,8 @@ const AUDIENCES: { icon: ReactNode; title: string; points: string[]; cta: string
   {
     icon: <Truck />,
     title: "Material Suppliers",
+    photo: "/images/photos/site-materials.webp",
+    alt: "A building site with a concrete mixer truck, reinforcement steel and two engineers",
     points: ["Find material requirements", "Add your company details", "Reach new construction customers"],
     cta: "Explore Supply Opportunities",
     href: SUPPLY,
@@ -152,11 +169,11 @@ function Benefits() {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {AUDIENCES.map((a) => (
             <article key={a.title} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="relative flex h-32 items-center justify-center overflow-hidden bg-brand-navy">
-                <Skyline className="absolute inset-x-0 bottom-0 h-20 w-full text-white/10" />
-                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white ring-8 ring-orange-500/20 [&>svg]:h-8 [&>svg]:w-8">{a.icon}</span>
+              <div className="relative aspect-[16/9] bg-brand-navy">
+                <Image src={a.photo} alt={a.alt} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+                <span className="absolute -bottom-5 left-6 flex h-11 w-11 items-center justify-center rounded-full bg-orange-500 text-white ring-4 ring-white [&>svg]:h-5 [&>svg]:w-5">{a.icon}</span>
               </div>
-              <div className="flex flex-1 flex-col p-6">
+              <div className="flex flex-1 flex-col p-6 pt-8">
                 <h3 className="text-lg font-bold leading-snug text-brand-navy">{a.title}</h3>
                 <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
                   {a.points.map((pt) => (
@@ -290,27 +307,34 @@ const FIND_POINTS: { icon: ReactNode; text: string }[] = [
   { icon: <MapPin />, text: "Search by project location" },
   { icon: <Wrench />, text: "Match by trade" },
   { icon: <ClipboardCheck />, text: "Qualify with a bidder questionnaire" },
+  { icon: <Users />, text: "Build your own contractor network" },
 ];
 
 // What the software and bidcore.in do today: the program sends the invitation through bidcore.in, the contractor answers and bids on an online page opened from
 // the e-mail (6-digit code, no account), and the bids come back to the program's comparison.
 const QUOTE_STEPS: { label: string; title: string; text: string; graphic: ReactNode }[] = [
   {
-    label: "Step 1 · Invite",
-    title: "Invite contractors to your tender",
-    text: "Choose companies from the Bidcore directory or your own network, and track each one's status.",
-    graphic: <BiddersBoardGraphic publicBidder={false} />,
+    label: "Step 1 · Prepare",
+    title: "Make your own bid form",
+    text: "BOQ items to price and questions to answer. Save it as a template for the next tender.",
+    graphic: <BidFormGraphic />,
   },
   {
-    label: "Step 2 · Receive",
+    label: "Step 2 · Invite",
+    title: "Invite contractors to your tender",
+    text: "Choose companies from the Bidcore directory or your own network, and track each one's status.",
+    graphic: <BiddersBoardGraphic />,
+  },
+  {
+    label: "Step 3 · Receive",
     title: "Contractors send quotes online",
     text: "Directory companies open your email invitation, confirm with a code, view documents and bid. No software or account needed.",
     graphic: <InvitedBidGraphic />,
   },
   {
-    label: "Step 3 · Compare",
+    label: "Step 4 · Compare",
     title: "Compare quotes side by side",
-    text: "Item-wise rates against one BOQ, in Tender Connect.",
+    text: "Item-wise rates on one BOQ, with the lowest highlighted and bidders ranked.",
     graphic: <QuotationCompareGraphic />,
   },
 ];
@@ -340,7 +364,7 @@ function TenderConnectQuotes() {
           <LocationMatchGraphic />
         </div>
 
-        <p className="mt-14 border-t border-white/15 pt-10 text-center text-xl font-bold sm:text-2xl">Then Invite, Receive Quotes and Compare</p>
+        <p className="mt-14 border-t border-white/15 pt-10 text-center text-xl font-bold sm:text-2xl">Then Invite, Receive Quotes and Compare Bids</p>
 
         <div className="mt-8 space-y-12 sm:space-y-16">
           {QUOTE_STEPS.map((s, i) => (
@@ -510,7 +534,10 @@ function SoftwareLinks() {
   return (
     <section className="py-12">
       <div className={WRAP}>
-        <h2 className="text-center text-xl font-bold text-brand-navy sm:text-2xl">Bidcore Software</h2>
+        <h2 className="flex items-center justify-center gap-2.5 text-xl font-bold text-brand-navy sm:text-2xl">
+          <Image src="/images/bidcoreai-logo.png" alt="BidcoreAI" width={395} height={100} className="h-8 w-auto rounded-md sm:h-9" />
+          Software
+        </h2>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {SOFTWARE.map((s) => (
             <li key={s.name}>

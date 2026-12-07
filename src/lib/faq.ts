@@ -10,22 +10,22 @@ export interface FaqItem {
 export const FAQ: FaqItem[] = [
   {
     q: "What is Bidcore?",
-    a: "Bidcore brings BidcoreAI construction software, public tenders and a company directory together in one platform for construction companies in India.",
+    a: "Bidcore brings BidcoreAI construction software, tenders and a company directory together in one platform for construction companies in India.",
     link: { label: "Explore the platform", href: "/products" },
   },
   {
-    q: "What are public tenders on Bidcore?",
-    a: "Public tenders are construction tenders listed on Bidcore, including private requirements and government tenders. You can search them by state, city, category and keywords. Where a tender has an e-tender or official portal, you submit your bid there.",
-    link: { label: "Browse public tenders", href: "/tenders" },
+    q: "What tenders are on Bidcore?",
+    a: "Bidcore lists construction tenders, including private requirements and government tenders. You can search them by state, city, category and keywords. Where a tender has an e-tender or official portal, you submit your bid there.",
+    link: { label: "Browse tenders", href: "/tenders" },
   },
   {
     q: "Does Bidcore have government tenders?",
-    a: "No. The public tenders on Bidcore are published by EPC companies and general contractors for their own packages, not by government bodies. If you are preparing a bid on a government tender yourself, Sync helps you read the tender documents, check eligibility and prepare the bid, and Scale takes it through takeoff and estimating.",
+    a: "Yes, government tenders can be listed alongside private requirements. You submit a government bid on its official portal. Sync helps you read the tender documents, check eligibility and prepare the bid, and Scale takes it through takeoff and estimating.",
     link: { label: "About Sync", href: "/products/sync" },
   },
   {
     q: "Can I use BidcoreAI for private tenders?",
-    a: "Yes. A general contractor can send a work package privately to the companies it invites; a private tender goes only to those companies and never appears on Bidcore.in. The same package can also be published as a public tender to reach more contractors. A tender package must belong to a project before it can be published or sent.",
+    a: "Yes. A general contractor can send a work package to the companies it invites; it goes only to them and does not appear on the Tenders page. A tender package must belong to a project before it can be sent.",
     link: { label: "About Tender Connect", href: "/products/tender-connect" },
   },
   {
@@ -40,7 +40,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "How do I find suppliers or subcontractors for a package?",
-    a: "Publish the package on Tender Connect to invite subcontractors privately or openly, and compare their item-wise quotations side by side. To look for contractors directly, use the contractor directory.",
+    a: "In Tender Connect, search the Bidcore directory by trade and location, invite subcontractors and compare their item-wise quotations side by side. To look for contractors directly, use the contractor directory.",
     link: { label: "Find contractors", href: "/contractors" },
   },
   {

@@ -53,7 +53,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         title: "Source and compare subcontractors",
-        body: "Publish a package as a public tender or invite your own network, qualify bidders with questionnaires, and compare item-wise quotations side by side against one BOQ.",
+        body: "Invite your own network or companies from the Bidcore directory, qualify bidders with questionnaires, and compare item-wise quotations side by side against one BOQ.",
         link: { label: "Tender Connect", href: TC },
       },
       {
@@ -73,14 +73,14 @@ export const SOLUTIONS: Solution[] = [
     name: "General Contractors",
     summary: "Source subcontractors, price work and keep projects on track.",
     metaTitle: "Construction Software for General Contractors | BidcoreAI",
-    metaDescription: "BidcoreAI for general contractors in India: publish tender packages, compare subcontractor quotations, estimate, schedule and manage projects.",
+    metaDescription: "BidcoreAI for general contractors in India: send tender packages to subcontractors, compare their quotations, estimate, schedule and manage projects.",
     headline: "Source subcontractors, price work and run projects in one place",
     intro:
       "General contractors spend their time on packages: scoping them, finding the right subcontractors, comparing quotations and then tracking the work. BidcoreAI puts those steps in one workflow.",
     items: [
       {
-        title: "Publish work packages",
-        body: "Send a package to your own network privately, or publish it as a public tender on Bidcore.in. Share the BOQ and documents, with visibility set per document.",
+        title: "Send work packages",
+        body: "Invite your own network or companies from the Bidcore directory to a package, with its BOQ and documents.",
         link: { label: "Tender Connect", href: TC },
       },
       {
@@ -132,7 +132,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         title: "Bring in specialist trades",
-        body: "Publish packages to the subcontractors you choose, or openly, and compare their item-wise quotations.",
+        body: "Send packages to the subcontractors you choose and compare their item-wise quotations.",
         link: { label: "Tender Connect", href: TC },
       },
       {
@@ -153,15 +153,15 @@ export const SOLUTIONS: Solution[] = [
     name: "Subcontractors",
     summary: "Find work, quote with confidence and run your jobs.",
     metaTitle: "Construction Software for Subcontractors | BidcoreAI",
-    metaDescription: "BidcoreAI for subcontractors in India: discover public tenders, receive invitations, check eligibility, submit quotations and plan crews and jobs.",
+    metaDescription: "BidcoreAI for subcontractors in India: browse tenders, answer invitations and quote online, check eligibility and plan crews and jobs.",
     headline: "Find work, win bids and run your jobs",
     intro:
       "Subcontractors need a steady flow of relevant tenders, a quick way to quote, and a clear view of their own crews and jobs. BidcoreAI covers each of those.",
     items: [
       {
         title: "Discover tenders",
-        body: "Search public tenders by state, city, category and keywords, and receive private invitations from contractors.",
-        link: { label: "Public Tenders", href: "/tenders" },
+        body: "Search tenders by state, city, category and keywords, and receive private invitations from contractors.",
+        link: { label: "Tenders", href: "/tenders" },
       },
       {
         title: "Check eligibility before you quote",
@@ -169,8 +169,8 @@ export const SOLUTIONS: Solution[] = [
         link: { label: "Tender Connect", href: TC },
       },
       {
-        title: "Prepare and submit quotations",
-        body: "Price item by item against the tender's BOQ, attach supporting documents, and track your opportunities and closing dates.",
+        title: "Quote when you are invited",
+        body: "Open the emailed invitation, price the bid form item by item, attach supporting documents and submit online. No software or account needed.",
         link: { label: "Tender Connect", href: TC },
       },
       {

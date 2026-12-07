@@ -19,7 +19,7 @@ interface Tender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[] };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string };
 }
 interface AuditRow {
   id: number;
@@ -29,7 +29,7 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
+const EMPTY = { title: "", reference_no: "", organization: "", category: "", tender_type: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -149,6 +149,7 @@ export default function TenderAdmin() {
       reference_no: t.reference_no ?? "",
       organization: t.organization ?? "",
       category: t.category ?? "",
+      tender_type: t.detail.tender_type ?? "",
       state: t.state ?? "",
       city: t.city ?? "",
       value_inr: t.value_inr != null ? String(t.value_inr) : "",
@@ -213,6 +214,14 @@ export default function TenderAdmin() {
           <label className="block text-sm font-medium text-slate-700">
             Category
             <input className={input} value={form.category} onChange={(e) => set("category", e.target.value)} maxLength={100} placeholder="Roads & Highways" />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Government or private <span className="font-normal text-slate-400">(used by the filter on the Tenders page)</span>
+            <select className={input + bad("tender_type")} value={form.tender_type} onChange={(e) => set("tender_type", e.target.value)}>
+              <option value="">Not set (judged from issuer and links)</option>
+              <option value="government">Government</option>
+              <option value="private">Private</option>
+            </select>
           </label>
           <div className="block text-sm font-medium text-slate-700">
             Closing date and time <span className="font-normal text-slate-400">(last day and time to submit the bid, 24-hour, India time)</span>
