@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PRODUCTS, signUpHref, FREE_TRIAL_OPEN } from "@/lib/app-links";
+import { PRODUCTS, signUpHref, FREE_TRIAL_OPEN, BIDCORE_LINKEDIN } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
 import { GUIDE_PAGES, GUIDE_NAV } from "@/lib/guide-pages";
 
@@ -18,8 +18,8 @@ const SOCIALS = [
     path: "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z",
   },
   {
-    label: "BidcoreAI on LinkedIn",
-    href: "https://www.linkedin.com/company/bidcoreai",
+    label: "Bidcore on LinkedIn",
+    href: BIDCORE_LINKEDIN,
     path: "M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45Z",
   },
   {
