@@ -6,10 +6,9 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Search, UserRound, X } from "lucide-react";
 import { notifySessionChange, useSessionInfo } from "@/lib/use-session";
 import { PRODUCTS, appLoginUrl } from "@/lib/app-links";
-import { SOLUTIONS } from "@/lib/solutions";
 import CountrySwitch from "@/components/CountrySwitch";
 
-// Products are the primary navigation. Explore = find contractors, people and equipment.
+// The network comes first (tenders, contractors, how it works); the software keeps its own Products menu.
 const PRODUCTS_LINKS = PRODUCTS.map((p) => ({ label: p.name, href: p.href }));
 
 interface NavLink {
@@ -21,42 +20,14 @@ interface NavGroup {
   links: NavLink[];
 }
 
-// Solutions = who Bidcore is for: EPC, general and design-build contractors, and subcontractors.
-const SOLUTIONS_LINKS: NavLink[] = [{ label: "All solutions", href: "/solutions" }, ...SOLUTIONS.map((x) => ({ label: x.name, href: `/solutions/${x.slug}` }))];
-const SOLUTIONS_GROUPS: NavGroup[] = [{ heading: "Solutions for", links: SOLUTIONS_LINKS }];
-
 const PRODUCTS_GROUPS: NavGroup[] = [
   { heading: "Construction software", links: [{ label: "All software products", href: "/products" }, ...PRODUCTS_LINKS] },
 ];
 
-// Explore = find contractors, people and equipment, list your own company, and help.
-const EXPLORE_GROUPS: NavGroup[] = [
-  {
-    heading: "Find",
-    links: [
-      { label: "Find Contractors", href: "/contractors" },
-      { label: "Site Engineers", href: "/professionals?role=Site+Engineer" },
-      { label: "QA / QC Engineers", href: "/professionals?role=QA+%2F+QC+Engineer" },
-      { label: "Surveyors", href: "/professionals?role=Surveyor" },
-      { label: "All Professionals", href: "/professionals" },
-      { label: "Equipment", href: "/equipment" },
-    ],
-  },
-  {
-    heading: "List your company",
-    links: [
-      // Company details for Tender Connect, so EPC companies can find the company and invite it to tender.
-      { label: "Add Your Company Info", href: "/add-company" },
-    ],
-  },
-  {
-    heading: "About & Support",
-    links: [
-      { label: "About Us", href: "/about" },
-      { label: "Help Center", href: "/help" },
-      { label: "FAQ", href: "/faq" },
-    ],
-  },
+const NETWORK_LINKS: NavLink[] = [
+  { label: "Tenders", href: "/tenders" },
+  { label: "Find Contractors", href: "/contractors" },
+  { label: "How It Works", href: "/#how-it-works" },
 ];
 
 export default function Header() {
@@ -183,11 +154,16 @@ export default function Header() {
             </>
           )}
           <Link
-            href="/request-demo"
-            className="hidden whitespace-nowrap rounded-md bg-orange-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-400 lg:inline-block"
+            href="/sign-in?intent=publish"
+            className="hidden whitespace-nowrap rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-navy hover:text-brand-navy lg:inline-block"
           >
-            Request a Demo
+            Publish Tender
           </Link>
+          {session === null && (
+            <Link href="/sign-in" className="whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400">
+              Join Free
+            </Link>
+          )}
           <button
             onClick={() => setMobileOpen(true)}
             className="rounded-md p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
@@ -202,6 +178,11 @@ export default function Header() {
       <div className="hidden border-t border-slate-200 lg:block">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <nav ref={navRef} className="flex items-center gap-8 py-2.5">
+              {NETWORK_LINKS.map((l) => (
+                <Link key={l.href} href={l.href} className="text-sm font-medium text-slate-700 hover:text-brand-accent">
+                  {l.label}
+                </Link>
+              ))}
               <NavDropdown
                 label="Products"
                 groups={PRODUCTS_GROUPS}
@@ -209,27 +190,7 @@ export default function Header() {
                 onToggle={() => setOpenMenu(openMenu === "Products" ? null : "Products")}
                 onClose={() => setOpenMenu(null)}
               />
-              <NavDropdown
-                label="Solutions"
-                groups={SOLUTIONS_GROUPS}
-                isOpen={openMenu === "Solutions"}
-                onToggle={() => setOpenMenu(openMenu === "Solutions" ? null : "Solutions")}
-                onClose={() => setOpenMenu(null)}
-              />
-              <Link href="/tenders" className="text-sm font-medium text-slate-700 hover:text-brand-accent">
-                Public Tenders
-              </Link>
-              <Link href="/pricing" className="text-sm font-medium text-slate-700 hover:text-brand-accent">
-                Pricing
-              </Link>
-              <NavDropdown
-                label="Explore"
-                groups={EXPLORE_GROUPS}
-                isOpen={openMenu === "Explore"}
-                onToggle={() => setOpenMenu(openMenu === "Explore" ? null : "Explore")}
-                onClose={() => setOpenMenu(null)}
-              />
-                </nav>
+            </nav>
         </div>
       </div>
     </header>
@@ -266,15 +227,12 @@ export default function Header() {
                 <CountrySwitch />
               </div>
 
+              {NETWORK_LINKS.map((l) => (
+                <MobileLink key={l.href} href={l.href} onNavigate={() => setMobileOpen(false)}>
+                  {l.label}
+                </MobileLink>
+              ))}
               <MobileGroup title="Products" links={PRODUCTS_LINKS} onNavigate={() => setMobileOpen(false)} />
-              <MobileGroup title="Solutions" links={SOLUTIONS_LINKS} onNavigate={() => setMobileOpen(false)} />
-              <MobileLink href="/tenders" onNavigate={() => setMobileOpen(false)}>
-                Public Tenders
-              </MobileLink>
-              <MobileLink href="/pricing" onNavigate={() => setMobileOpen(false)}>
-                Pricing
-              </MobileLink>
-              <MobileGroup title="Explore" groups={EXPLORE_GROUPS} onNavigate={() => setMobileOpen(false)} />
 
               {session && (
                 <div className="mt-4 space-y-0.5 border-t border-slate-100 pt-4">
@@ -320,12 +278,21 @@ export default function Header() {
                   </a>
                 </>
               )}
+              {session === null && (
+                <Link
+                  href="/sign-in"
+                  onClick={() => setMobileOpen(false)}
+                  className="block rounded-md bg-orange-500 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-orange-400"
+                >
+                  Join Free
+                </Link>
+              )}
               <Link
-                href="/request-demo"
+                href="/sign-in?intent=publish"
                 onClick={() => setMobileOpen(false)}
-                className="block rounded-md bg-orange-500 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-orange-400"
+                className="block rounded-md border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-brand-navy hover:border-slate-400"
               >
-                Request a Demo
+                Publish Tender
               </Link>
             </div>
           </div>
@@ -396,19 +363,8 @@ function NavDropdown({
   );
 }
 
-// A collapsed row with a chevron (the same look as the dropdowns on a laptop); tapping it opens the links. `groups` = several headed lists in one row (Explore).
-function MobileGroup({
-  title,
-  links,
-  groups,
-  onNavigate,
-}: {
-  title: string;
-  links?: { label: string; href: string }[];
-  groups?: NavGroup[];
-  onNavigate: () => void;
-}) {
-  const lists: NavGroup[] = groups ?? [{ links: links ?? [] }];
+// A collapsed row with a chevron (the same look as the dropdown on a laptop); tapping it opens the links.
+function MobileGroup({ title, links, onNavigate }: { title: string; links: NavLink[]; onNavigate: () => void }) {
   return (
     <details className="group border-b border-slate-100">
       <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -417,18 +373,11 @@ function MobileGroup({
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </summary>
-      <div className="pb-2 pl-3">
-        {lists.map((g, i) => (
-          <div key={g.heading ?? i} className={i > 0 ? "mt-2 border-t border-slate-100 pt-2" : ""}>
-            {g.heading && <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{g.heading}</p>}
-            <div className="space-y-0.5">
-              {g.links.map((link) => (
-                <MobileLink key={link.href} href={link.href} onNavigate={onNavigate}>
-                  {link.label}
-                </MobileLink>
-              ))}
-            </div>
-          </div>
+      <div className="space-y-0.5 pb-2 pl-3">
+        {links.map((link) => (
+          <MobileLink key={link.href} href={link.href} onNavigate={onNavigate}>
+            {link.label}
+          </MobileLink>
         ))}
       </div>
     </details>

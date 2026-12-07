@@ -4,6 +4,9 @@
 
 export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://app.bidcoreai.com").replace(/\/$/, "");
 
+/** The LinkedIn page of the homepage's community section: the public address (the /admin/ address only opens for the page's own admins). */
+export const BIDCORE_LINKEDIN = "https://www.linkedin.com/company/143887407/";
+
 export type ProductKey = "tender-connect" | "tender-management" | "project-management" | "procurement" | "site-management" | "all-in-one";
 
 export interface Product {

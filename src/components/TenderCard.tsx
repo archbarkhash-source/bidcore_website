@@ -70,7 +70,7 @@ export default function TenderCard({ tender }: { tender: Tender }) {
           href={`/tenders/${tender.slug}`}
           className="inline-block rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-accent-light"
         >
-          View Tender &amp; Prepare Quotation
+          View Tender
         </Link>
         <ShareTender url={`${SITE_URL}/tenders/${tender.slug}`} title={tender.title} compact />
       </div>

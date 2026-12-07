@@ -4,14 +4,13 @@ import TenderCard from "@/components/TenderCard";
 import TenderFilters from "@/components/TenderFilters";
 import { getTenderFacets, getTenders } from "@/lib/site-tenders";
 import { STATES } from "@/lib/data";
-import { signUpHref } from "@/lib/app-links";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Open Construction Tenders for Contractors in India | Bidcore",
   description:
-    "General contractors and EPC companies publish tenders publicly on Bidcore to get more quotes for their tender packages. These are not government tenders. Browse them and submit your quotation.",
+    "Construction tenders listed on Bidcore, including private requirements and government tenders. Search by state, city, category and keywords.",
   alternates: { canonical: "/tenders" },
 };
 
@@ -71,7 +70,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Public Tenders</p>
           <h1 className="mt-1 text-3xl font-bold text-brand-navy sm:text-4xl">Find Construction Tenders on Bidcore</h1>
           <p className="mt-2 max-w-3xl text-slate-600">
-            General contractors: publish tenders publicly to get more quotes for your tender packages. These are not government tenders.
+            Private requirements and government tenders. Search by state, city, category and keywords.
           </p>
         </div>
       </section>
@@ -137,17 +136,16 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
 
           <div className="mt-10 flex justify-center">
             <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white p-6 text-center">
-              <h2 className="text-lg font-semibold text-brand-navy">Prepare and submit quotations</h2>
+              <h2 className="text-lg font-semibold text-brand-navy">Get invited to bid</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Browsing is free. Tender Connect starts with a 30-day free trial with no credit card required, and then continues on a yearly plan.
+                Add your company to the Bidcore directory, free. Contractors using Tender Connect can then invite you to bid online.
               </p>
               <Link
-                href={signUpHref("tender-connect")}
+                href="/add-company"
                 className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
               >
-                Submit Your First Quote Free
+                Add Your Company
               </Link>
-              <p className="mt-2 text-xs text-slate-500">No credit card required.</p>
             </div>
           </div>
         </div>

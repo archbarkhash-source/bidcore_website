@@ -165,7 +165,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       {
         h2: "Where tenders come from",
         bullets: [
-          "Public tenders: EPC companies and general contractors publish tenders openly on Bidcore to receive more quotations. These are not government tenders; they are listed on the Public Tenders page.",
+          "Public tenders: private requirements and government tenders listed on the Public Tenders page.",
           "Private invitations: tenders sent to you by contractors appear on your Tender Board.",
           "Government tenders: in the software, enter a Central Public Procurement Portal tender number, type the CAPTCHA yourself and Bidcore pulls the particulars into a project with a quick Go / No-Go.",
         ],

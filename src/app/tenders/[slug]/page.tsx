@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/TenderCard";
 import ShareTender from "@/components/ShareTender";
 import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
 import { getTender } from "@/lib/site-tenders";
-import { appLoginUrl, signUpHref } from "@/lib/app-links";
+import { signUpHref } from "@/lib/app-links";
 
 export const revalidate = 60;
 
@@ -81,7 +81,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
             </section>
           )}
 
-          {t.bid_form && <BidFormSection form={t.bid_form} next={next} />}
+          {t.bid_form && <BidFormSection form={t.bid_form} />}
 
           <section id="documents" className="scroll-mt-24">
             <h2 className="text-lg font-semibold text-slate-900">Tender documents</h2>
@@ -96,16 +96,11 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-sm text-slate-500">
-                  <Link href={signUpHref("tender-connect", { next, intent: "documents" })} className="font-medium text-brand-accent hover:underline">
-                    Sign up to Tender Connect
-                  </Link>{" "}
-                  to download tender documents.
-                </p>
+                <p className="mt-2 text-sm text-slate-500">File names only. Get the documents from the publisher or the official tender portal.</p>
               </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
-                The publisher has not made documents public. Sign in to Tender Connect to review what is available to bidders.
+                No documents are listed for this tender.
               </p>
             )}
             {t.required_documents && t.required_documents.length > 0 && (
@@ -142,54 +137,37 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
 
           {t.status === "open" ? (
             <div className="space-y-2.5 rounded-lg border border-slate-200 bg-white p-5">
-              <p className="text-sm font-medium text-slate-800">
-                Sign up to Tender Connect to submit the quote
-              </p>
+              <p className="text-sm font-medium text-slate-800">How to bid</p>
               <p className="text-sm text-slate-500">
-                Review eligibility, prepare your pricing and submit. Your 30-day free trial covers quotations, with no
-                credit card required.
+                {t.etender_url || t.official_url
+                  ? "Submit your bid on the tender's own portal. Quotations are not collected on this page."
+                  : "Quotations are not collected on this page. Check the tender details for how the publisher accepts bids."}
               </p>
-              <Link
-                href={signUpHref("tender-connect", { next, intent: "quote" })}
-                className="block rounded-full bg-brand-accent px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-accent-light"
-              >
-                Sign Up to Submit a Quote
-              </Link>
-              {t.documents && t.documents.length > 0 && (
-                <a href="#documents" className="block text-center text-sm text-slate-600 hover:text-brand-accent">
-                  View tender documents
-                </a>
-              )}
               {t.etender_url && (
                 <a
                   href={t.etender_url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-accent"
+                  className="flex items-center justify-center gap-1.5 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
                 >
-                  Submit the bid on the e-tender portal <ExternalLink className="h-3.5 w-3.5" />
+                  Open the e-tender portal <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
-              {t.submission_mode === "external" && t.official_url && (
+              {t.official_url && t.official_url !== t.etender_url && (
                 <a
                   href={t.official_url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="flex items-center justify-center gap-1.5 text-sm text-slate-600 hover:text-brand-accent"
+                  className="flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-accent"
                 >
-                  Open the official tender portal <ExternalLink className="h-3.5 w-3.5" />
+                  Open the official tender page <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
-              <p className="pt-1 text-xs text-slate-500">
-                {t.submission_mode === "external"
-                  ? "This tender is submitted outside BidcoreAI. BidcoreAI helps you prepare the quotation; you submit it the way the publisher asks."
-                  : "Submit your quotation through Tender Connect."}
-              </p>
               <div className="border-t border-slate-100 pt-3 text-center text-sm text-slate-500">
-                Already a Tender Connect member?{" "}
-                <a href={appLoginUrl(`/tenders/${t.canonical_slug}?action=quote`)} className="font-medium text-brand-accent hover:underline">
-                  Sign in to prepare your quotation
-                </a>
+                Want to be invited to tenders?{" "}
+                <Link href="/add-company" className="font-medium text-brand-accent hover:underline">
+                  Add your company
+                </Link>
               </div>
             </div>
           ) : (
@@ -229,7 +207,7 @@ function ScopeSection({ summary, next }: { summary: string | null; next: string 
   );
 }
 
-function BidFormSection({ form, next }: { form: TenderBidForm; next: string }) {
+function BidFormSection({ form }: { form: TenderBidForm }) {
   const parts = [
     form.base_bid ? "a priced base bid" : "a lump-sum amount",
     form.line_items.length > 0 && `${form.line_items.length} priced line item${form.line_items.length === 1 ? "" : "s"}`,
@@ -241,14 +219,8 @@ function BidFormSection({ form, next }: { form: TenderBidForm; next: string }) {
     <section>
       <h2 className="text-lg font-semibold text-slate-900">Quotation form</h2>
       <p className="mt-2 text-slate-600">
-        This tender has a quotation form attached: bidders submit {parts.join(", ")}.
+        The publisher asks bidders for {parts.join(", ")}.
       </p>
-      <Link
-        href={signUpHref("tender-connect", { next, intent: "quote" })}
-        className="mt-3 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
-      >
-        Sign Up to Tender Connect to Submit a Quote
-      </Link>
     </section>
   );
 }

@@ -40,7 +40,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
 }
 
 /** Publisher side: one tender package, its bidders and their status. */
-export function BiddersBoardGraphic() {
+export function BiddersBoardGraphic({ publicBidder = true }: { publicBidder?: boolean }) {
   const rows: [string, string, Tone, string][] = [
     ["Bidder A", "72%", "green", "Quoted"],
     ["Bidder B", "58%", "blue", "Invited"],
@@ -49,7 +49,7 @@ export function BiddersBoardGraphic() {
   ];
   return (
     <Frame>
-      <Float icon={UserPlus} title="New bidder" sub="Public tender" className="-top-1 left-0" />
+      {publicBidder && <Float icon={UserPlus} title="New bidder" sub="Public tender" className="-top-1 left-0" />}
       <Float icon={Mail} title="Invitation sent" sub="Private tender" filled className="-right-1 top-6" />
       <Float icon={FileSpreadsheet} title="BOQ.xlsx" sub="Shared with bidders" className="-bottom-1 left-2" />
       <div className="rounded-lg border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">

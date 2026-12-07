@@ -1,299 +1,176 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Calculator, CheckCircle2, ClipboardList, Cpu, FileSearch, HardHat, MapPin, PlayCircle, Search, Sparkles } from "lucide-react";
-import TenderCard from "@/components/TenderCard";
+import { ArrowRight, Building2, Calculator, CalendarClock, ClipboardCheck, EyeOff, Globe2, HardHat, MapPin, MessagesSquare, Network, Search, Send, Truck, UserPlus, Users, Workflow, Wrench } from "lucide-react";
+import type { ReactNode } from "react";
+import { GrowNetworkGraphic, InvitedBidGraphic, LocationMatchGraphic, NetworkHeroGraphic, InviteGraphic, Skyline } from "@/components/graphics/NetworkGraphics";
 import { BiddersBoardGraphic, OpportunityBoardGraphic, QuotationCompareGraphic } from "@/components/graphics/TenderConnectGraphics";
-import type { Contractor, Tender } from "@/lib/bidcore-api";
-import { listDirectory } from "@/lib/directory";
-import { getTenders } from "@/lib/site-tenders";
-import { PRODUCTS, signUpHref, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
-import { getProductPage } from "@/lib/product-pages";
+import { daysLeft, formatDate } from "@/lib/bidcore-api";
+import { getHomeOpportunities, type HomeOpportunity } from "@/lib/home-opportunities";
+import { BIDCORE_LINKEDIN, TENDER_CONNECT_DEMO, appLoginUrl } from "@/lib/app-links";
 
-// The landing page is about ONE thing: BidcoreAI, the complete AI-integrated construction life-cycle solution for contractors (tender to handover).
-// Public tenders and the contractor directory follow as connected parts. Live sections (companies, tenders) use real data from the BidcoreAI API; a section with no data is left out rather than filled
-// with placeholders, and nothing here is an invented count, rating or testimonial.
+// The homepage is about the NETWORK, not the software: find opportunities, find contractors, invite and get quotes, join free. The software has its own Products menu.
+// Everything claimed here must be something the site or Tender Connect really does today; no counts, testimonials or sample tenders.
 export const revalidate = 60;
 
+// No openGraph block here on purpose: one on this page would replace the layout's and drop the share picture (opengraph-image.tsx). The title and description below are used for sharing too.
 export const metadata: Metadata = {
-  title: "Construction Estimation and Tender Management Software | BidcoreAI",
+  title: "Bidcore.in | India's Digital Contractor Network & Private Construction Opportunities",
   description:
-    "One platform for EPC contractors: tender analysis, quantity takeoff, CPWD / MoRTH cost estimation, tender cost and schedules, subcontractor tendering, budgets, procurement, daily progress and site operations.",
+    "Find private construction tenders, subcontracting opportunities, contractors and material suppliers across India. Invite contractors with Tender Connect and join the contractor network for free with Bidcore.",
   alternates: { canonical: "/" },
 };
 
-export default async function Home() {
-  const [tendersRes, companiesRes] = await Promise.all([
-    getTenders({ status: "open", sort: "newest", page_size: "3" }),
-    listDirectory({ page_size: 3 }),
-  ]);
-  const tenders = tendersRes.ok ? tendersRes.data.items : [];
-  const companies = companiesRes.ok ? companiesRes.data.items : [];
+const JOIN = "/sign-in";
+const PUBLISH = "/sign-in?intent=publish";
+const SUPPLY = "/tenders?keywords=supply%2Cmaterial%2Cprocurement";
 
+const BUTTON = "inline-flex items-center justify-center gap-2 rounded-md px-6 py-3 text-sm font-semibold transition";
+const PRIMARY = `${BUTTON} bg-orange-500 text-white hover:bg-orange-400`;
+const WHITE = `${BUTTON} bg-white text-brand-navy hover:bg-slate-200`;
+const DARK = `${BUTTON} bg-brand-navy text-white hover:bg-brand-navy-light`;
+const ON_DARK = `${BUTTON} border border-white/40 text-white hover:bg-white/10`;
+const H2 = "text-balance text-2xl font-bold tracking-tight sm:text-4xl";
+const WRAP = "mx-auto max-w-7xl px-4 sm:px-6";
+
+export default async function Home() {
+  const opportunities = await getHomeOpportunities(6);
   return (
     <div className="bg-white">
       <Hero />
-      <LifeCycle />
-      <ValueProps />
-      <Audiences />
-      <Software />
-      <TenderDiscovery ok={tendersRes.ok} tenders={tenders} />
-      <Directory companies={companies} />
+      <Problems />
+      <Benefits />
+      <Opportunities ok={opportunities.ok} items={opportunities.items} />
+      <PublishShare />
+      <TenderConnectQuotes />
+      <BuildNetwork />
+      <HowItWorks />
+      <Vision />
+      <LinkedInCommunity />
+      <FinalCta />
+      <SoftwareLinks />
     </div>
   );
 }
 
-/* ── Hero ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 01 Hero ───────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 function Hero() {
   return (
     <section className="relative overflow-hidden bg-brand-navy text-white">
-      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:py-20">
+      <Skyline className="absolute inset-x-0 bottom-0 h-44 w-full text-white/[0.06]" />
+      <div className={`${WRAP} relative grid gap-10 py-12 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:py-16`}>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-400 sm:text-sm">India &amp; Asia · For EPC contractors, general contractors and subcontractors</p>
-          {/* One colour for the whole headline: white on the dark hero. Orange is kept for buttons, icons and small accents only. */}
-          <h1 className="mt-4 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">Complete AI-Integrated Construction Life Cycle Solution</h1>
-          <p className="mt-5 text-xl font-semibold leading-snug text-slate-100 sm:text-2xl">
-            From tender to handover, for EPC contractors
-            <br />
-            On one integrated platform
+          <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">India&apos;s Digital Contractor Network</h1>
+          <p className="mt-5 text-xl font-semibold text-orange-400 sm:text-2xl">Find Opportunities. Find Contractors. Build Connections.</p>
+          <p className="mt-4 max-w-lg text-base text-slate-300 sm:text-lg">
+            Find qualified contractors in your project location with Tender Connect, then invite them to your tender and get quotes.
           </p>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Analyse tender documents, take off quantities, estimate with CPWD, CPWD E&amp;M and MoRTH cost models, build the tender cost and schedule, invite and compare
-            subcontractors, then run the project: budget, procurement, daily progress and site crews, all in BidcoreAI.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/request-demo" className="w-full justify-center sm:w-auto inline-flex items-center gap-3 rounded-sm bg-orange-500 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-orange-400">
-              Request a Demo <ArrowRight className="h-4 w-4" />
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/tenders" className={PRIMARY}>
+              <Search className="h-4 w-4" /> Find Tenders
             </Link>
-            <Link href="/products" className="w-full justify-center sm:w-auto inline-flex items-center rounded-sm border border-white/60 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white/10">
-              Explore Bidcore
+            <Link href="/contractors" className={WHITE}>
+              <Users className="h-4 w-4" /> Find Contractors
             </Link>
-            <Link href="/live-demo" className="w-full justify-center sm:w-auto inline-flex items-center gap-2 rounded-sm border border-white/60 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white/10">
-              <PlayCircle className="h-4 w-4" /> Watch Live Demo
+            <Link href={PUBLISH} className={ON_DARK}>
+              <Send className="h-4 w-4" /> Publish a Tender
             </Link>
           </div>
           <p className="mt-5 text-sm text-slate-300">
-            Looking for projects?{" "}
-            <Link href="/tenders" className="font-semibold text-orange-300 underline-offset-2 hover:underline">
-              Browse Public Tenders →
-            </Link>
-            <span className="mx-3 text-slate-500">|</span>
-            <Link href="/contractors" className="font-semibold text-orange-300 underline-offset-2 hover:underline">
-              Find Contractors →
-            </Link>
+            <strong className="font-semibold text-white">Join the network for free.</strong> Expand your business beyond your existing connections.
           </p>
         </div>
-
-        <BiddersBoardGraphic />
+        <NetworkHeroGraphic />
       </div>
     </section>
   );
 }
 
-/* ── The construction life cycle ─────────────────────────────────────────────────────────────────────────────────── */
+/* ── 02 Problems and solutions ─────────────────────────────────────────────────────────────────────────────────── */
 
-// Every stage names the product(s) that do it and what the software does today; "AI" marks only the steps where it assists (and the person still reviews the result).
-const STAGES = [
-  {
-    n: "01",
-    products: [{ name: "Tender Connect", href: "/products/tender-connect" }],
-    title: "Find and qualify tenders",
-    body: "Public tenders and private invitations on one Tender Board, with closing dates tracked.",
-    ai: "AI Go / No-Go: your Company Intelligence checked against the tender's eligibility, missing data flagged for review.",
-  },
-  {
-    n: "02",
-    products: [{ name: "Sync", href: "/products/sync" }],
-    title: "Analyse tender documents",
-    body: "RFP, datasheet, schedules and corrigenda in one place, with the bid security, performance security and key dates read out.",
-    ai: "AI tender analysis: every finding keeps its document and page, so you can check it in one click.",
-  },
-  {
-    n: "03",
-    products: [{ name: "Scale", href: "/products/scale" }],
-    title: "Take off and estimate",
-    body: "Digital quantity takeoff from PDF drawings and cost estimation with CPWD Civil, CPWD E&M, MoRTH and your own cost models.",
-    ai: "AI assistance: symbol counts on drawings and automatic assignment of rate analyses to BOQ lines.",
-  },
-  {
-    n: "04",
-    products: [{ name: "Scale", href: "/products/scale" }, { name: "Sync", href: "/products/sync" }],
-    title: "Tender cost and schedule",
-    body: "Overheads, GST and profit on one bid cost estimate; EMD and securities calculated; a schedule, WBS and productivity built from the BOQ.",
-    ai: "Agent X, the AI assistant, answers questions on the tender and the project in plain language.",
-  },
-  {
-    n: "05",
-    products: [{ name: "Tender Connect", href: "/products/tender-connect" }, { name: "Sync", href: "/products/sync" }],
-    title: "Subcontract and procure",
-    body: "Invite subcontractors, compare item-wise quotations, then purchase orders, change orders and material delivery.",
-    ai: "Matching subcontractors are found in the Bidcore contractor directory by trade and location.",
-  },
-  {
-    n: "06",
-    products: [{ name: "Sync", href: "/products/sync" }],
-    title: "Build, control and hand over",
-    body: "Budget against actual cost, the project schedule with actual dates, daily progress reports, RA bills, monthly MIS and site crews.",
-    ai: "Forecasts follow the site: quantities logged in daily progress reports move the schedule forecast.",
-  },
+const PROBLEMS: { icon: ReactNode; problem: string; solution: string }[] = [
+  { icon: <Network />, problem: "Limited contractor networks", solution: "Discover new contractors" },
+  { icon: <MessagesSquare />, problem: "Scattered opportunities", solution: "Find requirements in one place" },
+  { icon: <Search />, problem: "Hard to find the right contractor", solution: "See type, trades and city" },
+  { icon: <Send />, problem: "Fragmented tender messages", solution: "Invite from one place" },
+  { icon: <EyeOff />, problem: "Limited business visibility", solution: "Showcase your company" },
 ];
 
-function LifeCycle() {
+function Problems() {
   return (
-    <section className="border-b border-slate-200 bg-[#F6F7F9]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">The construction life cycle</p>
-        <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight text-brand-navy">One connected workflow, from the tender notice to handover</h2>
-        <p className="mt-2 max-w-2xl text-slate-600">
-          Each stage uses the work of the one before: the quantities you take off become the estimate, the estimate becomes the tender cost and the budget, the BOQ becomes
-          the schedule.
-        </p>
-        <ol className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {STAGES.map((st) => (
-            <li key={st.n} className="flex flex-col rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-bold text-orange-500">{st.n}</span>
-                <span className="flex flex-wrap gap-1.5">
-                  {st.products.map((pr) => (
-                    <Link key={pr.name} href={pr.href} className="rounded-full bg-brand-navy/5 px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-brand-navy/10">
-                      {pr.name}
-                    </Link>
-                  ))}
-                </span>
-              </div>
-              <h3 className="mt-1 text-lg font-semibold text-brand-navy">{st.title}</h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{st.body}</p>
-              <p className="mt-4 flex items-start gap-2 rounded-md bg-brand-navy/5 p-3 text-sm text-brand-navy">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
-                {st.ai}
-              </p>
+    <section className="py-14 sm:py-20">
+      <div className={WRAP}>
+        <h2 className={`${H2} mx-auto max-w-3xl text-center text-brand-navy`}>Construction Opportunities Should Not Be Limited to Personal Connections</h2>
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {PROBLEMS.map((p) => (
+            <li key={p.problem} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:flex-col lg:text-center">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-navy text-orange-400 [&>svg]:h-6 [&>svg]:w-6">{p.icon}</span>
+              <span>
+                <span className="block text-sm text-slate-500">{p.problem}</span>
+                <span className="mx-auto my-3 hidden h-0.5 w-8 bg-orange-400 lg:block" aria-hidden />
+                <span className="mt-1 block text-base font-semibold leading-snug text-brand-navy lg:mt-0">{p.solution}</span>
+              </span>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   );
 }
 
-/* ── Three core value propositions ───────────────────────────────────────────────────────────────────────────────── */
+/* ── 03 Who benefits ───────────────────────────────────────────────────────────────────────────────────────────── */
 
-// The solutions in BidcoreAI, in the order a tender becomes a project. Each card links to its product page.
-const VALUE_PROPS = [
+const AUDIENCES: { icon: ReactNode; title: string; points: string[]; cta: string; href: string }[] = [
   {
-    icon: FileSearch,
-    title: "Tender Connect",
-    body: "Invite subcontractors from the Bidcore contractor directory, receive and compare their quotations, and check Go / No-Go eligibility on public tenders.",
-    cta: { label: "Tender Connect Software", href: "/products/tender-connect" },
+    icon: <Building2 />,
+    title: "EPC Companies & General Contractors",
+    points: ["Find contractors by type and city", "Invite companies to your tenders", "Receive and compare quotes in Tender Connect"],
+    cta: "Find Contractors",
+    href: "/contractors",
   },
   {
-    icon: Calculator,
-    title: "Scale",
-    body: "Takeoff and estimating: digital quantity takeoff, BOQ, and cost estimation with CPWD, CPWD E&M and MoRTH cost models or your own rates, with the tender cost.",
-    cta: { label: "Scale Software", href: "/products/scale" },
+    icon: <Wrench />,
+    title: "Subcontractors & Specialist Contractors",
+    points: ["Find subcontracting packages", "Showcase your trades and company", "Get found by EPC and general contractors"],
+    cta: "Find Tenders",
+    href: "/tenders",
   },
   {
-    icon: ClipboardList,
-    title: "Sync",
-    body: "The end-to-end lifecycle: tender analysis, estimating, schedule, budget, procurement and site operations on one platform, with Scale and Tender Connect included.",
-    cta: { label: "Sync Software", href: "/products/sync" },
+    icon: <Truck />,
+    title: "Material Suppliers",
+    points: ["Find material requirements", "Add your company details", "Reach new construction customers"],
+    cta: "Explore Supply Opportunities",
+    href: SUPPLY,
   },
 ];
 
-function ValueProps() {
+function Benefits() {
   return (
-    <section className="border-b border-slate-200">
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-14 sm:px-6 md:grid-cols-3">
-        {VALUE_PROPS.map((v) => (
-          <div key={v.title} className="flex flex-col rounded-lg border border-slate-200 bg-white p-6">
-            <span className="flex h-11 w-11 items-center justify-center rounded-md bg-brand-navy text-orange-400">
-              <v.icon className="h-5 w-5" />
-            </span>
-            <h2 className="mt-4 text-lg font-semibold text-brand-navy">{v.title}</h2>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{v.body}</p>
-            <Link href={v.cta.href} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-accent hover:underline">
-              {v.cta.label} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ── EPC contractors and subcontractors ──────────────────────────────────────────────────────────────────────────── */
-
-function Audiences() {
-  const panels = [
-    {
-      eyebrow: "For EPC and General Contractors",
-      title: "Source, qualify and compare subcontractor bids in one place",
-      points: [
-        "Invite subcontractors from your own network or the Bidcore contractor directory",
-        "Share the BOQ, drawings and tender documents, with visibility set per document",
-        "Qualify bidders with questionnaires before they quote",
-        "Compare item-wise quotations side by side against one BOQ",
-        "Take the project into estimating, planning and project management with BidcoreAI software",
-      ],
-      ctas: [
-        { label: "Request a Demo", href: "/request-demo", solid: true },
-        { label: "See the Products", href: "/products", solid: false },
-      ],
-      graphic: <QuotationCompareGraphic />,
-    },
-    {
-      eyebrow: "For Subcontractors",
-      title: "Find work and bid with confidence",
-      points: [
-        "Discover public tenders by state, city, category and keywords",
-        "Receive private tender invitations from contractors",
-        "Check eligibility with Go / No-Go before you invest time in a quotation",
-        "Prepare item-wise quotations and attach supporting documents",
-        "Shortlist opportunities and keep track of closing dates",
-        "Plan your crews and equipment with Site Operations",
-      ],
-      ctas: [
-        { label: "Browse Public Tenders", href: "/tenders", solid: true },
-        FREE_TRIAL_OPEN ? { label: "Start Free Trial", href: signUpHref("tender-connect"), solid: false } : { label: "Request a Demo", href: TENDER_CONNECT_DEMO, solid: false },
-      ],
-      graphic: <OpportunityBoardGraphic />,
-    },
-  ];
-  return (
-    <section className="bg-gradient-to-br from-[#1b4a94] to-[#0f2447] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">One platform for EPC contractors and the subcontractors they work with</h2>
-        <p className="mt-3 max-w-2xl text-blue-100">Both sides of a package work in the same life cycle, from the tender notice to the quotation and the work on site.</p>
-        <div className="mt-12 space-y-16">
-          {panels.map((p, i) => (
-            <div key={p.eyebrow} className="grid items-center gap-10 lg:grid-cols-2">
-              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-400">{p.eyebrow}</p>
-                <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">{p.title}</h3>
-                <ul className="mt-5 space-y-3">
-                  {p.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2.5 text-sm text-blue-50 sm:text-base">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
+    <section className="bg-[#F6F7F9] py-14 sm:py-20">
+      <div className={WRAP}>
+        <h2 className={`${H2} text-center text-brand-navy`}>Connecting Every Construction Business</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {AUDIENCES.map((a) => (
+            <article key={a.title} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="relative flex h-32 items-center justify-center overflow-hidden bg-brand-navy">
+                <Skyline className="absolute inset-x-0 bottom-0 h-20 w-full text-white/10" />
+                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white ring-8 ring-orange-500/20 [&>svg]:h-8 [&>svg]:w-8">{a.icon}</span>
+              </div>
+              <div className="flex flex-1 flex-col p-6">
+                <h3 className="text-lg font-bold leading-snug text-brand-navy">{a.title}</h3>
+                <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
+                  {a.points.map((pt) => (
+                    <li key={pt} className="flex gap-2.5">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" aria-hidden />
                       {pt}
                     </li>
                   ))}
                 </ul>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  {p.ctas.map((c) => (
-                    <Link
-                      key={c.label}
-                      href={c.href}
-                      className={`w-full justify-center sm:w-auto inline-flex items-center rounded-sm px-5 py-3 text-sm font-semibold uppercase tracking-wider transition ${
-                        c.solid ? "bg-white text-brand-navy hover:bg-slate-200" : "border border-white/70 text-white hover:bg-white/10"
-                      }`}
-                    >
-                      {c.label}
-                    </Link>
-                  ))}
-                </div>
+                <Link href={a.href} className={`${DARK} mt-6`}>
+                  {a.cta} <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
-              <div className={i % 2 === 1 ? "lg:order-1" : ""}>{p.graphic}</div>
-            </div>
+            </article>
           ))}
         </div>
       </div>
@@ -301,149 +178,378 @@ function Audiences() {
   );
 }
 
-/* ── Company directory ───────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 04 Latest opportunities ───────────────────────────────────────────────────────────────────────────────────── */
 
-function Directory({ companies }: { companies: Contractor[] }) {
+function Opportunities({ ok, items }: { ok: boolean; items: HomeOpportunity[] }) {
   return (
-    <section className="bg-[#F6F7F9]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h2 className="text-3xl font-bold tracking-tight text-brand-navy">Bidcore Contractor Directory</h2>
-        <p className="mt-2 max-w-2xl text-slate-600">EPC contractors, subcontractors and design-build contractors you can invite to your tenders.</p>
-
-        <form action="/contractors" method="get" role="search" className="mt-6 flex max-w-xl flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              name="q"
-              aria-label="Search contractors"
-              placeholder="Search contractors by name, trade or city"
-              className="w-full rounded-sm border border-slate-300 bg-white py-3 pl-9 pr-3 text-sm outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10"
-            />
+    <section className="py-14 sm:py-20">
+      <div className={WRAP}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className={`${H2} text-brand-navy`}>Open Construction Tenders</h2>
+            <p className="mt-2 text-slate-600">Private requirements, subcontracting packages and government tenders open now.</p>
           </div>
-          <button className="rounded-sm bg-brand-navy px-6 py-3 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-brand-navy-light">Find Contractors</button>
-        </form>
+          <Link href="/tenders" className={DARK}>
+            View All Tenders <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
-        {companies.length > 0 && (
-          <div className="mt-10">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h3 className="text-lg font-semibold text-brand-navy">Contractors on Bidcore</h3>
-              <Link href="/contractors" className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-brand-navy hover:text-brand-accent">
-                Browse all contractors <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {companies.map((c) => (
-                <Link key={c.slug} href={`/contractor/${c.slug}`} className="rounded-lg border border-slate-200 bg-white p-5 transition hover:border-brand-accent/40 hover:shadow-sm">
-                  <h4 className="font-semibold text-brand-navy">{c.name}</h4>
-                  {c.type && <p className="mt-0.5 text-sm text-slate-500">{c.type}</p>}
-                  {(c.city || c.state) && (
-                    <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-600">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {[c.city, c.state].filter(Boolean).join(", ")}
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </div>
+        {!ok ? (
+          <p className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-sm text-slate-600">Tenders are temporarily unavailable. Please try again in a few minutes.</p>
+        ) : items.length === 0 ? (
+          <div className="mt-8 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+            <Send className="mx-auto h-10 w-10 text-orange-500" />
+            <p className="mt-4 text-lg font-semibold text-brand-navy">No tenders are open right now.</p>
+            <p className="mt-1 text-sm text-slate-600">Have a package of your own? Invite contractors to it with Tender Connect.</p>
+            <Link href={PUBLISH} className={`${PRIMARY} mt-5`}>
+              Publish a Tender
+            </Link>
           </div>
+        ) : (
+          <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((t) => (
+              <OpportunityCard key={t.id} t={t} />
+            ))}
+          </ul>
         )}
       </div>
     </section>
   );
 }
 
-/* ── Bidcore software ────────────────────────────────────────────────────────────────────────────────────────────── */
-
-function Software() {
+function OpportunityCard({ t }: { t: HomeOpportunity }) {
+  const left = daysLeft(t.closing_date);
   return (
-    <section className="bg-[#F6F7F9]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">BidcoreAI software</p>
-        <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight text-brand-navy">The BidcoreAI products behind each stage</h2>
-        <p className="mt-2 max-w-2xl text-slate-600">Bring estimating, bidding, planning, project execution, and cost management into a connected workflow.</p>
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTS.map((p) => {
-            const page = getProductPage(p.href.replace("/products/", ""));
-            const highlights = page?.capabilities.slice(0, 3).map((c) => c.title) ?? [];
-            return (
-              <div key={p.key} className="flex flex-col rounded-lg border border-slate-200 bg-white p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-navy text-orange-400">
-                  <Cpu className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 font-semibold text-brand-navy">BidcoreAI {p.name}</h3>
-                <p className="mt-1 text-sm text-slate-600">{p.tagline}</p>
-                {highlights.length > 0 && (
-                  <ul className="mt-3 flex-1 space-y-1.5 text-sm text-slate-700">
-                    {highlights.map((h) => (
-                      <li key={h} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        {h}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-5 flex items-center gap-5 text-sm font-semibold">
-                  <Link href={p.href} className="inline-flex items-center gap-1 text-brand-navy hover:text-brand-accent">
-                    Learn more <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  {p.key === "tender-connect" && FREE_TRIAL_OPEN ? (
-                    <Link href={signUpHref(p.key)} className="text-brand-accent hover:underline">
-                      Start free trial
-                    </Link>
-                  ) : (
-                    <Link href={`/request-demo?product=${encodeURIComponent(p.name)}`} className="text-brand-accent hover:underline">
-                      Request a demo
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+    <li className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-orange-300 hover:shadow-md">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        {t.kind === "private" && <span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-700">Private requirement</span>}
+        {t.kind === "government" && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">Government tender</span>}
+        {t.category && <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-600">{t.category}</span>}
+        {left !== null && left >= 0 && <span className="ml-auto text-emerald-700">{left === 0 ? "Closes today" : `${left} day${left === 1 ? "" : "s"} left`}</span>}
+      </div>
+      <h3 className="mt-3 line-clamp-3 font-semibold leading-snug text-brand-navy" title={t.title}>
+        {t.title}
+      </h3>
+      {t.summary && <p className="mt-2 line-clamp-2 text-sm text-slate-500">{t.summary}</p>}
+      <dl className="mt-auto space-y-1.5 pt-4 text-sm text-slate-600">
+        {t.location && (
+          <div className="flex items-center gap-2">
+            <dt className="sr-only">Location</dt>
+            <MapPin className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <dd>{t.location}</dd>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <dt className="sr-only">Submission deadline</dt>
+          <CalendarClock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+          <dd>{t.closing_date ? `Submit by ${formatDate(t.closing_date)}` : "No closing date given"}</dd>
         </div>
-        <p className="mt-6 text-sm text-slate-500">
-          Use one product or the whole life cycle.{" "}
-          <Link href="/pricing" className="font-medium text-brand-accent hover:underline">
-            See the plans
+      </dl>
+      <Link href={`/tenders/${t.slug}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-500">
+        View Details <ArrowRight className="h-4 w-4" />
+      </Link>
+    </li>
+  );
+}
+
+/* ── 05 Create once, invite many ─────────────────────────────────────────────────────────────────────────── */
+
+// What an installed copy of Tender Connect really does: it invites Bidcore directory companies, who bid online. It cannot put a tender on the public /tenders
+// list or give the publisher a link to share, so no step says either.
+const PUBLISH_STEPS = ["Sign up on Bidcore", "Create your tender in Tender Connect software", "Invite contractors from the Bidcore directory", "Receive quotes"];
+
+function PublishShare() {
+  return (
+    <section className="bg-orange-50/60 py-14 sm:py-20">
+      <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-2`}>
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-600">Create Once. Invite Many.</p>
+          <h2 className={`${H2} mt-2 text-brand-navy`}>Reach Contractors Beyond Your Existing Network</h2>
+          <ol className="mt-7 space-y-3">
+            {PUBLISH_STEPS.map((s, i) => (
+              <li key={s} className="flex items-center gap-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-navy text-sm font-bold text-white">{i + 1}</span>
+                <span className="font-medium text-slate-800">{s}</span>
+              </li>
+            ))}
+          </ol>
+          <Link href={PUBLISH} className={`${PRIMARY} mt-8`}>
+            Publish a Tender <ArrowRight className="h-4 w-4" />
           </Link>
-          .
+        </div>
+        <InviteGraphic />
+      </div>
+    </section>
+  );
+}
+
+/* ── Tender Connect: find contractors, invite, receive quotes, compare; and the invitation to join the network ──── */
+
+// "Qualified" is backed by what the software does: search by location and trade, then screen bidders with a questionnaire. Bidcore does not vet the listed companies, so nothing here says it does.
+const FIND_POINTS: { icon: ReactNode; text: string }[] = [
+  { icon: <MapPin />, text: "Search by project location" },
+  { icon: <Wrench />, text: "Match by trade" },
+  { icon: <ClipboardCheck />, text: "Qualify with a bidder questionnaire" },
+];
+
+// What the software and bidcore.in do today: the program sends the invitation through bidcore.in, the contractor answers and bids on an online page opened from
+// the e-mail (6-digit code, no account), and the bids come back to the program's comparison.
+const QUOTE_STEPS: { label: string; title: string; text: string; graphic: ReactNode }[] = [
+  {
+    label: "Step 1 · Invite",
+    title: "Invite contractors to your tender",
+    text: "Choose companies from the Bidcore directory or your own network, and track each one's status.",
+    graphic: <BiddersBoardGraphic publicBidder={false} />,
+  },
+  {
+    label: "Step 2 · Receive",
+    title: "Contractors send quotes online",
+    text: "Directory companies open your email invitation, confirm with a code, view documents and bid. No software or account needed.",
+    graphic: <InvitedBidGraphic />,
+  },
+  {
+    label: "Step 3 · Compare",
+    title: "Compare quotes side by side",
+    text: "Item-wise rates against one BOQ, in Tender Connect.",
+    graphic: <QuotationCompareGraphic />,
+  },
+];
+
+function TenderConnectQuotes() {
+  return (
+    <section id="tender-connect" className="scroll-mt-32 bg-gradient-to-br from-[#1b4a94] to-[#0f2447] py-14 text-white sm:py-20">
+      <div className={WRAP}>
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-400">Tender Connect Software</p>
+            <h2 className={`${H2} mt-2 lg:text-5xl`}>
+              Find Qualified Contractors <span className="text-orange-400">in Your Project Location</span>
+            </h2>
+            <ul className="mt-6 space-y-3">
+              {FIND_POINTS.map((p) => (
+                <li key={p.text} className="flex items-center gap-3 font-medium">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-orange-400 [&>svg]:h-5 [&>svg]:w-5">{p.icon}</span>
+                  {p.text}
+                </li>
+              ))}
+            </ul>
+            <Link href="/contractors" className={`${PRIMARY} mt-7`}>
+              <Search className="h-4 w-4" /> Find Contractors
+            </Link>
+          </div>
+          <LocationMatchGraphic />
+        </div>
+
+        <p className="mt-14 border-t border-white/15 pt-10 text-center text-xl font-bold sm:text-2xl">Then Invite, Receive Quotes and Compare</p>
+
+        <div className="mt-8 space-y-12 sm:space-y-16">
+          {QUOTE_STEPS.map((s, i) => (
+            <div key={s.label} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
+              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-400">{s.label}</p>
+                <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">{s.title}</h3>
+                <p className="mt-3 max-w-md text-blue-100">{s.text}</p>
+              </div>
+              <div className={i % 2 === 1 ? "lg:order-1" : ""}>{s.graphic}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+          <Link href="/products/tender-connect" className={WHITE}>
+            Explore Tender Connect <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href={TENDER_CONNECT_DEMO} className={ON_DARK}>
+            Request a Demo
+          </Link>
+        </div>
+        <p className="mt-3 text-center text-sm text-blue-100">30-day free trial per company, no card. Then a yearly plan.</p>
+
+        <div className="mt-14 grid items-center gap-6 rounded-2xl bg-white p-6 text-brand-navy sm:p-10 lg:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">For contractors</p>
+            <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Join the Contractor Network. Get Invited to Tenders.</h3>
+            <p className="mt-3 max-w-md text-slate-600">Add your company free, so companies using Tender Connect can find you and invite you to quote.</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/add-company" className={PRIMARY}>
+                <UserPlus className="h-4 w-4" /> Add Your Company
+              </Link>
+              <Link href="/invite" className={DARK}>
+                <Send className="h-4 w-4" /> Invite a Company
+              </Link>
+            </div>
+          </div>
+          <OpportunityBoardGraphic />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── 06 Build your network ─────────────────────────────────────────────────────────────────────────────────────── */
+
+const NETWORK_POINTS: { icon: ReactNode; text: string }[] = [
+  { icon: <Search />, text: "Discover contractors" },
+  { icon: <Building2 />, text: "Explore company profiles" },
+  { icon: <Users />, text: "View contacts when signed in" },
+  { icon: <UserPlus />, text: "Invite companies you know" },
+];
+
+function BuildNetwork() {
+  return (
+    <section className="bg-brand-navy py-14 text-white sm:py-20">
+      <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-2`}>
+        <div className="order-last lg:order-first">
+          <GrowNetworkGraphic />
+        </div>
+        <div>
+          <h2 className={H2}>Your Network. Your Business. More Opportunities.</h2>
+          <p className="mt-4 max-w-lg text-slate-300">More than a tender list. Join and browse the network free, with no software to install.</p>
+          <ul className="mt-7 grid grid-cols-2 gap-3">
+            {NETWORK_POINTS.map((p) => (
+              <li key={p.text} className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <span className="text-orange-400 [&>svg]:h-6 [&>svg]:w-6">{p.icon}</span>
+                <span className="mt-2 block text-sm font-semibold">{p.text}</span>
+              </li>
+            ))}
+          </ul>
+          <Link href={JOIN} className={`${PRIMARY} mt-8`}>
+            Start Building Your Network <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── 07 How it works ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+const STEPS: { icon: ReactNode; title: string; text: string }[] = [
+  { icon: <UserPlus />, title: "Register for Free", text: "Create your account and add your company." },
+  { icon: <Search />, title: "Discover or Invite", text: "Find opportunities and companies, or invite contractors to your tender." },
+  { icon: <HardHat />, title: "Connect and Grow", text: "Build relationships and expand your network." },
+];
+
+function HowItWorks() {
+  return (
+    <section id="how-it-works" className="scroll-mt-32 py-14 sm:py-20">
+      <div className={`${WRAP} text-center`}>
+        <h2 className={`${H2} text-brand-navy`}>Get Started in Three Simple Steps</h2>
+        <ol className="relative mt-12 grid gap-10 md:grid-cols-3">
+          <li className="absolute left-[16%] right-[16%] top-10 hidden border-t-2 border-dashed border-orange-300 md:block" aria-hidden />
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="relative">
+              <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-400 bg-white text-orange-600 [&>svg]:h-8 [&>svg]:w-8">
+                {s.icon}
+                <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white">{i + 1}</span>
+              </span>
+              <h3 className="mt-4 text-lg font-bold text-brand-navy">{s.title}</h3>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-slate-600">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+        <Link href={JOIN} className={`${PRIMARY} mt-10`}>
+          Join the Network for Free
+        </Link>
+        <p className="mt-3 text-sm text-slate-500">
+          Already a member?{" "}
+          <Link href={appLoginUrl()} className="font-medium text-orange-600 hover:underline">
+            Sign In
+          </Link>
         </p>
       </div>
     </section>
   );
 }
 
-/* ── Public tender discovery ─────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 08 Vision ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-function TenderDiscovery({ ok, tenders }: { ok: boolean; tenders: Tender[] }) {
+function Vision() {
   return (
-    <section>
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight text-brand-navy">Find Your Next Project Opportunity</h2>
-            <p className="mt-2 max-w-2xl text-slate-600">Public tenders are tender packages that EPC companies and general contractors publish openly to receive more quotations. Explore them and find projects relevant to your business.</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/tenders" className="rounded-sm bg-brand-navy px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brand-navy-light">
-              Browse Public Tenders
-            </Link>
-          </div>
-        </div>
+    <section className="relative overflow-hidden bg-[#F6F7F9] pb-28 pt-14 sm:pb-36 sm:pt-20">
+      <Skyline className="absolute inset-x-0 bottom-0 h-28 w-full text-slate-300 sm:h-36" />
+      <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <Globe2 className="mx-auto h-10 w-10 text-orange-500" aria-hidden />
+        <h2 className={`${H2} mt-4 text-brand-navy`}>Building a More Connected Indian Construction Industry</h2>
+        <p className="mt-4 text-slate-600">
+          Our vision is a digital contractor network that connects construction businesses across India, so that finding contractors and new work depends less on whom you already know.
+        </p>
+        <p className="mt-6 text-lg font-bold text-brand-navy">Better Connections. More Opportunities. Stronger Businesses.</p>
+      </div>
+    </section>
+  );
+}
 
-        {!ok ? (
-          <p className="mt-8 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">Tenders are temporarily unavailable. Please try again in a few minutes.</p>
-        ) : tenders.length === 0 ? (
-          <div className="mt-8 rounded-lg border border-slate-200 bg-white p-10 text-center">
-            <p className="font-medium text-slate-800">No tenders are open right now.</p>
-            <p className="mt-1 text-sm text-slate-500">New public tenders appear here as soon as they are published.</p>
-          </div>
-        ) : (
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {tenders.map((t) => (
-              <TenderCard key={t.id} tender={t} />
-            ))}
-          </div>
-        )}
+/* ── 09 LinkedIn community ──────────────────────────────────────────────────────────────────────────────────────── */
+
+function LinkedInCommunity() {
+  return (
+    <section className="border-t border-slate-200 py-10">
+      <div className={`${WRAP} flex flex-col items-center justify-between gap-5 text-center md:flex-row md:text-left`}>
+        <div>
+          <h2 className="text-xl font-bold text-brand-navy">Stay Connected with India&apos;s Construction Industry</h2>
+          <p className="mt-1 text-sm text-slate-600">Follow us for construction opportunities and subcontracting requirements.</p>
+        </div>
+        <a href={BIDCORE_LINKEDIN} target="_blank" rel="noopener noreferrer" className={`${BUTTON} bg-[#0A66C2] text-white hover:opacity-90`}>
+          Follow Bidcore on LinkedIn <ArrowRight className="h-4 w-4" />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/* ── Quick links to the software, at the bottom of the page ─────────────────────────────────────────────────────── */
+
+const SOFTWARE: { icon: ReactNode; name: string; text: string; href: string }[] = [
+  { icon: <Send />, name: "Tender Connect", text: "Find contractors, invite and receive quotes", href: "/products/tender-connect" },
+  { icon: <Calculator />, name: "BidcoreAI Scale", text: "Takeoff and Cost Estimating", href: "/products/scale" },
+  { icon: <Workflow />, name: "BidcoreAI Sync", text: "End-to-End Software", href: "/products/sync" },
+];
+
+function SoftwareLinks() {
+  return (
+    <section className="py-12">
+      <div className={WRAP}>
+        <h2 className="text-center text-xl font-bold text-brand-navy sm:text-2xl">Bidcore Software</h2>
+        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+          {SOFTWARE.map((s) => (
+            <li key={s.name}>
+              <Link href={s.href} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 transition hover:border-orange-300 hover:shadow-md">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-navy text-orange-400 [&>svg]:h-6 [&>svg]:w-6">{s.icon}</span>
+                <span className="flex-1">
+                  <span className="block font-bold text-brand-navy">{s.name}</span>
+                  <span className="block text-sm text-slate-600">{s.text}</span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:text-orange-500" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ── 10 Final call to action ───────────────────────────────────────────────────────────────────────────────────── */
+
+function FinalCta() {
+  return (
+    <section className="relative overflow-hidden bg-brand-navy py-16 text-center text-white">
+      <Skyline className="absolute inset-x-0 bottom-0 h-32 w-full text-white/[0.06]" />
+      <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
+        <h2 className={H2}>Your Next Business Opportunity Starts Here</h2>
+        <p className="mt-3 text-slate-300">Find work, find contractors and grow your network.</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+          <Link href={JOIN} className={PRIMARY}>
+            Join the Network for Free
+          </Link>
+          <Link href="/tenders" className={ON_DARK}>
+            Explore Tenders
+          </Link>
+          <Link href="/contractors" className={ON_DARK}>
+            Find Contractors
+          </Link>
+        </div>
       </div>
     </section>
   );

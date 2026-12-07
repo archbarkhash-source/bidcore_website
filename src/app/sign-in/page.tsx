@@ -1,6 +1,6 @@
 import Link from "next/link";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
-import type { ProductKey } from "@/lib/app-links";
+import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
 
 const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
   company: {
@@ -37,11 +37,15 @@ const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
 };
 
 const PUBLISH_COPY = {
-  title: "Publish Your Tender on Bidcore",
+  title: "Invite Contractors to Your Tender",
   body: (
     <>
-      Verify your email to create your Bidcore account. Tenders are published from the BidcoreAI software and appear on Bidcore.in under Public Tenders. No credit
-      card required.
+      Verify your email to create your free Bidcore account. You create the tender in the Tender Connect software, invite contractors from the Bidcore directory
+      and receive their quotes there. To get Tender Connect,{" "}
+      <Link href={TENDER_CONNECT_DEMO} className="font-medium text-brand-accent hover:underline">
+        request a demo
+      </Link>
+      .
     </>
   ),
 };

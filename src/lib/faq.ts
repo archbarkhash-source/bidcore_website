@@ -15,7 +15,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "What are public tenders on Bidcore?",
-    a: "General contractors and EPC companies publish tenders publicly to get more quotes for their tender packages. These are not government tenders. If you are a subcontractor or supplier, you can search them by state, city, category and keywords, check your eligibility, prepare item-wise quotations against the tender's BOQ and submit them.",
+    a: "Public tenders are construction tenders listed on Bidcore, including private requirements and government tenders. You can search them by state, city, category and keywords. Where a tender has an e-tender or official portal, you submit your bid there.",
     link: { label: "Browse public tenders", href: "/tenders" },
   },
   {
