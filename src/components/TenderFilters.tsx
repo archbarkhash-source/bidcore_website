@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { ArrowUpDown, CalendarClock, Check, ChevronDown, Clock, Search, SlidersHorizontal, Sparkles, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import { TENDER_TYPES, VALUE_BANDS, tendersHref } from "@/lib/tender-search";
 
 export interface FilterValues {
@@ -30,7 +30,74 @@ const field =
   "mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10";
 const label = "block min-w-0 text-xs font-medium text-slate-500";
 
-/** Search, status, sort and filters of /tenders as one GET form: a search row, one slim row, and a panel that stays closed until it is asked for. */
+type SortChoice = { value: string; text: string; icon: LucideIcon; href: string };
+
+/** The orders as links with an icon each; the one in use is tinted and ticked. */
+function SortList({ choices, current }: { choices: SortChoice[]; current: string }) {
+  return (
+    <ul className="space-y-0.5">
+      {choices.map((c) => {
+        const on = c.value === current;
+        return (
+          <li key={c.text}>
+            <Link
+              href={c.href}
+              aria-current={on ? "true" : undefined}
+              className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition ${on ? "bg-orange-50 font-semibold text-brand-navy" : "text-slate-600 hover:bg-slate-100"}`}
+            >
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${on ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+                <c.icon className="h-4 w-4" aria-hidden />
+              </span>
+              <span className="flex-1 whitespace-nowrap">{c.text}</span>
+              {on && <Check className="h-4 w-4 text-orange-600" aria-hidden />}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Mobile and tablet: the same list behind one button. Closes on a tap outside or Escape. */
+function SortMenu({ choices, current }: { choices: SortChoice[]; current: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const chosen = choices.find((c) => c.value === current) ?? choices[0];
+
+  return (
+    <div ref={box} className="relative lg:hidden">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1.5 whitespace-nowrap py-2 text-sm font-medium text-slate-700">
+        <ArrowUpDown className="h-4 w-4 text-orange-500" aria-hidden />
+        <span className="sr-only">Sort by </span>
+        {chosen.text}
+        <ChevronDown className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+          <SortList choices={choices} current={current} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Search, status, sort and filters of /tenders as one GET form, laid out around the results (`children`).
+ * Desktop: sort and filters in a left column, always open. Smaller screens: a search row, one slim row, and a panel that stays closed until it is asked for.
+ */
 export default function TenderFilters({
   values,
   states,
@@ -40,6 +107,7 @@ export default function TenderFilters({
   categoryCounts = {},
   stateCounts = {},
   typeCounts = {},
+  children,
 }: {
   values: FilterValues;
   states: string[];
@@ -49,6 +117,7 @@ export default function TenderFilters({
   categoryCounts?: Record<string, number>;
   stateCounts?: Record<string, number>;
   typeCounts?: Record<string, number>;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const min = values.value_min ?? "";
@@ -62,15 +131,17 @@ export default function TenderFilters({
 
   // No sort chosen means best match while searching, newest otherwise; leaving it out of the choice keeps that behaviour.
   const searching = Boolean(values.q?.trim() || values.keywords?.trim());
-  const sorts: [string, string][] = [
-    ["", searching ? "Best match" : "Newest"],
-    ...(searching ? ([["newest", "Newest"]] as [string, string][]) : []),
-    ["closing_soon", "Closing soonest"],
-    ["value_high", "Highest value"],
-    ["value_low", "Lowest value"],
+  const sorts: [string, string, LucideIcon][] = [
+    ["", searching ? "Best match" : "Newest", searching ? Sparkles : Clock],
+    ...(searching ? ([["newest", "Newest", Clock]] as [string, string, LucideIcon][]) : []),
+    ["closing_soon", "Closing soonest", CalendarClock],
+    ["value_high", "Highest value", TrendingUp],
+    ["value_low", "Lowest value", TrendingDown],
   ];
+  const sort = sorts.some(([v]) => v === values.sort) ? (values.sort as string) : "";
+  const choices: SortChoice[] = sorts.map(([v, text, icon]) => ({ value: v, text, icon, href: tendersHref({ ...values }, { sort: v || undefined }) }));
 
-  const submit = (el: HTMLInputElement | HTMLSelectElement) => el.form?.requestSubmit();
+  const submit = (el: HTMLInputElement) => el.form?.requestSubmit();
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     // The same GET the form would make, without the empty fields, so the address stays short and shareable.
     e.preventDefault();
@@ -79,8 +150,10 @@ export default function TenderFilters({
   };
 
   return (
-    <form method="get" action="/tenders" onSubmit={onSubmit} role="search">
-      <div className="flex gap-2">
+    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6">
+    <form method="get" action="/tenders" onSubmit={onSubmit} role="search" className="contents">
+      <input type="hidden" name="sort" value={sort} />
+      <div className="flex gap-2 lg:col-start-2 lg:row-start-1">
         <div className="flex min-w-0 flex-1 items-center rounded-lg border border-slate-200 bg-white focus-within:border-brand-navy focus-within:ring-2 focus-within:ring-brand-navy/10">
           <button type="submit" aria-label="Search" className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-brand-accent">
             <Search className="h-5 w-5" />
@@ -100,7 +173,7 @@ export default function TenderFilters({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="tender-filter-panel"
-          className={`flex h-[46px] shrink-0 items-center gap-2 rounded-lg border bg-white px-3.5 text-sm font-medium ${open ? "border-brand-navy text-brand-navy" : "border-slate-200 text-slate-700 hover:border-slate-400"}`}
+          className={`flex h-[46px] shrink-0 lg:hidden items-center gap-2 rounded-lg border bg-white px-3.5 text-sm font-medium ${open ? "border-brand-navy text-brand-navy" : "border-slate-200 text-slate-700 hover:border-slate-400"}`}
         >
           <SlidersHorizontal className="h-4 w-4" />
           <span className="sr-only sm:not-sr-only">Filters</span>
@@ -108,7 +181,7 @@ export default function TenderFilters({
         </button>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3 border-b border-slate-200">
+      <div className="mt-2 flex items-center justify-between gap-3 border-b border-slate-200 lg:col-start-2 lg:row-start-2">
         <div role="radiogroup" aria-label="Tender status" className="flex">
           {STATUSES.map(([v, text]) => (
             <label key={v} className="cursor-pointer">
@@ -119,23 +192,21 @@ export default function TenderFilters({
             </label>
           ))}
         </div>
-        <select
-          name="sort"
-          aria-label="Sort by"
-          defaultValue={sorts.some(([v]) => v === values.sort) ? values.sort : ""}
-          onChange={(e) => submit(e.currentTarget)}
-          className="min-w-0 cursor-pointer bg-transparent py-1.5 text-right text-sm text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-brand-navy/30"
-        >
-          {sorts.map(([v, text]) => (
-            <option key={v} value={v}>
-              {text}
-            </option>
-          ))}
-        </select>
+        <SortMenu choices={choices} current={sort} />
       </div>
 
-      <div id="tender-filter-panel" className={`${open ? "block" : "hidden"} mt-3 rounded-lg border border-slate-200 bg-white p-4`}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div id="tender-filter-panel" className={`${open ? "block" : "hidden"} mt-3 rounded-lg border border-slate-200 bg-white p-4 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:block lg:rounded-xl`}>
+        <div className="hidden border-b border-slate-100 pb-4 lg:block">
+          <p className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-navy">
+            <ArrowUpDown className="h-4 w-4 text-orange-500" aria-hidden /> Sort by
+          </p>
+          <SortList choices={choices} current={sort} />
+        </div>
+        <p className="mb-3 mt-4 hidden items-center gap-2 text-sm font-bold text-brand-navy lg:flex">
+          <SlidersHorizontal className="h-4 w-4 text-orange-500" aria-hidden /> Filters
+          {inUse > 0 && <span className="rounded-full bg-brand-navy px-1.5 text-xs text-white">{inUse}</span>}
+        </p>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-1">
           <label className={`${label} col-span-2 md:col-span-1`}>
             Government or private
             <select name="type" defaultValue={values.type ?? ""} className={field}>
@@ -215,12 +286,12 @@ export default function TenderFilters({
               ))}
             </select>
           </label>
-          <label className={`${label} col-span-2`}>
+          <label className={`${label} col-span-2 lg:col-span-1`}>
             Any of these words
             <input name="keywords" defaultValue={values.keywords} placeholder="e.g. waterproofing, painting" className={field} />
           </label>
         </div>
-        <div className="mt-4 flex items-center justify-end gap-4">
+        <div className="mt-4 flex items-center justify-end gap-4 lg:justify-between">
           <Link href="/tenders" className="text-sm text-slate-500 hover:text-brand-accent">
             Clear
           </Link>
@@ -230,5 +301,7 @@ export default function TenderFilters({
         </div>
       </div>
     </form>
+      <div className="mt-4 min-w-0 lg:col-start-2 lg:row-start-3">{children}</div>
+    </div>
   );
 }

@@ -62,7 +62,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
   return (
     <div>
       <section className="bg-[#F6F7F9]">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:max-w-7xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Tenders</p>
           <h1 className="mt-1 text-3xl font-bold text-brand-navy sm:text-4xl">Find Construction Tenders on Bidcore</h1>
           <p className="mt-2 max-w-3xl text-slate-600">
@@ -71,7 +71,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+      <section className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:max-w-7xl">
         <TenderFilters
           key={tendersHref(f)}
           values={f}
@@ -82,9 +82,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
           categoryCounts={facets.categoryCounts}
           stateCounts={facets.stateCounts}
           typeCounts={facets.typeCounts}
-        />
-
-        <div className="mt-4">
+        >
           {tags.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {tags.map((x) => (
@@ -148,7 +146,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
               </Link>
             </div>
           </div>
-        </div>
+        </TenderFilters>
       </section>
     </div>
   );

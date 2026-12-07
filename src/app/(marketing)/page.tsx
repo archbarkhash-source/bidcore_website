@@ -15,7 +15,7 @@ export const revalidate = 60;
 
 // No openGraph block here on purpose: one on this page would replace the layout's and drop the share picture (opengraph-image.tsx). The title and description below are used for sharing too.
 export const metadata: Metadata = {
-  title: "Bidcore.in | India's Digital Contractor Network & Private Construction Opportunities",
+  title: "Bidcore.in | India's Contractor Network & Private Construction Opportunities",
   description:
     "Find private construction tenders, subcontracting opportunities, contractors and material suppliers across India. Invite contractors with Tender Connect and join the contractor network for free with Bidcore.",
   alternates: { canonical: "/" },
@@ -60,7 +60,7 @@ function Hero() {
     <section className="relative flex flex-col overflow-hidden bg-brand-navy text-white lg:min-h-[600px] lg:justify-center">
       <div className={`${WRAP} relative z-10 w-full py-12 lg:py-16`}>
         <div className="max-w-xl">
-          <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">India&apos;s Digital Contractor Network</h1>
+          <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">India&apos;s Contractor Network</h1>
           <p className="mt-5 text-xl font-semibold text-orange-400 sm:text-2xl">Find Opportunities. Find Contractors. Build Connections.</p>
           <p className="mt-4 max-w-lg text-base text-slate-300 sm:text-lg">
             Find qualified contractors in your project location with Tender Connect, then invite them to your tender and get quotes.
@@ -496,7 +496,7 @@ function Vision() {
         <Globe2 className="mx-auto h-10 w-10 text-orange-500" aria-hidden />
         <h2 className={`${H2} mt-4 text-brand-navy`}>Building a More Connected Indian Construction Industry</h2>
         <p className="mt-4 text-slate-600">
-          Our vision is a digital contractor network that connects construction businesses across India, so that finding contractors and new work depends less on whom you already know.
+          Our vision is a contractor network that connects construction businesses across India, so that finding contractors and new work depends less on whom you already know.
         </p>
         <p className="mt-6 text-lg font-bold text-brand-navy">Better Connections. More Opportunities. Stronger Businesses.</p>
       </div>

@@ -80,7 +80,8 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
             </section>
           )}
 
-          {t.bid_form && <BidFormSection form={t.bid_form} />}
+          {/* A tender submitted on its own portal uses that portal's forms, so none is described here. */}
+          {t.bid_form && !t.etender_url && !t.official_url && <BidFormSection form={t.bid_form} />}
 
           <section id="documents" className="scroll-mt-24">
             <h2 className="text-lg font-semibold text-slate-900">Tender documents</h2>
@@ -130,7 +131,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <Fact label="Bid security" value={t.bid_security ?? null} />
               <Fact label="Bid opening" value={t.online_bid_date ? `${formatDate(t.online_bid_date)}${t.opening_time ? `, ${timeLabel(t.opening_time)} IST` : ""}` : null} />
               <Fact label="Offline bid submission" value={t.offline_bid_date ? formatDate(t.offline_bid_date) : null} />
-              <Fact label="Quotation deadline" value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
+              <Fact label={t.etender_url || t.official_url ? "Bid submission deadline" : "Quotation deadline"} value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
             </dl>
           </div>
 
