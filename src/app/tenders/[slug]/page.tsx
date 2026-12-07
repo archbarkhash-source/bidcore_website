@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/TenderCard";
 import ShareTender from "@/components/ShareTender";
 import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
 import { getTender } from "@/lib/site-tenders";
+import { MOVED_TENDERS } from "@/lib/moved-tenders";
 
 export const revalidate = 60;
 
@@ -29,7 +30,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function TenderPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const res = await getTender(slug);
-  if (!res.ok) notFound(); // withdrawn, draft, private and unknown tenders all look the same
+  if (!res.ok) {
+    const moved = Object.hasOwn(MOVED_TENDERS, slug) ? MOVED_TENDERS[slug] : null;
+    if (moved && (await getTender(moved)).ok) permanentRedirect(`/tenders/${moved}`);
+    notFound(); // withdrawn, draft, private and unknown tenders all look the same
+  }
   const t = res.data;
   if (t.canonical_slug !== slug) permanentRedirect(`/tenders/${t.canonical_slug}`);
   const value = formatValue(t.value_inr);

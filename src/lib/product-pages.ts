@@ -263,7 +263,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         icon: Building2,
         title: "Contractor Company Profiles",
         problem: "Good subcontractors are hard to discover by name alone.",
-        body: "Add your company information to be listed on Bidcore.in. Only companies with an active Tender Connect plan appear in the public contractor directory, and contact details are not shown publicly.",
+        body: "Add your company information to be listed on Bidcore.in.",
         status: "live",
       },
       {
