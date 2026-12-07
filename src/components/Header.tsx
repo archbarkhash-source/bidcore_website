@@ -8,7 +8,7 @@ import { notifySessionChange, useSessionInfo } from "@/lib/use-session";
 import { PRODUCTS, appLoginUrl } from "@/lib/app-links";
 import CountrySwitch from "@/components/CountrySwitch";
 
-// The network comes first (tenders, contractors, how it works); the software keeps its own Products menu.
+// The network comes first (tenders, contractors, explore); the software keeps its own Products menu.
 const PRODUCTS_LINKS = PRODUCTS.map((p) => ({ label: p.name, href: p.href }));
 
 interface NavLink {
@@ -27,7 +27,19 @@ const PRODUCTS_GROUPS: NavGroup[] = [
 const NETWORK_LINKS: NavLink[] = [
   { label: "Tenders", href: "/tenders" },
   { label: "Find Contractors", href: "/contractors" },
-  { label: "How It Works", href: "/#how-it-works" },
+];
+
+// The Explore menu: the footer's Explore links that are not already in the bar. A visitor is offered "Add Your Company Info"; a signed-in member gets their own profile
+// instead (it leads to the form when they have not added a company yet).
+const exploreLinks = (signedIn: boolean): NavLink[] => [
+  { label: "All Company Categories", href: "/contractors" },
+  { label: "Consultants & PMC", href: "/contractors/consultants-pmc" },
+  { label: "Architects", href: "/contractors/architects" },
+  { label: "Developers", href: "/contractors/developers" },
+  { label: "Suppliers", href: "/contractors/suppliers" },
+  { label: "Professionals", href: "/professionals" },
+  { label: "Equipment", href: "/equipment" },
+  signedIn ? { label: "View My Company Profile", href: "/my-company" } : { label: "Add Your Company Info", href: "/add-company" },
 ];
 
 export default function Header() {
@@ -184,6 +196,13 @@ export default function Header() {
                 </Link>
               ))}
               <NavDropdown
+                label="Explore"
+                groups={[{ links: exploreLinks(Boolean(session)) }]}
+                isOpen={openMenu === "Explore"}
+                onToggle={() => setOpenMenu(openMenu === "Explore" ? null : "Explore")}
+                onClose={() => setOpenMenu(null)}
+              />
+              <NavDropdown
                 label="Products"
                 groups={PRODUCTS_GROUPS}
                 isOpen={openMenu === "Products"}
@@ -232,6 +251,7 @@ export default function Header() {
                   {l.label}
                 </MobileLink>
               ))}
+              <MobileGroup title="Explore" links={exploreLinks(Boolean(session))} onNavigate={() => setMobileOpen(false)} />
               <MobileGroup title="Products" links={PRODUCTS_LINKS} onNavigate={() => setMobileOpen(false)} />
 
               {session && (
