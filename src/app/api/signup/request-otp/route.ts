@@ -4,12 +4,12 @@ import { isValidEmail } from "@/lib/email-domain";
 import { sendVerificationCode } from "@/lib/mail";
 import { OTP_RESEND_MS, OTP_TTL_MS, generateCode, hashCode } from "@/lib/otp";
 import { COUNTRIES, ROLE_LABELS, isMarket } from "@/lib/roles";
-import { allowSms, indianMobile, isValidIndianMobile, sendPhoneCode } from "@/lib/sms";
+import { allowSms, indianMobile, isValidIndianMobile } from "@/lib/sms";
 
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-// Step 1 of signup: validate the details, then email a one-time code - and, for an Indian (+91) mobile number on the add-your-details / view-contacts
-// sign-ups, SMS a second code to the phone. No account or session exists until every code is confirmed.
+// Step 1 of signup: validate the details, then email a one-time code. No SMS is sent, so the phone number is checked for format only.
+// No account or session exists until the emailed code is confirmed.
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const city = clean(body.city) || null;
   const country = clean(body.country) || "IN";
   const companyCountry = clean(body.companyCountry);   // the company's own country (Add company form), any ISO code
-  // Product sign-ups (intent "tender") hand over to the BidcoreAI app, which has its own flow; everything else also verifies an Indian mobile number.
+  // Outside product sign-ups (intent "tender"), an Indian (+91) number must be a valid 10-digit mobile.
   const intent = clean(body.intent);
   const mobile91 = intent === "tender" ? null : indianMobile(phone);
 
@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Cap how many codes one number or caller can request.
   if (mobile91) {
     const caller = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (!allowSms(`mobile:${mobile91}`, 5) || !allowSms(`ip:${caller}`, 20)) {
@@ -72,7 +73,6 @@ export async function POST(req: NextRequest) {
   }
 
   const code = generateCode();
-  const phoneCode = mobile91 ? generateCode() : null;
   const data = {
     codeHash: hashCode(email, code),
     payload: {
@@ -83,7 +83,6 @@ export async function POST(req: NextRequest) {
       companyName,
       city,
       country,
-      ...(mobile91 && phoneCode ? { phoneCodeHash: hashCode(`phone:${mobile91}`, phoneCode), mobile91 } : {}),
     },
     expiresAt: new Date(Date.now() + OTP_TTL_MS),
     attempts: 0,
@@ -109,18 +108,5 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (mobile91 && phoneCode) {
-    try {
-      await sendPhoneCode(mobile91, phoneCode);
-    } catch (err) {
-      console.error("[signup] verification SMS failed:", (err as Error).message);
-      await db.signupOtp.delete({ where: { email } }).catch(() => {});
-      return NextResponse.json(
-        { error: "We couldn't send the SMS code to that mobile number. Check the number and try again.", field: "phone" },
-        { status: 502 },
-      );
-    }
-  }
-
-  return NextResponse.json({ ok: true, phoneRequired: Boolean(mobile91) });
+  return NextResponse.json({ ok: true, phoneRequired: false });
 }

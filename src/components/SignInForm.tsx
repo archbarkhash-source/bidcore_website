@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { notifySessionChange } from "@/lib/use-session";
+import { showToast } from "@/components/Toaster";
 import type { ProductKey } from "@/lib/app-links";
 import { COUNTRIES, ROLE_LABELS, dialCodeFor, marketForCountry } from "@/lib/roles";
 
@@ -73,6 +74,7 @@ export default function SignInForm({
         return false;
       }
       setPhoneRequired(json.phoneRequired === true);
+      setCode("");
       setPhoneCode("");
       setCooldown(RESEND_SECONDS);
       return true;
@@ -97,9 +99,12 @@ export default function SignInForm({
       companyName: String(data.get("companyName") ?? ""),
       city: String(data.get("city") ?? ""),
     };
-    if (await requestCode(d)) {
+    // Back from "Change email" within the resend wait, with the same details: the code already sent still works.
+    if (cooldown > 0 && JSON.stringify(d) === JSON.stringify(details)) {
+      setFormError("");
+      setStep("code");
+    } else if (await requestCode(d)) {
       setDetails(d);
-      setCode("");
       setStep("code");
     }
   }
@@ -122,7 +127,8 @@ export default function SignInForm({
       }
       notifySessionChange();
       // Signed up on this website: continue here (the page they were sent from, or add the company's information).
-      const dest = next ?? (product ? "/add-company" : undefined);
+      const dest = next ?? (product || intent === "company" ? "/add-company" : undefined);
+      showToast(dest === "/add-company" ? "Sign-up successful! Now add your company details." : "Sign-up successful! You're signed in.");
       if (dest) {
         router.push(dest);
         return;
@@ -142,7 +148,7 @@ export default function SignInForm({
           {name ? `Welcome, ${name.split(" ")[0]}.` : "You're in."}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-emerald-700">
-          Your details are verified and you&apos;re signed in. Contact details are now visible across
+          Your email is verified and you&apos;re signed in. Contact details are now visible across
           the Bidcore directory.
         </p>
         <Link
@@ -197,6 +203,7 @@ export default function SignInForm({
             />
           </Field>
         )}
+        <p className="text-xs text-slate-500">Not received? Check your spam folder, then use Resend code. Only the newest code works.</p>
         {formError && <p className="text-sm text-red-600">{formError}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -311,9 +318,7 @@ export default function SignInForm({
       </div>
 
       <p className="text-xs text-slate-500">
-        {intent !== "tender" && country === "IN"
-          ? "We'll send a code to your email and an SMS code to your mobile number to confirm both are yours."
-          : "We'll email you a code to confirm the address is yours."}
+        We&apos;ll email you a code to confirm the address is yours.
       </p>
 
       {formError && <p className="text-sm text-red-600">{formError}</p>}
@@ -329,7 +334,7 @@ export default function SignInForm({
             ? "Start Free"
             : intent === "contacts"
               ? "Add My Details"
-              : "Add Company Details"}
+              : "Join Free"}
       </button>
     </form>
   );

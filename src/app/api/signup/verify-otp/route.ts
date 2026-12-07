@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     );
   }
   const p = otp.payload as unknown as Partial<Payload>;
-  // A mobile number was sent its own code at step 1: both codes must be right (a wrong guess of either counts toward the same attempt limit).
+  // Step 1 sends no SMS code at present. If a request does carry one, both codes must be right (a wrong guess of either counts toward the same attempt limit).
   const phoneCode = typeof body.phoneCode === "string" ? body.phoneCode.trim() : "";
   if (p.phoneCodeHash && p.mobile91 && !/^\d{6}$/.test(phoneCode)) {
     return NextResponse.json({ error: "Enter the 6-digit code sent by SMS to your mobile number.", field: "phoneCode" }, { status: 400 });

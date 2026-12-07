@@ -4,10 +4,10 @@ import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
 
 const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
   company: {
-    title: "Add Your Company Details",
+    title: "Join Free",
     body: (
       <>
-        Free, with no payment. Verify your email and mobile number with one-time codes, then list your company on Bidcore and manage its profile. You can discover companies today, and
+        Free, with no payment. Verify your email with a one-time code to sign up, then add your company to the Bidcore directory. You can discover companies today, and
         qualify for{" "}
         <Link href="/bid-board" className="text-brand-accent hover:underline">
           Bid Board
@@ -20,8 +20,8 @@ const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
     title: "Add Your Details to View Contacts",
     body: (
       <>
-        Free, with no payment and no credit card. Add your contact details and verify your email and
-        mobile number with one-time codes to see contact details across the Bidcore directory.
+        Free, with no payment and no credit card. Add your contact details and verify your email
+        with a one-time code to see contact details across the Bidcore directory.
       </>
     ),
   },
@@ -29,7 +29,7 @@ const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
     title: "Sign Up Free",
     body: (
       <>
-        Verify your email and mobile number with one-time codes to create your Bidcore account. It is free, with no credit card. You can then add your company
+        Verify your email with a one-time code to create your Bidcore account. It is free, with no credit card. You can then add your company
         information to the Bidcore directory and view contact details across it.
       </>
     ),

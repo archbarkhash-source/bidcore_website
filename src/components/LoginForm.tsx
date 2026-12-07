@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { notifySessionChange } from "@/lib/use-session";
+import { showToast } from "@/components/Toaster";
 
 const RESEND_SECONDS = 30;
 
@@ -16,6 +17,7 @@ export default function LoginForm({ next }: { next: string }) {
   const [noAccount, setNoAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [sentTo, setSentTo] = useState("");
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -39,7 +41,9 @@ export default function LoginForm({ next }: { next: string }) {
         setNoAccount(!!json.noAccount);
         return false;
       }
+      setCode("");
       setCooldown(RESEND_SECONDS);
+      setSentTo(email);
       return true;
     } catch {
       setError("Couldn't reach the server. Please try again.");
@@ -51,8 +55,8 @@ export default function LoginForm({ next }: { next: string }) {
 
   async function handleEmail(e: FormEvent) {
     e.preventDefault();
-    if (await sendCode()) {
-      setCode("");
+    // Back from "Change email" within the resend wait: the code already sent still works.
+    if ((cooldown > 0 && sentTo === email) || (await sendCode())) {
       setStep("code");
     }
   }
@@ -73,6 +77,7 @@ export default function LoginForm({ next }: { next: string }) {
         return;
       }
       notifySessionChange();
+      showToast("You're signed in.");
       router.push(next);
     } catch {
       setError("Couldn't reach the server. Please try again.");
@@ -105,6 +110,7 @@ export default function LoginForm({ next }: { next: string }) {
             placeholder="······"
           />
         </label>
+        <p className="text-xs text-slate-500">Not received? Check your spam folder, then use Resend code. Only the newest code works.</p>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <button

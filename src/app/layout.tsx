@@ -3,6 +3,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Toaster from "@/components/Toaster";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/bidcore-api";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <Toaster />
         {/* Vercel Web Analytics: page views and visitors, no cookies. Free on the Hobby plan up to 50,000 events a month; collection pauses at the limit, nothing is billed. */}
         <Analytics />
       </body>

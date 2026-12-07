@@ -1,5 +1,5 @@
 // Choices on the "Request a Demo" form, shared by the form (client) and the API route (server validation).
-export const DEMO_ROLES = ["EPC / General Contractor", "Subcontractor", "Developer / Owner", "Consultant / PMC", "Supplier / Manufacturer", "Other"];
+export const DEMO_ROLES = ["EPC / General Contractor", "Subcontractor", "Developer / Owner", "Consultant / PMC", "Project Coordinator", "Supplier / Manufacturer", "Other"];
 export const DEMO_INTERESTS = ["Tender Connect", "Scale", "Sync", "Custom solutions / integration", "Not sure yet"];
 
 /** The product names before "BidcoreAI" was dropped from them. Old links and open forms still send these, so they are mapped to the current name. */

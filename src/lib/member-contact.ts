@@ -1,5 +1,5 @@
 // The contact person a member names on the Add company form (who receives tender invites): name and designation. Their e-mail and mobile are the member's own,
-// verified by one-time codes at sign-up, so they are not stored again here. Kept outside prisma/schema.prisma on purpose (like the directory tables), so the table is
+// given at sign-up (the e-mail verified by a one-time code), so they are not stored again here. Kept outside prisma/schema.prisma on purpose (like the directory tables), so the table is
 // created on first use and no `prisma db push` is needed before a deploy.
 import { db } from "@/lib/db";
 

@@ -1,4 +1,4 @@
-// Phone-number OTP by SMS (MSG91). Used only for Indian (+91) numbers on the "add your details" / "view contacts" sign-ups.
+// Phone-number OTP by SMS (MSG91). No SMS is sent at present: sign-up verifies the email only and uses just the number checks and the rate limit below.
 //
 // MSG91 needs a DLT-approved OTP template that contains ##OTP##. Set in the host's environment (never committed):
 //   MSG91_AUTH_KEY     your MSG91 auth key

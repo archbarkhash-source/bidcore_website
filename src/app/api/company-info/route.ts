@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     .filter(Boolean)
     .slice(0, 15);
   const listed = body.listed !== false;
-  // The point of contact for tender invites. Their e-mail and mobile are the member's own, verified by one-time codes.
+  // The point of contact for tender invites. Their e-mail and mobile are the member's own; the e-mail is verified by a one-time code, the mobile is not.
   const contactName = clean(body.contactName, 120) || null;
   const designation = clean(body.designation, 100) || null;
 

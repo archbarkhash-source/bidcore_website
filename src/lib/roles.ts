@@ -10,6 +10,7 @@ export const ROLES: { code: string; label: string }[] = [
   { code: "VENDOR", label: "Vendor / Supplier" },
   { code: "INTERIOR_DESIGNER", label: "Interior Designer" },
   { code: "CONSULTANT", label: "Consultant / PMC" },
+  { code: "PROJECT_COORDINATOR", label: "Project Coordinator" }, // website only: the app has no such category
   { code: "EQUIPMENT_OWNER", label: "Equipment owner / rental" },
   { code: "OTHER", label: "Other" },
 ];

@@ -71,7 +71,7 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
           <Link href={`/sign-in?intent=contacts&next=${encodeURIComponent(next)}`} className="font-semibold text-brand-accent hover:underline">
             Sign up free to view contact
           </Link>{" "}
-          — verify your email and mobile number once and see contact details across the Bidcore directory. Already a member?{" "}
+          — verify your email once and see contact details across the Bidcore directory. Already a member?{" "}
           <Link href="/login" className="font-medium text-brand-accent hover:underline">
             Sign in
           </Link>

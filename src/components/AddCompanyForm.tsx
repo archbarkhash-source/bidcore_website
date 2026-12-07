@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { notifySessionChange, useSession } from "@/lib/use-session";
+import { showToast } from "@/components/Toaster";
 import { COMPANY_TYPES, STATES } from "@/lib/data";
 import { COUNTRIES, dialCodeFor, marketForCountry } from "@/lib/roles";
 
-// One page to add a company to the Bidcore directory: the company, and the person to contact for tender invites (name, designation, verified email and mobile).
-// There is no app account to create. Verifying the e-mail and the mobile number with one-time codes is what keeps the directory real; the saved company is copied to
+// One page to add a company to the Bidcore directory: the company, and the person to contact for tender invites (name, designation, verified email, mobile).
+// There is no app account to create. Verifying the e-mail with a one-time code is what keeps the directory real (the mobile number is not verified); the saved company is copied to
 // the BidcoreAI India contractor database (api/company-info), where the Add Tenderers search finds it.
 
 interface Card {
@@ -50,13 +51,22 @@ export default function AddCompanyForm() {
   const [dialOf, setDialOf] = useState("IN"); // the country whose dial code the phone number uses (follows the company country until changed)
   const [phoneRequired, setPhoneRequired] = useState(false); // an SMS code is sent only to +91 mobiles
   const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0); // seconds until another code can be asked for
   const [error, setError] = useState("");
   const [field, setField] = useState("");
   const [done, setDone] = useState<null | { listedInDirectory: boolean }>(null);
+  const verifiedHere = useRef(false); // signed in from this form: what was typed must not be replaced by what the server holds
+  const sentTo = useRef(""); // email and mobile the last code was asked for
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   // A signed-in member sees what they saved before (and is already verified).
   useEffect(() => {
-    if (!session) return;
+    if (!session || verifiedHere.current) return;
     fetch("/api/company-info")
       .then((r) => r.json())
       .then((d) => {
@@ -120,6 +130,8 @@ export default function AddCompanyForm() {
       return;
     }
     setDone({ listedInDirectory: !!json.listedInDirectory });
+    const saved = json.listedInDirectory ? "Company added to the contractor directory." : "Company details saved.";
+    showToast(verifiedHere.current ? `Sign-up successful! ${saved}` : saved);
   }
 
   async function requestCode() {
@@ -140,11 +152,14 @@ export default function AddCompanyForm() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "We couldn't send the codes. Please try again.");
+      setError(json.error ?? "We couldn't send the code. Please try again.");
       setField(json.field ?? "");
       return false;
     }
     setPhoneRequired(json.phoneRequired === true);
+    setCode("");
+    setCooldown(30);
+    sentTo.current = `${contact.email} ${phoneFull}`;
     return true;
   }
 
@@ -156,7 +171,8 @@ export default function AddCompanyForm() {
     try {
       if (session) {
         await save();
-      } else if (await requestCode()) {
+        // Back from "Change details" within the resend wait: the code already sent still works.
+      } else if ((cooldown > 0 && sentTo.current === `${contact.email} ${phoneFull}`) || (await requestCode())) {
         setStep("codes");
       }
     } catch {
@@ -181,6 +197,8 @@ export default function AddCompanyForm() {
         setError(json.error ?? "Verification failed. Please try again.");
         return;
       }
+      verifiedHere.current = true;
+      setLoaded(true);
       notifySessionChange();
       await save();
     } catch {
@@ -195,7 +213,7 @@ export default function AddCompanyForm() {
   if (done) {
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-8">
-        <h2 className="text-lg font-semibold text-emerald-800">Your company is added to the Bidcore directory.</h2>
+        <h2 className="text-lg font-semibold text-emerald-800">{done.listedInDirectory ? "Your company is added to the Bidcore directory." : "Your company details are saved."}</h2>
         <p className="mt-2 text-sm text-emerald-700">
           {done.listedInDirectory
             ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. Your phone and email are never shown.`
@@ -254,6 +272,7 @@ export default function AddCompanyForm() {
           />
         </label>
         )}
+        <p className="text-xs text-slate-500">Not received? Check your spam folder, then use Resend code. Only the newest code works.</p>
         {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -264,7 +283,7 @@ export default function AddCompanyForm() {
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || cooldown > 0}
             onClick={async () => {
               setError("");
               setBusy(true);
@@ -276,7 +295,7 @@ export default function AddCompanyForm() {
             }}
             className="text-sm font-medium text-slate-600 hover:text-brand-accent disabled:opacity-50"
           >
-            Resend codes
+            {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
           </button>
           <button
             type="button"
@@ -422,7 +441,7 @@ export default function AddCompanyForm() {
             </>
           )}
         </div>
-        {!session && <p className="text-xs text-slate-500">We send a code to this email{dialOf === "IN" ? " and an SMS code to this mobile number" : ""} to confirm {dialOf === "IN" ? "both are" : "it is"} real. No account or payment is needed.</p>}
+        {!session && <p className="text-xs text-slate-500">We send a code to this email to confirm it is real. No account or payment is needed.</p>}
       </section>
 
       <label className="flex items-start gap-2.5 text-sm text-slate-700">
