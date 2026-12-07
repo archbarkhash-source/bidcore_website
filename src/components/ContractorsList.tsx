@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import ContractorCards from "@/components/ContractorCards";
 import { DIRECTORY_CITIES, DIRECTORY_TYPES } from "@/lib/directory-core";
+import { db } from "@/lib/db";
 import { listDirectory } from "@/lib/directory";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { STATES } from "@/lib/data";
@@ -30,7 +31,10 @@ export default async function ContractorsList({
 }) {
   const f = { q: one(sp.q), state: one(sp.state), city: one(sp.city) ?? preset.city, type: one(sp.type) ?? preset.type, page: one(sp.page) ?? "1", page_size: "24" };
   const page = Number(f.page) || 1;
-  const member = Boolean(readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value));
+  const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
+  const member = Boolean(userId);
+  // a member who has already added their company is not asked to add it again
+  const added = userId ? Boolean(await db.memberCompany.findUnique({ where: { userId }, select: { userId: true } }).catch(() => null)) : false;
   const res = await listDirectory({ q: f.q, city: f.city, state: f.state, type: f.type, page, page_size: 24 }, member);
   const link = (p: number) => {
     const qs = new URLSearchParams();
@@ -45,9 +49,11 @@ export default async function ContractorsList({
           <h1 className="text-2xl font-bold text-slate-900">{heading}</h1>
           <p className="mt-1 text-sm text-slate-500">{intro}</p>
         </div>
-        <Link href="/add-company" className="rounded-full bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
-          + Add your company info
-        </Link>
+        {!added && (
+          <Link href="/add-company" className="rounded-full bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
+            + Add your company info
+          </Link>
+        )}
       </div>
 
       <form method="get" action="/contractors" className="mt-6 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -89,19 +95,26 @@ export default async function ContractorsList({
 
       {!res.ok ? (
         <p className="mt-8 text-sm text-slate-600">
-          Companies are temporarily unavailable. Please try again in a few minutes. You can still{" "}
-          <Link href="/add-company" className="font-medium text-brand-accent hover:underline">
-            add your company info
-          </Link>
-          .
+          Companies are temporarily unavailable. Please try again in a few minutes.
+          {!added && (
+            <>
+              {" "}You can still{" "}
+              <Link href="/add-company" className="font-medium text-brand-accent hover:underline">
+                add your company info
+              </Link>
+              .
+            </>
+          )}
         </p>
       ) : res.data.items.length === 0 ? (
         <div className="mt-8 rounded-lg border border-slate-200 bg-white p-8 text-center">
           <p className="font-medium text-slate-800">No companies to show yet.</p>
-          <p className="mt-1 text-sm text-slate-500">Try a different search or filter, or add your own company.</p>
-          <Link href="/add-company" className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2 text-sm font-semibold text-white hover:bg-brand-accent-light">
-            Add your company info
-          </Link>
+          <p className="mt-1 text-sm text-slate-500">{added ? "Try a different search or filter." : "Try a different search or filter, or add your own company."}</p>
+          {!added && (
+            <Link href="/add-company" className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2 text-sm font-semibold text-white hover:bg-brand-accent-light">
+              Add your company info
+            </Link>
+          )}
         </div>
       ) : (
         <>

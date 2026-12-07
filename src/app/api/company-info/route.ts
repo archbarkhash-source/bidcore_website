@@ -7,7 +7,7 @@ import { COUNTRIES } from "@/lib/roles";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { payloadFor, pushContractor } from "@/lib/contractor-sync";
 import { memberDirectorySlug, setMemberDirectoryContact, syncMemberDirectory } from "@/lib/directory";
-import { shownContact } from "@/lib/directory-core";
+import { directoryTypeFor, shownContact } from "@/lib/directory-core";
 import { readContactChoice, readMemberContact, saveContactChoice, saveMemberContact } from "@/lib/member-contact";
 import { readMemberIdentifiers, saveMemberIdentifiers } from "@/lib/member-identifiers";
 import { parseMemberIdentifiers } from "@/lib/ni-identity-core";
@@ -123,11 +123,29 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, synced, listedInDirectory, company: saved });
 }
 
-// Show or hide the member's own phone and e-mail on their directory listing (the switches on My Company).
+// Publish the member's saved company to the directory, or take it off. Nothing else about the company changes.
+async function setListed(user: NonNullable<Awaited<ReturnType<typeof currentUser>>>, listed: boolean) {
+  const card = await db.memberCompany.findUnique({ where: { userId: user.id } });
+  if (!card) return NextResponse.json({ error: "Add your company details first." }, { status: 404 });
+  if (listed && !directoryTypeFor(card.companyType)) return NextResponse.json({ error: "Choose a company type first: open Edit details." }, { status: 400 });
+  const before = await memberDirectorySlug(user.id);
+  await db.memberCompany.update({ where: { userId: user.id }, data: { listed } });
+  const { companyName, companyType, city, state, trades, website } = card;
+  const country = (await readMemberContact(user.id))?.country ?? "IN";
+  const published = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, ...shownContact(user, await readContactChoice(user.id)) });
+  const slug = await memberDirectorySlug(user.id);
+  if (published !== listed || Boolean(slug) !== listed) return NextResponse.json({ error: "This could not be changed right now. Please try again." }, { status: 503 });
+  const path = slug ?? before;
+  if (path) revalidatePath(`/contractor/${path}`);
+  return NextResponse.json({ ok: true });
+}
+
+// The switches on My Company: { listed } publishes or unpublishes the company; { showPhone, showEmail } shows or hides the member's own contact.
 export async function PATCH(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   const body = await req.json().catch(() => null);
+  if (typeof body?.listed === "boolean") return setListed(user, body.listed);
   if (typeof body?.showPhone !== "boolean" || typeof body?.showEmail !== "boolean") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   const choice = { showPhone: body.showPhone, showEmail: body.showEmail };
   const saved = await saveContactChoice(user.id, choice);

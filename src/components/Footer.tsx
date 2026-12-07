@@ -70,9 +70,10 @@ export default function Footer() {
         { label: "Architects", href: "/contractors/architects" },
         { label: "Developers", href: "/contractors/developers" },
         { label: "Suppliers", href: "/contractors/suppliers" },
-        { label: "Add Your Company Info", href: "/add-company" },
         { label: "Professionals", href: "/professionals" },
         { label: "Equipment", href: "/equipment" },
+        { label: "View My Company Profile", href: "/my-company" },
+        { label: "Add Your Company Info", href: "/add-company" },
       ],
     },
     {
