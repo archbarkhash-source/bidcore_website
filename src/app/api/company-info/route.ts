@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -5,8 +6,9 @@ import { COMPANY_TYPES, STATES } from "@/lib/data";
 import { COUNTRIES } from "@/lib/roles";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { payloadFor, pushContractor } from "@/lib/contractor-sync";
-import { syncMemberDirectory } from "@/lib/directory";
-import { readMemberContact, saveMemberContact } from "@/lib/member-contact";
+import { memberDirectorySlug, setMemberDirectoryContact, syncMemberDirectory } from "@/lib/directory";
+import { shownContact } from "@/lib/directory-core";
+import { readContactChoice, readMemberContact, saveContactChoice, saveMemberContact } from "@/lib/member-contact";
 import { readMemberIdentifiers, saveMemberIdentifiers } from "@/lib/member-identifiers";
 import { parseMemberIdentifiers } from "@/lib/ni-identity-core";
 
@@ -26,6 +28,7 @@ export async function GET() {
   const identifiers = await readMemberIdentifiers(user.id);   // the member's own optional CIN / GSTIN, shown to them only
   return NextResponse.json({
     contact,
+    contactChoice: await readContactChoice(user.id),
     identifiers,
     company: saved ?? {
       companyName: user.companyName,
@@ -99,7 +102,15 @@ export async function POST(req: NextRequest) {
 
   await saveMemberContact(user.id, { contactName, designation, country });
   await saveMemberIdentifiers(user.id, { cin: ids.cin, gstin: ids.gstin });
-  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country });
+  const stored = await readContactChoice(user.id);
+  const choice = {
+    showPhone: typeof body.showPhone === "boolean" ? body.showPhone : stored.showPhone,
+    showEmail: typeof body.showEmail === "boolean" ? body.showEmail : stored.showEmail,
+  };
+  await saveContactChoice(user.id, choice);
+  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, ...shownContact(user, choice) });
+  const slug = await memberDirectorySlug(user.id);
+  if (slug) revalidatePath(`/contractor/${slug}`);
   const synced = await pushContractor({
     ...payloadFor({ id: user.id, email: user.email, companyName, role: companyType ?? user.role, city, name: contactName ?? user.name, phone: user.phone }),
     contact_designation: designation,
@@ -110,4 +121,18 @@ export async function POST(req: NextRequest) {
     listed,
   });
   return NextResponse.json({ ok: true, synced, listedInDirectory, company: saved });
+}
+
+// Show or hide the member's own phone and e-mail on their directory listing (the switches on My Company).
+export async function PATCH(req: NextRequest) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  if (typeof body?.showPhone !== "boolean" || typeof body?.showEmail !== "boolean") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  const choice = { showPhone: body.showPhone, showEmail: body.showEmail };
+  const saved = await saveContactChoice(user.id, choice);
+  const listing = saved ? await setMemberDirectoryContact(user.id, shownContact(user, choice)) : null;
+  if (!listing?.ok) return NextResponse.json({ error: "Your choice could not be saved right now. Please try again." }, { status: 503 });
+  if (listing.slug) revalidatePath(`/contractor/${listing.slug}`);
+  return NextResponse.json({ ok: true });
 }

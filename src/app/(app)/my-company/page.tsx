@@ -1,79 +1,66 @@
 import Link from "next/link";
-import { CheckCircle2, Circle } from "lucide-react";
-import { COMPANIES, getState, CITIES } from "@/lib/data";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import ContactChoiceForm from "@/components/ContactChoiceForm";
+import { db } from "@/lib/db";
+import { memberDirectorySlug } from "@/lib/directory";
+import { readContactChoice } from "@/lib/member-contact";
+import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 
-const DEMO_COMPANY_SLUG = "chennai-civil-builders";
+export const dynamic = "force-dynamic";
 
-export default function MyCompanyPage() {
-  const company = COMPANIES.find((c) => c.slug === DEMO_COMPANY_SLUG)!;
-  const state = getState(company.stateSlug);
-  const city = CITIES.find((c) => c.slug === company.citySlug)?.name ?? company.citySlug;
+// The signed-in member's own saved company. A visitor, or a member who has not added one, goes to the Add company form.
+export default async function MyCompanyPage() {
+  const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
+  const company = userId ? await db.memberCompany.findUnique({ where: { userId } }) : null;
+  if (!userId || !company) redirect("/add-company");
+  const slug = await memberDirectorySlug(userId);
+  const user = await db.user.findUnique({ where: { id: userId }, select: { phone: true, email: true } });
+  const choice = await readContactChoice(userId);
 
-  const sections = [
-    { label: "Company Information", done: true },
-    { label: "Services", done: company.specializations.length > 0 },
-    { label: "Locations", done: !!company.operatingLocations?.length },
-    { label: "Projects", done: !!company.projectCount },
-    { label: "Contacts", done: !!(company.email || company.phone) },
-    { label: "Website", done: !!company.website },
-    { label: "Certifications", done: false },
-  ];
-  const completion = Math.round(
-    (sections.filter((s) => s.done).length / sections.length) * 100
-  );
+  const rows = [
+    ["Company type", company.companyType],
+    ["Location", [company.city, company.state].filter(Boolean).join(", ")],
+    ["Trades", company.trades.join(", ")],
+    ["Website", company.website],
+    ["About", company.about],
+  ].filter((r): r is [string, string] => Boolean(r[1]));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Your Company Profile</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {company.name}, {city}, {state?.name}
-          </p>
-        </div>
-        <Link
-          href={`/companies/${company.stateSlug}/${company.slug}`}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-brand-navy hover:text-brand-navy"
-        >
-          View Public Profile
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <h1 className="text-2xl font-bold text-slate-900">My Company</h1>
+
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6">
+        <h2 className="text-lg font-semibold text-brand-navy">{company.companyName}</h2>
+        <dl className="mt-4 space-y-3 text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="sm:flex sm:gap-4">
+              <dt className="shrink-0 text-slate-500 sm:w-32">{label}</dt>
+              <dd className="break-words text-slate-800">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      {user && <ContactChoiceForm phone={user.phone} email={user.email} initial={choice} />}
+
+      <p className="mt-4 text-sm text-slate-600">
+        {slug
+          ? "Your company is listed under Find Contractors."
+          : company.listed
+            ? "Your company is not in Find Contractors yet. Open Edit details and press Save company information."
+            : "You chose not to show your company in Find Contractors."}
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {slug && (
+          <Link href={`/contractor/${slug}`} className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+            View public profile
+          </Link>
+        )}
+        <Link href="/add-company" className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-navy hover:text-brand-navy">
+          Edit details
         </Link>
-      </div>
-
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-700">Profile completion</p>
-          <p className="text-sm font-bold text-brand-navy">{completion}%</p>
-        </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-brand-accent transition-all"
-            style={{ width: `${completion}%` }}
-          />
-        </div>
-        <p className="mt-2 text-sm text-slate-500">
-          Complete your profile to improve visibility to developers and partners.
-        </p>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {sections.map((section) => (
-          <div
-            key={section.label}
-            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3.5"
-          >
-            <span className="flex items-center gap-2.5 text-sm font-medium text-slate-800">
-              {section.done ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <Circle className="h-4 w-4 text-slate-300" />
-              )}
-              {section.label}
-            </span>
-            <button className="text-xs font-medium text-brand-navy hover:underline">
-              {section.done ? "Edit" : "Add"}
-            </button>
-          </div>
-        ))}
       </div>
     </div>
   );

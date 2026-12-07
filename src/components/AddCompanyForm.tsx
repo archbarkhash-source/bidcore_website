@@ -45,6 +45,7 @@ export default function AddCompanyForm() {
   const [card, setCard] = useState<Card>(EMPTY);
   const [contact, setContact] = useState({ name: "", designation: "", email: "", phone: "" });
   const [loaded, setLoaded] = useState(false);
+  const [show, setShow] = useState({ showPhone: true, showEmail: true }); // phone and e-mail are shown unless the member hides them
   const [step, setStep] = useState<"form" | "codes">("form");
   const [code, setCode] = useState("");
   const [phoneCode, setPhoneCode] = useState("");
@@ -87,6 +88,7 @@ export default function AddCompanyForm() {
           });
         const idn = d.identifiers;
         if (idn) setCard((x) => ({ ...x, cin: idn.cin ?? "", gstin: idn.gstin ?? "" }));
+        if (d.contactChoice) setShow(d.contactChoice);
         const k = d.contact;
         if (k) setContact((x) => ({ ...x, name: k.contactName ?? "", designation: k.designation ?? "" }));
         if (k?.country) {
@@ -120,6 +122,7 @@ export default function AddCompanyForm() {
           .filter(Boolean),
         contactName,
         designation: contact.designation,
+        ...show,
       }),
     });
     const json = await res.json();
@@ -130,7 +133,7 @@ export default function AddCompanyForm() {
       return;
     }
     setDone({ listedInDirectory: !!json.listedInDirectory });
-    const saved = json.listedInDirectory ? "Company added to the contractor directory." : "Company details saved.";
+    const saved = json.listedInDirectory ? "Company added to the Bidcore directory." : "Company details saved.";
     showToast(verifiedHere.current ? `Sign-up successful! ${saved}` : saved);
   }
 
@@ -216,11 +219,14 @@ export default function AddCompanyForm() {
         <h2 className="text-lg font-semibold text-emerald-800">{done.listedInDirectory ? "Your company is added to the Bidcore directory." : "Your company details are saved."}</h2>
         <p className="mt-2 text-sm text-emerald-700">
           {done.listedInDirectory
-            ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. Your phone and email are never shown.`
-            : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, because that list is for EPC, general, specialty and design-build contractors, or because you chose not to list it.`}
+            ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. ${show.showPhone && show.showEmail ? "Signed-in members can see your phone and email." : show.showPhone ? "Signed-in members can see your phone; your email is hidden." : show.showEmail ? "Signed-in members can see your email; your phone is hidden." : "Your phone and email are hidden."}`
+            : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, either because you chose not to list it or because the directory could not be updated; save again to retry.`}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/contractors" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+          <Link href="/my-company" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+            View my company
+          </Link>
+          <Link href="/contractors" className="px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent">
             Find contractors
           </Link>
           <button onClick={() => setDone(null)} className="px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent">
@@ -394,7 +400,7 @@ export default function AddCompanyForm() {
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Point of contact for tender invites</h2>
           <p className="mt-1 text-sm text-slate-500">
-            The person who should receive tender invitations. Shown to signed-in contractors who invite tenderers on Tender Connect, never on the public website.
+            The person who should receive tender invitations. Their name and designation are never on the public website; for phone and email, see the choice below.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -448,9 +454,23 @@ export default function AddCompanyForm() {
         <input type="checkbox" className="mt-1" checked={card.listed} onChange={(e) => set("listed", e.target.checked)} />
         <span>
           Show my company on Bidcore.in.
-          <span className="block text-xs text-slate-500">Name, type, location, trades and website only. Never your phone or email.</span>
+          <span className="block text-xs text-slate-500">Name, type, location, trades and website, plus the contact details you tick below.</span>
         </span>
       </label>
+
+      {card.listed && (
+        <fieldset className="space-y-2 pl-6 text-sm text-slate-700">
+          <label className="flex items-center gap-2.5">
+            <input type="checkbox" checked={show.showPhone} onChange={(e) => setShow({ ...show, showPhone: e.target.checked })} />
+            Show my phone number
+          </label>
+          <label className="flex items-center gap-2.5">
+            <input type="checkbox" checked={show.showEmail} onChange={(e) => setShow({ ...show, showEmail: e.target.checked })} />
+            Show my email address
+          </label>
+          <p className="text-xs text-slate-500">Signed-in members see them in full; visitors see only a blurred part. Untick to hide.</p>
+        </fieldset>
+      )}
 
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 

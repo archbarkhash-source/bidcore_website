@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useSession } from "@/lib/use-session";
@@ -15,29 +15,34 @@ interface RealContact extends MaskedContact {
   website: string | null;
 }
 
-// Contact block of a Bidcore directory company. Visitors see the masked copy from the public API (blurred); a signed-in member opens the real values, which
-// are fetched on request and never part of the cached page.
+// Contact block of a Bidcore directory company. Visitors see the masked copy from the public API (blurred); a signed-in member sees the real values, which
+// are fetched separately and never part of the cached page.
 export default function DirectoryContact({ slug, masked }: { slug: string; masked: MaskedContact }) {
   const session = useSession();
-  const [real, setReal] = useState<RealContact | null>(null);
-  const [busy, setBusy] = useState(false);
+  const signedIn = Boolean(session);
+  const [opened, setOpened] = useState<RealContact | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  async function reveal() {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/contractors/contact?slug=${encodeURIComponent(slug)}`);
-      const body = await res.json().catch(() => ({}));
-      if (res.ok) setReal(body.contact);
-      else setError(body.error ?? "Contact details are not available right now.");
-    } catch {
-      setError("Contact details are not available right now.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  // A signed-in member gets the contact straight away. The server records the opening and applies the daily limit.
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    const unavailable = "Contact details are not available right now.";
+    fetch(`/api/contractors/contact?slug=${encodeURIComponent(slug)}`)
+      .then(async (res) => {
+        const body = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (res.ok) setOpened(body.contact);
+        else setError(body.error ?? unavailable);
+      })
+      .catch(() => !cancelled && setError(unavailable));
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, slug, attempt]);
 
+  const real = signedIn ? opened : null;
   const shown = real ?? masked;
   const blurred = real ? "" : "select-none blur-[5px]";
   const next = `/contractor/${slug}`;
@@ -72,23 +77,28 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
             Sign up free to view contact
           </Link>{" "}
           — verify your email once and see contact details across the Bidcore directory. Already a member?{" "}
-          <Link href="/login" className="font-medium text-brand-accent hover:underline">
+          <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-brand-accent hover:underline">
             Sign in
           </Link>
           .
         </div>
       )}
-      {!real && session && (
-        <button
-          type="button"
-          onClick={reveal}
-          disabled={busy}
-          className="mt-4 rounded-full bg-brand-navy px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-        >
-          {busy ? "Opening…" : "View contact"}
-        </button>
+      {!real && signedIn && !error && <p className="mt-4 text-sm text-slate-500">Opening contact…</p>}
+      {!real && signedIn && error && (
+        <p className="mt-3 text-sm text-red-600">
+          {error}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAttempt((n) => n + 1);
+            }}
+            className="font-medium underline"
+          >
+            Try again
+          </button>
+        </p>
       )}
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       <p className="mt-4 text-xs text-slate-400">Company contact details as the company publishes them. Not your company? Tell us and we will remove or correct it.</p>
     </div>
   );

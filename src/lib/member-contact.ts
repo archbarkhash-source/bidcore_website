@@ -2,6 +2,7 @@
 // given at sign-up (the e-mail verified by a one-time code), so they are not stored again here. Kept outside prisma/schema.prisma on purpose (like the directory tables), so the table is
 // created on first use and no `prisma db push` is needed before a deploy.
 import { db } from "@/lib/db";
+import type { ContactChoice } from "@/lib/directory-core";
 
 const SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS member_company_contacts (
   user_id      TEXT PRIMARY KEY,
@@ -16,6 +17,8 @@ async function ensureTable() {
   if (ready) return;
   await db.$executeRawUnsafe(SCHEMA_SQL);
   await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS country TEXT`); // tables made before the Country field existed
+  await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS show_phone BOOLEAN NOT NULL DEFAULT TRUE`);
+  await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS show_email BOOLEAN NOT NULL DEFAULT TRUE`);
   ready = true;
 }
 
@@ -52,5 +55,32 @@ export async function readMemberContact(userId: string): Promise<MemberContact |
     return rows[0] ? { contactName: rows[0].contact_name, designation: rows[0].designation, country: rows[0].country } : null;
   } catch {
     return null;
+  }
+}
+
+/** Both shown for a member who has not chosen. If the choice cannot be read, both are treated as hidden, so a hidden number is never published by mistake. */
+export async function readContactChoice(userId: string): Promise<ContactChoice> {
+  try {
+    await ensureTable();
+    const rows = await db.$queryRawUnsafe<{ show_phone: boolean; show_email: boolean }[]>(`SELECT show_phone, show_email FROM member_company_contacts WHERE user_id = $1`, userId);
+    return rows[0] ? { showPhone: rows[0].show_phone, showEmail: rows[0].show_email } : { showPhone: true, showEmail: true };
+  } catch {
+    return { showPhone: false, showEmail: false };
+  }
+}
+
+export async function saveContactChoice(userId: string, c: ContactChoice): Promise<boolean> {
+  try {
+    await ensureTable();
+    await db.$executeRawUnsafe(
+      `INSERT INTO member_company_contacts (user_id, show_phone, show_email) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET show_phone = EXCLUDED.show_phone, show_email = EXCLUDED.show_email, updated_at = now()`,
+      userId,
+      c.showPhone,
+      c.showEmail,
+    );
+    return true;
+  } catch {
+    return false;
   }
 }

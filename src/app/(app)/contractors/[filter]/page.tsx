@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import ContractorsList, { type SP } from "@/components/ContractorsList";
 import { CONTRACTOR_CATEGORIES, categoryOf } from "@/lib/contractor-categories";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic"; // signed-in members get real contacts: never cache
 export const dynamicParams = false; // only the listed categories exist; any other address is a 404
 
 export const generateStaticParams = () => CONTRACTOR_CATEGORIES.map((c) => ({ filter: c.slug }));

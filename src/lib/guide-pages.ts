@@ -60,7 +60,7 @@ export const GUIDE_PAGES: GuidePage[] = [
     ],
     faqs: [
       { q: "What is construction bidding software?", a: "Software that helps a contractor manage the bidding of a project: packaging the scope, inviting subcontractors, tracking their answers, comparing quotations and preparing the proposal." },
-      { q: "Can I invite contractors I do not know yet?", a: "Yes. The Bidcore contractor directory lists EPC contractors, subcontractors and design-build contractors, starting with Mumbai and Delhi. Bidcore sends the invitation, so you do not need their e-mail address." },
+      { q: "Can I invite contractors I do not know yet?", a: "Yes. The Bidcore directory lists EPC contractors, subcontractors and design-build contractors, starting with Mumbai and Delhi, as well as consultants, architects, developers and suppliers who add their company. Bidcore sends the invitation, so you do not need their e-mail address." },
       { q: "Do contractors need to install anything to respond?", a: "No. They open the invitation link, confirm their e-mail address with a code, and answer on bidcore.in." },
       { q: "Is my contact information shared with contractors?", a: "Contractors' e-mail and phone are not shared with you unless they choose to approve it, and yours are not shared unless you choose to." },
       { q: "Does it work outside India?", a: "India is the live market today. For other Asian countries, see our page on construction software for Asia." },

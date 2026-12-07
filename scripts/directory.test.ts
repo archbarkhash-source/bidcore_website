@@ -1,7 +1,7 @@
 // Unit tests for the contractor directory's pure rules (no database, no network). Run: npm run test:directory
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanEmail, cleanPhone, directoryTypeFor, keyOf, maskAddress, maskEmail, maskPhone, normaliseWebsite, publicContact, slugify } from "../src/lib/directory-core";
+import { cleanEmail, cleanPhone, directoryTypeFor, keyOf, maskAddress, maskEmail, maskPhone, normaliseWebsite, publicContact, shownContact, slugify } from "../src/lib/directory-core";
 
 test("masks hide the real values", () => {
   assert.equal(maskPhone("+91 22 2575 1000"), "+91 22******00");
@@ -42,9 +42,21 @@ test("a company is one row by website host, else by name + city", () => {
   assert.equal(slugify("!!!"), "company");
 });
 
+test("a member's phone and e-mail go to the directory only when not hidden", () => {
+  const user = { phone: "+91 98765 43210", email: "A@Example.com" };
+  assert.deepEqual(shownContact(user, { showPhone: true, showEmail: true }), { phone: "+91 98765 43210", email: "a@example.com" });
+  assert.deepEqual(shownContact(user, { showPhone: false, showEmail: true }), { phone: null, email: "a@example.com" });
+  assert.deepEqual(shownContact(user, { showPhone: true, showEmail: false }), { phone: "+91 98765 43210", email: null });
+  assert.deepEqual(shownContact(user, { showPhone: false, showEmail: false }), { phone: null, email: null });
+});
+
 test("a member's company type maps to a directory type, or none", () => {
   for (const t of ["EPC Contractor", "General Contractor", "Civil Contractor", "Building Contractor", "Infrastructure Contractor", "Structural Contractor"]) assert.equal(directoryTypeFor(t), "EPC Contractor", t);
   for (const t of ["MEP Contractor", "Electrical Contractor", "Plumbing Contractor", "Interior Contractor", "Subcontractor", "Specialty Contractor"]) assert.equal(directoryTypeFor(t), "Subcontractor", t);
   assert.equal(directoryTypeFor("Design-Build Contractor"), "Design-Build Contractor");
-  for (const t of ["Architect", "Supplier", "Real Estate Developer", "Construction Consultant", "PMC", "", null, undefined]) assert.equal(directoryTypeFor(t), null, String(t));
+  for (const t of ["Supplier", "Electrical Supplier", "Plumbing & Sanitary Supplier", "HVAC Supplier", "Building Material Supplier"]) assert.equal(directoryTypeFor(t), "Supplier", t);
+  for (const t of ["Construction Consultant", "PMC"]) assert.equal(directoryTypeFor(t), "Consultant / PMC", t);
+  assert.equal(directoryTypeFor("Architect"), "Architect");
+  assert.equal(directoryTypeFor("Real Estate Developer"), "Developer");
+  for (const t of ["Something else", "", null, undefined]) assert.equal(directoryTypeFor(t), null, String(t));
 });

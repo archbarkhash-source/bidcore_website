@@ -1,15 +1,18 @@
-// Bidcore contractor directory: the pure rules (no database, no network) so they can be unit-tested. EPC contractors, subcontractors and design-build contractors
-// listed from public business information. The public pages only ever get the MASKED contact; the real values are released by src/lib/directory.ts to a signed-in member.
+// Bidcore company directory: the pure rules (no database, no network) so they can be unit-tested. Contractors listed from public business information, and
+// members' own companies of every category. The public pages only ever get the MASKED contact; the real values are released by src/lib/directory.ts to a signed-in member.
 
-export const DIRECTORY_TYPES = ["EPC Contractor", "Subcontractor", "Design-Build Contractor"] as const;
+export const DIRECTORY_TYPES = ["EPC Contractor", "Subcontractor", "Design-Build Contractor", "Consultant / PMC", "Architect", "Developer", "Supplier"] as const;
 export const DIRECTORY_CITIES = ["Mumbai", "Delhi"] as const;
-export const CONTACTS_PER_MEMBER_PER_DAY = 40; // different companies one member may open in a day (stops a member from copying the whole directory)
 
-/** Which directory type a member's company type belongs to, or null when it is not a contractor (suppliers, architects, developers ... are not in this list). */
+/** Which directory type a member's company type belongs to, or null when it is blank or unknown. */
 export function directoryTypeFor(companyType: string | null | undefined): (typeof DIRECTORY_TYPES)[number] | null {
   const t = (companyType ?? "").toLowerCase();
   if (!t) return null;
   if (t.includes("design") && t.includes("build")) return "Design-Build Contractor";
+  if (t.includes("supplier")) return "Supplier"; // before the trades below: an "Electrical Supplier" is not an electrical subcontractor
+  if (t.includes("architect")) return "Architect";
+  if (/consultant|pmc/.test(t)) return "Consultant / PMC";
+  if (t.includes("developer")) return "Developer";
   if (/subcontractor|specialty|mep|electrical|plumbing|interior|hvac|fire/.test(t)) return "Subcontractor";
   if (/contractor|epc/.test(t)) return "EPC Contractor";
   return null;
@@ -76,6 +79,18 @@ export function maskEmail(email: string | null | undefined): string | null {
 
 export const maskAddress = (address: string | null | undefined, city: string | null | undefined): string | null =>
   address ? (city ? `**** **** ****, ${city}` : "**** **** ****") : null;
+
+/** Whether a member lets the directory show their own phone and e-mail. Both are shown unless the member hides them. */
+export interface ContactChoice {
+  showPhone: boolean;
+  showEmail: boolean;
+}
+
+/** The member's phone and e-mail as the directory may hold them: nothing for the ones the member hides. */
+export const shownContact = (user: { phone: string | null; email: string | null }, c: ContactChoice) => ({
+  phone: c.showPhone ? user.phone?.trim() || null : null,
+  email: c.showEmail ? cleanEmail(user.email) : null,
+});
 
 export interface MaskedContact {
   available: true;
