@@ -4,6 +4,12 @@ import { Analytics } from "@vercel/analytics/next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Toaster from "@/components/Toaster";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import FreeListingTab from "@/components/FreeListingTab";
+import { CONTRACTOR_CATEGORIES } from "@/lib/contractor-categories";
+import { PRODUCTS } from "@/lib/app-links";
+import { SOLUTIONS } from "@/lib/solutions";
+import { GUIDE_NAV } from "@/lib/guide-pages";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/bidcore-api";
 
@@ -34,14 +40,36 @@ const ORGANIZATION = [
   { "@context": "https://schema.org", "@type": "WebSite", name: "Bidcore", url: SITE_URL, inLanguage: "en-IN" },
 ];
 
+// Names for the path at the top of each page, where the address alone would read badly.
+const PATH_LABELS: Record<string, string> = {
+  "/about": "About Us",
+  "/faq": "FAQ",
+  "/help": "Help Center",
+  "/contractors": "Companies",
+  "/add-company": "Add your company",
+  "/free-listing": "Free Listing",
+  "/my-company": "My Company",
+  "/request-demo": "Request a Demo",
+  "/live-demo": "Live Demo",
+  "/admin": "Admin",
+  ...Object.fromEntries(CONTRACTOR_CATEGORIES.map((c) => [`/contractors/${c.slug}`, c.title])),
+  ...Object.fromEntries(PRODUCTS.map((p) => [p.href, p.name])),
+  ...Object.fromEntries(SOLUTIONS.map((x) => [`/solutions/${x.slug}`, x.name])),
+  ...Object.fromEntries(Object.entries(GUIDE_NAV).map(([slug, label]) => [`/software/${slug}`, label])),
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <JsonLd data={ORGANIZATION} />
         <Header />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <Breadcrumbs labels={PATH_LABELS} />
+          {children}
+        </main>
         <Footer />
+        <FreeListingTab />
         <Toaster />
         {/* Vercel Web Analytics: page views and visitors, no cookies. Free on the Hobby plan up to 50,000 events a month; collection pauses at the limit, nothing is billed. */}
         <Analytics />

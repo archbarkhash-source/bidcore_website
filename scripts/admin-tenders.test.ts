@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allowedActions, mergeDetail, originOf, publishedAtOf, parseTenderInput, sameOrigin, slugify } from "../src/lib/admin-tenders-core";
 
+const NO_CONTACT = { contact_name: null, contact_designation: null, contact_email: null, contact_phone: null };
+
 test("a change request must come from this site", () => {
   assert.equal(sameOrigin("https://www.bidcore.in", "www.bidcore.in"), true);
   assert.equal(sameOrigin("https://evil.example", "www.bidcore.in"), false);
@@ -79,7 +81,7 @@ test("the government's publication date and the bidcore.in publication date are 
   const ok = parseTenderInput({ title: "Road works, Phase 2", issuer_published_date: "2026-10-30", published_date: "2026-12-06" });
   assert.equal(ok.ok && ok.value.issuer_published_date, "2026-10-30");
   assert.equal(ok.ok && ok.value.published_date, "2026-12-06");
-  assert.equal(mergeDetail({ site_visit_date: "2026-11-16" }, { official_url: null, eligibility: null, issuer_published_date: "2026-10-30", clarification_deadline: null, site_visit_date: "2026-11-16", online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [] }).issuer_published_date, "2026-10-30");
+  assert.equal(mergeDetail({ site_visit_date: "2026-11-16" }, { official_url: null, eligibility: null, issuer_published_date: "2026-10-30", clarification_deadline: null, site_visit_date: "2026-11-16", online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [], ...NO_CONTACT }).issuer_published_date, "2026-10-30");
   const bad = parseTenderInput({ title: "Road works, Phase 2", issuer_published_date: "30/10/2026" });
   assert.equal(bad.ok === false && bad.field, "issuer_published_date");
   const none = parseTenderInput({ title: "Road works, Phase 2" });
@@ -117,7 +119,7 @@ test("every tender can be edited, hidden, shown and completely deleted, whether 
 
 test("editing keeps the stored detail keys the form does not show and removes a field that was emptied", () => {
   const stored = { official_url: "https://old.example/n", eligibility: "Class A", required_documents: ["PAN"], documents: [{ id: 7, name: "NIT.pdf" }], bid_form: { lines: 3 } };
-  const merged = mergeDetail(stored, { official_url: "https://new.example/n", eligibility: null, issuer_published_date: null, clarification_deadline: "2026-12-20", site_visit_date: null, online_bid_date: "2026-12-23", offline_bid_date: "2026-12-24", opening_time: "15:30", closing_time: "15:00", etender_url: "https://mahatenders.gov.in", bid_security: "Original Bank Guarantee", required_documents: [] });
+  const merged = mergeDetail(stored, { official_url: "https://new.example/n", eligibility: null, issuer_published_date: null, clarification_deadline: "2026-12-20", site_visit_date: null, online_bid_date: "2026-12-23", offline_bid_date: "2026-12-24", opening_time: "15:30", closing_time: "15:00", etender_url: "https://mahatenders.gov.in", bid_security: "Original Bank Guarantee", required_documents: [], ...NO_CONTACT });
   assert.equal(merged.online_bid_date, "2026-12-23");
   assert.equal(merged.offline_bid_date, "2026-12-24");
   assert.equal(merged.bid_security, "Original Bank Guarantee");
@@ -131,7 +133,7 @@ test("editing keeps the stored detail keys the form does not show and removes a 
   assert.deepEqual(merged.documents, [{ id: 7, name: "NIT.pdf" }]);
   assert.deepEqual(merged.bid_form, { lines: 3 });
   assert.deepEqual(stored.required_documents, ["PAN"]); // the stored object itself is not changed
-  assert.deepEqual(mergeDetail(null, { official_url: null, eligibility: null, issuer_published_date: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [] }), {});
+  assert.deepEqual(mergeDetail(null, { official_url: null, eligibility: null, issuer_published_date: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [], ...NO_CONTACT }), {});
 });
 
 test("tender type: government, private or empty, kept in the stored detail", () => {

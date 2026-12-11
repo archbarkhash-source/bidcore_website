@@ -19,6 +19,8 @@ async function ensureTable() {
   await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS country TEXT`); // tables made before the Country field existed
   await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS show_phone BOOLEAN NOT NULL DEFAULT TRUE`);
   await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS show_email BOOLEAN NOT NULL DEFAULT TRUE`);
+  // FALSE for rows saved before this column existed: those members were told their contact person's name is not shown.
+  await db.$executeRawUnsafe(`ALTER TABLE member_company_contacts ADD COLUMN IF NOT EXISTS show_name BOOLEAN NOT NULL DEFAULT FALSE`);
   ready = true;
 }
 
@@ -58,14 +60,14 @@ export async function readMemberContact(userId: string): Promise<MemberContact |
   }
 }
 
-/** Both shown for a member who has not chosen. If the choice cannot be read, both are treated as hidden, so a hidden number is never published by mistake. */
+/** Everything is shown for a member who has saved nothing yet. If the choice cannot be read, everything is treated as hidden, so nothing hidden is published by mistake. */
 export async function readContactChoice(userId: string): Promise<ContactChoice> {
   try {
     await ensureTable();
-    const rows = await db.$queryRawUnsafe<{ show_phone: boolean; show_email: boolean }[]>(`SELECT show_phone, show_email FROM member_company_contacts WHERE user_id = $1`, userId);
-    return rows[0] ? { showPhone: rows[0].show_phone, showEmail: rows[0].show_email } : { showPhone: true, showEmail: true };
+    const rows = await db.$queryRawUnsafe<{ show_phone: boolean; show_email: boolean; show_name: boolean }[]>(`SELECT show_phone, show_email, show_name FROM member_company_contacts WHERE user_id = $1`, userId);
+    return rows[0] ? { showPhone: rows[0].show_phone, showEmail: rows[0].show_email, showName: rows[0].show_name } : { showPhone: true, showEmail: true, showName: true };
   } catch {
-    return { showPhone: false, showEmail: false };
+    return { showPhone: false, showEmail: false, showName: false };
   }
 }
 
@@ -73,11 +75,12 @@ export async function saveContactChoice(userId: string, c: ContactChoice): Promi
   try {
     await ensureTable();
     await db.$executeRawUnsafe(
-      `INSERT INTO member_company_contacts (user_id, show_phone, show_email) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id) DO UPDATE SET show_phone = EXCLUDED.show_phone, show_email = EXCLUDED.show_email, updated_at = now()`,
+      `INSERT INTO member_company_contacts (user_id, show_phone, show_email, show_name) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id) DO UPDATE SET show_phone = EXCLUDED.show_phone, show_email = EXCLUDED.show_email, show_name = EXCLUDED.show_name, updated_at = now()`,
       userId,
       c.showPhone,
       c.showEmail,
+      c.showName,
     );
     return true;
   } catch {

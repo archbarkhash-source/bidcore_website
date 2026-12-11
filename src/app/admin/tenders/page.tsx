@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ADMIN_COOKIE_NAME, adminConfigured, isAdminCookie } from "@/lib/admin-auth";
 import AdminLogin from "@/components/admin/AdminLogin";
 import TenderAdmin from "@/components/admin/TenderAdmin";
+import AdminTabs from "@/components/admin/AdminTabs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tender admin", robots: { index: false, follow: false } };
@@ -17,7 +18,8 @@ export default async function AdminTendersPage() {
       <h1 className="text-2xl font-semibold text-slate-900">Tender admin</h1>
       {signedIn ? (
         <>
-          <p className="mt-1 text-sm text-slate-600">
+          <AdminTabs current="/admin/tenders" />
+          <p className="mt-3 text-sm text-slate-600">
             Add a tender, edit any tender, withdraw one from the public pages, restore it or delete it completely. A tender published from the BidcoreAI software is replaced (or brought back, if deleted) by the software&apos;s version if it is published again from there. Sign out with the button at the top of the page.
           </p>
           <TenderAdmin />

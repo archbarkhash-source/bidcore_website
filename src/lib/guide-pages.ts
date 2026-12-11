@@ -368,16 +368,16 @@ export const GUIDE_PAGES: GuidePage[] = [
   },
 ];
 
-// Short names for the footer.
+// Short names for the footer, in the order it lists them: the journey of a bid (find, read, price, invite, propose), then AI, markets and the comparison.
 export const GUIDE_NAV: Record<string, string> = {
-  "construction-bidding-software": "Construction bidding software",
-  "tender-management-software": "Tender management software",
-  "construction-estimation-software": "Construction estimation software",
-  "ai-tender-search": "AI tender search",
-  "bid-proposal-software": "Bid proposal software",
-  "ai-agentic-construction-software": "AI and agentic software",
-  "construction-software-asia": "Software for India and Asia",
-  "compare-estimating-software": "Compare estimating software",
+  "ai-tender-search": "Find and qualify tenders",
+  "tender-management-software": "From tender to bid price",
+  "construction-estimation-software": "Takeoff and cost estimating",
+  "construction-bidding-software": "Invite and compare bids",
+  "bid-proposal-software": "Prepare bid proposals",
+  "ai-agentic-construction-software": "AI agents you approve",
+  "construction-software-asia": "India and Asia",
+  "compare-estimating-software": "How BidcoreAI compares",
 };
 
 export const getGuidePage = (slug: string): GuidePage | undefined => GUIDE_PAGES.find((g) => g.slug === slug);

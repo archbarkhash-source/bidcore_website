@@ -2,9 +2,9 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Search } from "lucide-react";
 import ContractorCards from "@/components/ContractorCards";
-import { DIRECTORY_CITIES, DIRECTORY_TYPES } from "@/lib/directory-core";
+import { DIRECTORY_TYPES } from "@/lib/directory-core";
 import { db } from "@/lib/db";
-import { listDirectory } from "@/lib/directory";
+import { directoryCities, listDirectory } from "@/lib/directory";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { STATES } from "@/lib/data";
 
@@ -36,6 +36,7 @@ export default async function ContractorsList({
   // a member who has already added their company is not asked to add it again
   const added = userId ? Boolean(await db.memberCompany.findUnique({ where: { userId }, select: { userId: true } }).catch(() => null)) : false;
   const res = await listDirectory({ q: f.q, city: f.city, state: f.state, type: f.type, page, page_size: 24 }, member);
+  const cities = await directoryCities();
   const link = (p: number) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries({ q: f.q, state: f.state, city: sp.city ? f.city : undefined, type: sp.type ? f.type : undefined, page: String(p) })) if (v) qs.set(k, v);
@@ -57,16 +58,20 @@ export default async function ContractorsList({
       </div>
 
       <form method="get" action="/contractors" className="mt-6 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="relative min-w-[14rem] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            name="q"
-            defaultValue={f.q}
-            placeholder="Search companies"
-            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-navy"
-          />
-        </div>
-        <select name="state" defaultValue={f.state ?? ""} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <input
+          name="city"
+          list="directory-cities"
+          defaultValue={f.city}
+          placeholder="City or area"
+          aria-label="City or area"
+          className="w-44 rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-navy"
+        />
+        <datalist id="directory-cities">
+          {cities.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <select name="state" defaultValue={f.state ?? ""} aria-label="State" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
           <option value="">All states</option>
           {STATES.map((s) => (
             <option key={s.slug} value={s.name}>
@@ -74,14 +79,15 @@ export default async function ContractorsList({
             </option>
           ))}
         </select>
-        <select name="city" defaultValue={f.city ?? ""} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
-          <option value="">All cities</option>
-          {DIRECTORY_CITIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="relative min-w-[14rem] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            name="q"
+            defaultValue={f.q}
+            placeholder="Search by company, keyword or product"
+            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-navy"
+          />
+        </div>
         <select name="type" defaultValue={f.type ?? ""} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
           <option value="">All company types</option>
           {COMPANY_TYPES.map((t) => (

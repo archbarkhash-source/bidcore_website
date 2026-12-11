@@ -1,6 +1,8 @@
 // Makes the admin password's hash. Run on YOUR computer:  npm run admin:password
 // It asks for the password twice (nothing is shown while you type), prints a line `ADMIN_PASSWORD_HASH=...` and nothing else. Put that line in the host's environment
 // settings (Vercel > Project > Settings > Environment Variables). The password itself is never stored or sent anywhere, and nobody (including Claude) should be told it.
+// With `-- --local` it writes the line into the .env file of this folder instead, for the local website only.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { hashPassword, passwordProblem } from "../src/lib/admin-password-core";
 
 function ask(prompt: string): Promise<string> {
@@ -41,6 +43,16 @@ function ask(prompt: string): Promise<string> {
   if (a !== b) {
     console.error("The two entries are different. Nothing was made.");
     process.exit(1);
+  }
+  if (process.argv.includes("--local")) {
+    const old = existsSync(".env") ? readFileSync(".env", "utf8") : "";
+    // Next reads "$" in .env as a variable, so each one is written as "\$".
+    const line = `ADMIN_PASSWORD_HASH=${hashPassword(a).replaceAll("$", () => "\\$")}`;
+    const kept = old.split(/\r?\n/).filter((l) => !l.startsWith("ADMIN_PASSWORD_HASH="));
+    while (kept.length && kept[kept.length - 1] === "") kept.pop();
+    writeFileSync(".env", [...kept, line, ""].join(old.includes("\r\n") ? "\r\n" : "\n"));
+    console.log("\nSaved to .env for this computer. Reload http://localhost:3000/admin and sign in with the user ID Admin and your password.");
+    return;
   }
   console.log(`\nADMIN_PASSWORD_HASH=${hashPassword(a)}\n\nAdd this line to the host's environment settings, then redeploy. Keep the password somewhere safe: it cannot be recovered from this line.`);
 })().catch((e) => {

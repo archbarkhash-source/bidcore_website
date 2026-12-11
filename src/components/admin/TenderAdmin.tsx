@@ -19,7 +19,7 @@ interface Tender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string };
 }
 interface AuditRow {
   id: number;
@@ -29,7 +29,7 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", tender_type: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "" };
+const EMPTY = { title: "", reference_no: "", organization: "", category: "", tender_type: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "", contact_name: "", contact_designation: "", contact_email: "", contact_phone: "" };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -168,6 +168,10 @@ export default function TenderAdmin() {
       summary: t.summary ?? "",
       eligibility: t.detail.eligibility ?? "",
       required_documents: (t.detail.required_documents ?? []).join("\n"),
+      contact_name: t.detail.contact_name ?? "",
+      contact_designation: t.detail.contact_designation ?? "",
+      contact_email: t.detail.contact_email ?? "",
+      contact_phone: t.detail.contact_phone ?? "",
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -288,6 +292,31 @@ export default function TenderAdmin() {
             <textarea className={input} rows={3} value={form.required_documents} onChange={(e) => set("required_documents", e.target.value)} />
           </label>
         </div>
+        <fieldset className="mt-5 border-t border-slate-200 pt-4">
+          <legend className="sr-only">Contact for this tender</legend>
+          <h3 className="text-sm font-semibold text-slate-900">Contact for this tender</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Whom to contact, mainly for private tenders. Everyone viewing the tender sees it. Left empty, a private tender shows the profile of the listed company with the same name as the organisation (see Companies).
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-slate-700">
+              Contact person
+              <input className={input} value={form.contact_name} onChange={(e) => set("contact_name", e.target.value)} maxLength={120} />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Designation
+              <input className={input} value={form.contact_designation} onChange={(e) => set("contact_designation", e.target.value)} maxLength={100} />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Contact email
+              <input className={input + bad("contact_email")} type="email" value={form.contact_email} onChange={(e) => set("contact_email", e.target.value)} maxLength={200} />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Contact phone
+              <input className={input + bad("contact_phone")} type="tel" value={form.contact_phone} onChange={(e) => set("contact_phone", e.target.value)} maxLength={40} placeholder="+91" />
+            </label>
+          </div>
+        </fieldset>
         <div className="mt-4 flex gap-2">
           <button type="submit" disabled={busy} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
             {editing ? "Save changes" : "Add tender"}

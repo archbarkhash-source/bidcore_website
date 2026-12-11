@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PRODUCTS, signUpHref, FREE_TRIAL_OPEN, BIDCORE_LINKEDIN } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
-import { GUIDE_PAGES, GUIDE_NAV } from "@/lib/guide-pages";
+import { GUIDE_NAV } from "@/lib/guide-pages";
 
 interface FooterLink {
   label: string;
@@ -47,7 +47,7 @@ export default function Footer() {
     },
     {
       title: "Guides",
-      links: GUIDE_PAGES.map((g) => ({ label: GUIDE_NAV[g.slug] ?? g.h1, href: `/software/${g.slug}` })),
+      links: Object.entries(GUIDE_NAV).map(([slug, label]) => ({ label, href: `/software/${slug}` })),
     },
     {
       title: "How to buy",
@@ -85,6 +85,7 @@ export default function Footer() {
         { label: "FAQ", href: "/faq" },
         // The BidcoreAI (India) Training Videos playlist on YouTube.
         { label: "Training Videos", href: "https://www.youtube.com/playlist?list=PLNOjSgwlR1aM" },
+        { label: "Admin Sign In", href: "/admin" },
       ],
     },
   ];

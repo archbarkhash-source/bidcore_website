@@ -106,9 +106,10 @@ export async function POST(req: NextRequest) {
   const choice = {
     showPhone: typeof body.showPhone === "boolean" ? body.showPhone : stored.showPhone,
     showEmail: typeof body.showEmail === "boolean" ? body.showEmail : stored.showEmail,
+    showName: typeof body.showName === "boolean" ? body.showName : stored.showName,
   };
   await saveContactChoice(user.id, choice);
-  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, ...shownContact(user, choice) });
+  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, ...shownContact({ ...user, contactName, designation }, choice) });
   const slug = await memberDirectorySlug(user.id);
   if (slug) revalidatePath(`/contractor/${slug}`);
   const synced = await pushContractor({
@@ -131,8 +132,9 @@ async function setListed(user: NonNullable<Awaited<ReturnType<typeof currentUser
   const before = await memberDirectorySlug(user.id);
   await db.memberCompany.update({ where: { userId: user.id }, data: { listed } });
   const { companyName, companyType, city, state, trades, website } = card;
-  const country = (await readMemberContact(user.id))?.country ?? "IN";
-  const published = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, ...shownContact(user, await readContactChoice(user.id)) });
+  const person = await readMemberContact(user.id);
+  const own = { ...user, contactName: person?.contactName ?? null, designation: person?.designation ?? null };
+  const published = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country: person?.country ?? "IN", ...shownContact(own, await readContactChoice(user.id)) });
   const slug = await memberDirectorySlug(user.id);
   if (published !== listed || Boolean(slug) !== listed) return NextResponse.json({ error: "This could not be changed right now. Please try again." }, { status: 503 });
   const path = slug ?? before;
@@ -140,16 +142,19 @@ async function setListed(user: NonNullable<Awaited<ReturnType<typeof currentUser
   return NextResponse.json({ ok: true });
 }
 
-// The switches on My Company: { listed } publishes or unpublishes the company; { showPhone, showEmail } shows or hides the member's own contact.
+// The switches on My Company: { listed } publishes or unpublishes the company; { showPhone, showEmail, showName } shows or hides the member's own contact.
 export async function PATCH(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (typeof body?.listed === "boolean") return setListed(user, body.listed);
   if (typeof body?.showPhone !== "boolean" || typeof body?.showEmail !== "boolean") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  const choice = { showPhone: body.showPhone, showEmail: body.showEmail };
+  const showName = typeof body.showName === "boolean" ? body.showName : (await readContactChoice(user.id)).showName;
+  const choice = { showPhone: body.showPhone, showEmail: body.showEmail, showName };
   const saved = await saveContactChoice(user.id, choice);
-  const listing = saved ? await setMemberDirectoryContact(user.id, shownContact(user, choice)) : null;
+  const person = await readMemberContact(user.id);
+  const own = { ...user, contactName: person?.contactName ?? null, designation: person?.designation ?? null };
+  const listing = saved ? await setMemberDirectoryContact(user.id, shownContact(own, choice)) : null;
   if (!listing?.ok) return NextResponse.json({ error: "Your choice could not be saved right now. Please try again." }, { status: 503 });
   if (listing.slug) revalidatePath(`/contractor/${listing.slug}`);
   return NextResponse.json({ ok: true });

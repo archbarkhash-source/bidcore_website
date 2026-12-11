@@ -2,17 +2,20 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone, User } from "lucide-react";
 import { useSession } from "@/lib/use-session";
 
 export interface MaskedContact {
   phone: string | null;
   email: string | null;
   address: string | null;
+  person?: boolean;
 }
 
 interface RealContact extends MaskedContact {
   website: string | null;
+  contactName?: string | null;
+  designation?: string | null;
 }
 
 // Contact block of a Bidcore directory company. Visitors see the masked copy from the public API (blurred); a signed-in member sees the real values, which
@@ -51,6 +54,12 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-semibold text-slate-900">Contact</h2>
       <ul className="mt-3 space-y-2 text-sm text-slate-700">
+        {(real ? real.contactName : masked.person) && (
+          <li className="flex items-center gap-2">
+            <User className="h-4 w-4 shrink-0 text-slate-400" />
+            {real ? <span>{[real.contactName, real.designation].filter(Boolean).join(", ")}</span> : <span className="text-slate-500">Contact person: sign in to view</span>}
+          </li>
+        )}
         {shown.phone && (
           <li className="flex items-center gap-2">
             <Phone className="h-4 w-4 shrink-0 text-slate-400" />

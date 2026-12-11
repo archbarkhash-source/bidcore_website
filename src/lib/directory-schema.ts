@@ -20,7 +20,59 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT 'India'`,
+  // The contact person of a company, and the admin's switch that keeps a company's profile off tenders published under its name.
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS contact_name TEXT`,
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS designation TEXT`,
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS tender_hidden BOOLEAN NOT NULL DEFAULT FALSE`,
   `CREATE INDEX IF NOT EXISTS directory_companies_city_type ON directory_companies (city, type)`,
+  // Profile extras, keyed like the directory ("member:<id>" for a member's own company), so they survive a company being hidden and shown again.
+  `CREATE TABLE IF NOT EXISTS company_extras (
+     company_key TEXT PRIMARY KEY,
+     keywords    TEXT[] NOT NULL DEFAULT '{}',
+     radius_km   INTEGER,
+     logo_id     TEXT,
+     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  // Business details a company may add to its profile. The GSTIN and Udyam number are kept whole and shown only partly (company-profile-core.ts).
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS summary TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS established INTEGER`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS employees TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS turnover TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS gstin TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS udyam TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS payment_modes TEXT[] NOT NULL DEFAULT '{}'`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS property_types TEXT[] NOT NULL DEFAULT '{}'`,
+  // Enquiries signed-in members send from a company's page.
+  `CREATE TABLE IF NOT EXISTS company_enquiries (
+     id           SERIAL PRIMARY KEY,
+     company_key  TEXT NOT NULL,
+     member_id    TEXT NOT NULL,
+     product_name TEXT,
+     quantity     TEXT,
+     message      TEXT NOT NULL,
+     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS company_enquiries_company ON company_enquiries (company_key, created_at)`,
+  `CREATE INDEX IF NOT EXISTS company_enquiries_member ON company_enquiries (member_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS company_products (
+     id          SERIAL PRIMARY KEY,
+     company_key TEXT NOT NULL,
+     kind        TEXT NOT NULL DEFAULT 'product',
+     name        TEXT NOT NULL,
+     description TEXT,
+     rate        DOUBLE PRECISION,
+     unit        TEXT,
+     image_id    TEXT,
+     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS company_products_key ON company_products (company_key)`,
+  `CREATE TABLE IF NOT EXISTS company_images (
+     id          TEXT PRIMARY KEY,
+     company_key TEXT NOT NULL,
+     mime        TEXT NOT NULL,
+     data        BYTEA NOT NULL,
+     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
   `CREATE TABLE IF NOT EXISTS directory_contact_views (
      member_id  TEXT NOT NULL,
      company_id INTEGER NOT NULL REFERENCES directory_companies(id) ON DELETE CASCADE,

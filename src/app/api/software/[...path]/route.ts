@@ -7,14 +7,16 @@
 //   PUT    files/{id}/chunks/{n}                 one piece (raw bytes, at most 4 MB)
 //   POST   files/{id}/complete                   checks size + SHA-256
 //   GET    files/{id}?chunk=n                    one piece of a tender file or of a bid file received
-//   POST   tenders/{ref}/invitations             {companyIds: ["dc-12", ...]} -> bidcore.in e-mails each company
+//   POST   tenders/{ref}/invitations             {companyIds: ["dc-12", ...]} -> bidcore.in e-mails each company (again, if its earlier e-mail failed)
+//   POST   invitations/{id}/resend               sends a failed invitation e-mail again; never a second copy of one that was delivered
 //   GET    responses?cursor=                     what changed: answers, bids (+ files), messages, contact requests / shared contacts (only after consent)
 //   GET    invitations/{id}/messages             the relayed conversation
 //   POST   invitations/{id}/messages             {body}
 //   POST   invitations/{id}/contact-request      asks the contractor to share their contact with this company
 import { NextRequest, NextResponse } from "next/server";
 import { DIRECTORY_PRODUCTS, LIMITS } from "@/lib/software-licence-core";
-import { authenticate, clientIpHash, logCall, underHourlyLimit, type Caller } from "@/lib/software-gateway";
+import { authenticate, clientIpHash, logCall, underHourlyLimit } from "@/lib/software-gateway";
+import { accountFor, type CompanyCaller } from "@/lib/tc-account";
 import { isLocalRef, isUuid, parseTender } from "@/lib/tc-core";
 import {
   TcError,
@@ -30,6 +32,7 @@ import {
   postMessage,
   putChunk,
   requestContact,
+  resendInvitation,
   responses,
   sendInvitations,
   tenderFiles,
@@ -66,7 +69,7 @@ async function handle(req: NextRequest, ctx: Ctx, method: string) {
   }
   await logCall({ endpoint: group[0] as string, status: 100, activationId: caller.activationId, licenceId: caller.licenceId, ipHash });
   try {
-    const out = await route(req, caller, method, path);
+    const out = await route(req, await accountFor(caller), method, path);
     await log(out.status, out.detail ?? "ok");
     if (out.stream) return new NextResponse(new Uint8Array(out.stream), { status: 200, headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
     return json(out.status, out.body);
@@ -90,14 +93,16 @@ async function body(req: NextRequest): Promise<unknown> {
   }
 }
 
-async function route(req: NextRequest, caller: Caller, method: string, p: string[]): Promise<{ status: number; body?: unknown; stream?: Buffer; detail?: string }> {
+async function route(req: NextRequest, caller: CompanyCaller, method: string, p: string[]): Promise<{ status: number; body?: unknown; stream?: Buffer; detail?: string }> {
   // ---- tenders
   if (p[0] === "tenders" && isLocalRef(p[1])) {
     const ref = p[1];
     if (p.length === 2 && method === "PUT") {
-      const t = parseTender(await body(req));
+      const b = (await body(req)) as { packageKey?: unknown };
+      const t = parseTender(b);
       if (!t.ok) throw new TcError(400, "BAD_TENDER", t.error);
-      return { status: 200, body: await upsertTender(caller, ref, t.tender) };
+      const key = typeof b.packageKey === "string" && /^[0-9a-f]{16,64}$/.test(b.packageKey) ? b.packageKey : null;
+      return { status: 200, body: await upsertTender(caller, ref, t.tender, key) };
     }
     const tender = await tenderOf(caller, ref);
     if (p[2] === "files" && p.length === 3 && method === "GET") return { status: 200, body: { files: await tenderFiles(tender.id) } };
@@ -106,7 +111,7 @@ async function route(req: NextRequest, caller: Caller, method: string, p: string
     if (p[2] === "files" && p[3] === "keep" && method === "POST") {
       const keep = ((await body(req)) as { keep?: unknown }).keep;
       if (!Array.isArray(keep)) throw new TcError(400, "BAD_LIST", "keep must be a list of file ids.");
-      return { status: 200, body: await keepTenderFiles(caller, tender, keep.map(String)) };
+      return { status: 200, body: await keepTenderFiles(tender, keep.map(String)) };
     }
     if (p[2] === "invitations" && method === "POST") {
       const r = await sendInvitations(caller, tender, ((await body(req)) as { companyIds?: unknown }).companyIds);
@@ -116,7 +121,7 @@ async function route(req: NextRequest, caller: Caller, method: string, p: string
   // ---- files
   if (p[0] === "files" && isUuid(p[1])) {
     const f = await fileById(p[1]);
-    if (!f || f.tenant_id !== caller.tenantId) throw new TcError(404, "NOT_FOUND", "No such file.");
+    if (!f || f.account_id !== caller.accountId) throw new TcError(404, "NOT_FOUND", "No such file.");
     if (p[2] === "chunks" && method === "PUT") {
       if (f.owner !== "inviter") throw new TcError(403, "FORBIDDEN", "Not your file.");
       const buf = new Uint8Array(await req.arrayBuffer());
@@ -140,17 +145,22 @@ async function route(req: NextRequest, caller: Caller, method: string, p: string
   // ---- responses (changes since the cursor)
   if (p[0] === "responses" && p.length === 1 && method === "GET") {
     const c = req.nextUrl.searchParams.get("cursor");
+    // the third element says how many licences the company account had: when one joins, its older changes are read again from the start (once)
+    const joined = caller.tenants.length;
     let cursor: { at: string; id: string } | null = null;
     if (c) {
       try {
         const v = JSON.parse(Buffer.from(c, "base64url").toString("utf8"));
-        if (Array.isArray(v) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(v[0]) && isUuid(v[1])) cursor = { at: v[0], id: v[1] };
+        if (Array.isArray(v) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(v[0]) && isUuid(v[1])) {
+          cursor = { at: v[0], id: v[1] };
+          if (Number(v[2] ?? 1) < joined) cursor = { at: "1970-01-01T00:00:00.000000Z", id: "00000000-0000-0000-0000-000000000000" };
+        }
       } catch {}
       if (!cursor) throw new TcError(400, "BAD_CURSOR", "Invalid cursor.");
     }
     const r = await responses(caller, cursor, Number(req.nextUrl.searchParams.get("limit") ?? "100"));
     const last = r.items[r.items.length - 1];
-    const next = last ? Buffer.from(JSON.stringify([last.cursorAt, last.invitationId])).toString("base64url") : c;
+    const next = last ? Buffer.from(JSON.stringify([last.cursorAt, last.invitationId, joined])).toString("base64url") : c;
     return { status: 200, body: { items: r.items.map(({ cursorAt, ...x }) => (void cursorAt, x)), cursor: next, more: r.more }, detail: `items=${r.items.length}` };
   }
   // ---- one invitation: messages, contact request
@@ -167,6 +177,7 @@ async function route(req: NextRequest, caller: Caller, method: string, p: string
       ]);
       return { status: 200, body: r };
     }
+    if (p[2] === "resend" && method === "POST") return { status: 200, body: await resendInvitation(caller, inv.id) };
     if (p[2] === "contact-request" && method === "POST") {
       const r = await requestContact(caller, inv.id);
       if (!r.existing) {

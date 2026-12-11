@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 
-// The admin sign-in: user ID and password. After a correct sign-in the page reloads and shows the tender list.
+// The admin sign-in: user ID and password. After a correct sign-in the page reloads and shows that admin screen.
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 
 export default function AdminLogin() {

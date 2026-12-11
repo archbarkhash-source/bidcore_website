@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { bearer, decodeCursor, encodeCursor, isMachineCode, toCard, verifyLicence } from "../src/lib/software-licence-core";
+import { mayInherit } from "../src/lib/tc-core";
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const other = generateKeyPairSync("ed25519");
@@ -75,3 +76,13 @@ test("machine codes and bearer tokens are parsed strictly", () => {
 function pick(r: ReturnType<typeof verifyLicence>) {
   return r.ok ? "ok" : r.status;
 }
+
+test("a licence takes over earlier history only for the same company, and a trial never does", () => {
+  const licensed = { tenantId: "lic:abc", licensee: "Renew Infra Private Limited" };
+  assert.equal(mayInherit(licensed, { trial: false, licensee: "Renew Infra Pvt. Ltd." }), true);
+  assert.equal(mayInherit(licensed, { trial: false, licensee: "A Different Company Ltd" }), false);
+  assert.equal(mayInherit(licensed, { trial: true, licensee: "Renew Infra Private Limited" }), false);
+  assert.equal(mayInherit({ tenantId: "trial:bidcore-tender-connect:X", licensee: null }, { trial: false, licensee: "Any Company" }), true);
+  assert.equal(mayInherit({ tenantId: "lic:abc", licensee: null }, { trial: false, licensee: null }), false);
+  assert.equal(mayInherit({ tenantId: "lic:abc", licensee: "Pvt Ltd" }, { trial: false, licensee: "Private Limited" }), false);
+});

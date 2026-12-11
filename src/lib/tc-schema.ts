@@ -132,4 +132,22 @@ export const TC_SCHEMA_SQL: string[] = [
      detail        TEXT
    )`,
   `CREATE INDEX IF NOT EXISTS tc_events_tenant ON tc_events (tenant_id, event, at)`,
+  // the permanent company account (src/lib/tc-account.ts): licences and trials join it, tenders belong to it. Additive: existing rows keep their tenant_id
+  `CREATE TABLE IF NOT EXISTS tc_accounts (
+     id         UUID PRIMARY KEY,
+     name       TEXT,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE TABLE IF NOT EXISTS tc_account_tenants (
+     tenant_id  TEXT PRIMARY KEY,
+     account_id UUID NOT NULL REFERENCES tc_accounts(id),
+     linked_by  TEXT NOT NULL,
+     linked_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS tc_account_tenants_account ON tc_account_tenants (account_id)`,
+  `ALTER TABLE tc_tenders ADD COLUMN IF NOT EXISTS account_id UUID`,
+  // which package a reference belongs to, and which computer made it: two computers must never write the same tender
+  `ALTER TABLE tc_tenders ADD COLUMN IF NOT EXISTS package_key TEXT`,
+  `ALTER TABLE tc_tenders ADD COLUMN IF NOT EXISTS origin_activation INTEGER`,
+  `CREATE INDEX IF NOT EXISTS tc_tenders_account ON tc_tenders (account_id, local_ref)`,
 ];

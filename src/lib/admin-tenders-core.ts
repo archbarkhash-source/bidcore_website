@@ -46,6 +46,10 @@ export interface TenderInput {
   etender_url: string | null; // the e-tender portal where the bid must be submitted online (https only)
   bid_security: string | null; // as the notice states it (an amount, a percentage or the instrument); never worked out
   required_documents: string[];
+  contact_name: string | null; // whom to contact about the tender (shown to every viewer)
+  contact_designation: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
 }
 
 export type Parsed = { ok: true; value: TenderInput } | { ok: false; field: string; message: string };
@@ -112,6 +116,10 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       return { ok: false, field: "official_url", message: "Enter a valid web address for the official notice." };
     }
   }
+  const contactEmail = text(b.contact_email, 200)?.toLowerCase() ?? null;
+  if (contactEmail && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(contactEmail)) return { ok: false, field: "contact_email", message: "Enter a valid contact email address." };
+  const contactPhone = text(b.contact_phone, 40);
+  if (contactPhone && !/^\+?[\d\s()-]{8,}$/.test(contactPhone)) return { ok: false, field: "contact_phone", message: "Enter a valid contact phone number." };
   const docsRaw = Array.isArray(b.required_documents) ? b.required_documents : typeof b.required_documents === "string" ? b.required_documents.split(/\r?\n/) : [];
   const docs = docsRaw.map((d) => text(d, 200)).filter((d): d is string => !!d).slice(0, 40);
   return {
@@ -140,6 +148,10 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       etender_url: etenderUrl,
       bid_security: text(b.bid_security, 300),
       required_documents: docs,
+      contact_name: text(b.contact_name, 120),
+      contact_designation: text(b.contact_designation, 100),
+      contact_email: contactEmail,
+      contact_phone: contactPhone,
     },
   };
 }
@@ -162,7 +174,7 @@ export function allowedActions(_origin: Origin): ("update" | "withdraw" | "resto
 }
 
 /** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
-export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents" | "tender_type">): Record<string, unknown> {
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents" | "tender_type" | "contact_name" | "contact_designation" | "contact_email" | "contact_phone">): Record<string, unknown> {
   const d: Record<string, unknown> = { ...(existing ?? {}) };
   const put = (k: string, v: unknown, has: boolean) => {
     if (has) d[k] = v;
@@ -181,5 +193,9 @@ export function mergeDetail(existing: Record<string, unknown> | null | undefined
   put("bid_security", t.bid_security, !!t.bid_security);
   put("required_documents", t.required_documents, t.required_documents.length > 0);
   put("tender_type", t.tender_type, !!t.tender_type);
+  put("contact_name", t.contact_name, !!t.contact_name);
+  put("contact_designation", t.contact_designation, !!t.contact_designation);
+  put("contact_email", t.contact_email, !!t.contact_email);
+  put("contact_phone", t.contact_phone, !!t.contact_phone);
   return d;
 }

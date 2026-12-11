@@ -80,16 +80,19 @@ export function maskEmail(email: string | null | undefined): string | null {
 export const maskAddress = (address: string | null | undefined, city: string | null | undefined): string | null =>
   address ? (city ? `**** **** ****, ${city}` : "**** **** ****") : null;
 
-/** Whether a member lets the directory show their own phone and e-mail. Both are shown unless the member hides them. */
+/** Whether a member lets the directory show their own phone, e-mail and the contact person's name. */
 export interface ContactChoice {
   showPhone: boolean;
   showEmail: boolean;
+  showName: boolean;
 }
 
-/** The member's phone and e-mail as the directory may hold them: nothing for the ones the member hides. */
-export const shownContact = (user: { phone: string | null; email: string | null }, c: ContactChoice) => ({
-  phone: c.showPhone ? user.phone?.trim() || null : null,
-  email: c.showEmail ? cleanEmail(user.email) : null,
+/** The member's contact as the directory may hold it: nothing for the parts the member hides. */
+export const shownContact = (own: { phone: string | null; email: string | null; contactName?: string | null; designation?: string | null }, c: ContactChoice) => ({
+  phone: c.showPhone ? own.phone?.trim() || null : null,
+  email: c.showEmail ? cleanEmail(own.email) : null,
+  contactName: c.showName ? own.contactName?.trim() || null : null,
+  designation: c.showName && own.contactName?.trim() ? own.designation?.trim() || null : null,
 });
 
 export interface MaskedContact {
@@ -97,10 +100,11 @@ export interface MaskedContact {
   phone: string | null;
   email: string | null;
   address: string | null;
+  person: boolean; // a contact person is named; the name itself is only for signed-in members
 }
 
 /** What the public pages may show: null when the company has no contact details at all. */
-export function publicContact(row: { phone: string | null; email: string | null; address: string | null; city: string | null }): MaskedContact | null {
-  const out = { phone: maskPhone(row.phone), email: maskEmail(row.email), address: maskAddress(row.address, row.city) };
-  return out.phone || out.email || out.address ? { available: true, ...out } : null;
+export function publicContact(row: { phone: string | null; email: string | null; address: string | null; city: string | null; contact_name?: string | null }): MaskedContact | null {
+  const out = { phone: maskPhone(row.phone), email: maskEmail(row.email), address: maskAddress(row.address, row.city), person: Boolean(row.contact_name?.trim()) };
+  return out.phone || out.email || out.address || out.person ? { available: true, ...out } : null;
 }

@@ -6,6 +6,7 @@ import { notifySessionChange, useSession } from "@/lib/use-session";
 import { showToast } from "@/components/Toaster";
 import { COMPANY_TYPES, STATES } from "@/lib/data";
 import { COUNTRIES, dialCodeFor, marketForCountry } from "@/lib/roles";
+import { startingChoice } from "@/lib/listing-start";
 
 // One page to add a company to the Bidcore directory: the company, and the person to contact for tender invites (name, designation, verified email, mobile).
 // There is no app account to create. Verifying the e-mail with a one-time code is what keeps the directory real (the mobile number is not verified); the saved company is copied to
@@ -42,10 +43,11 @@ const input =
 
 export default function AddCompanyForm() {
   const session = useSession();
-  const [card, setCard] = useState<Card>(EMPTY);
-  const [contact, setContact] = useState({ name: "", designation: "", email: "", phone: "" });
+  // The e-mail and company type chosen on the Free Listing page. The form is first drawn after the session loads, so reading them here is safe.
+  const [card, setCard] = useState<Card>(() => ({ ...EMPTY, companyType: startingChoice().type }));
+  const [contact, setContact] = useState(() => ({ name: "", designation: "", email: startingChoice().email, phone: "" }));
   const [loaded, setLoaded] = useState(false);
-  const [show, setShow] = useState({ showPhone: true, showEmail: true }); // phone and e-mail are shown unless the member hides them
+  const [show, setShow] = useState({ showPhone: true, showEmail: true, showName: true }); // shown unless the member hides them
   const [step, setStep] = useState<"form" | "codes">("form");
   const [code, setCode] = useState("");
   const [phoneCode, setPhoneCode] = useState("");
@@ -222,6 +224,7 @@ export default function AddCompanyForm() {
             ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. ${show.showPhone && show.showEmail ? "Signed-in members can see your phone and email." : show.showPhone ? "Signed-in members can see your phone; your email is hidden." : show.showEmail ? "Signed-in members can see your email; your phone is hidden." : "Your phone and email are hidden."}`
             : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, either because you chose not to list it or because the directory could not be updated; save again to retry.`}
         </p>
+        <p className="mt-2 text-sm text-emerald-700">Next, on My Company: add your logo, search keywords, business details, and products or services with rates.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/my-company" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
             View my company
@@ -400,7 +403,7 @@ export default function AddCompanyForm() {
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Point of contact for tender invites</h2>
           <p className="mt-1 text-sm text-slate-500">
-            The person who should receive tender invitations. Their name and designation are never on the public website; for phone and email, see the choice below.
+            The person who should receive tender invitations. You choose below what other members can see.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -461,6 +464,10 @@ export default function AddCompanyForm() {
       {card.listed && (
         <fieldset className="space-y-2 pl-6 text-sm text-slate-700">
           <label className="flex items-center gap-2.5">
+            <input type="checkbox" checked={show.showName} onChange={(e) => setShow({ ...show, showName: e.target.checked })} />
+            Show the contact person&apos;s name and designation
+          </label>
+          <label className="flex items-center gap-2.5">
             <input type="checkbox" checked={show.showPhone} onChange={(e) => setShow({ ...show, showPhone: e.target.checked })} />
             Show my phone number
           </label>
@@ -468,7 +475,10 @@ export default function AddCompanyForm() {
             <input type="checkbox" checked={show.showEmail} onChange={(e) => setShow({ ...show, showEmail: e.target.checked })} />
             Show my email address
           </label>
-          <p className="text-xs text-slate-500">Signed-in members see them in full; visitors see only a blurred part. Untick to hide.</p>
+          <p className="text-xs text-slate-500">
+            In the directory, signed-in members see them in full and visitors only a blurred part. On tenders published under your company name, everyone sees them. Untick to hide.
+            Members can still send you an enquiry from your company page; it is emailed to you without showing them a hidden address.
+          </p>
         </fieldset>
       )}
 

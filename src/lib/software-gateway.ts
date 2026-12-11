@@ -194,6 +194,8 @@ export interface Caller {
   trial: boolean;
   licensee: string | null;
   features: string[];
+  machine: string;
+  installId: string | null;
 }
 
 /** The program behind a request, or why it is refused. Revocation, deactivation, licence (or trial) expiry and token expiry are all checked on every call. */
@@ -202,9 +204,9 @@ export async function authenticate(headers: Headers): Promise<{ ok: true; caller
   const token = bearer(headers.get("authorization"));
   if (!token) return { ok: false, refusal: { status: 401, code: "NO_TOKEN", message: "Activate the program first." } };
   const rows = await db.$queryRawUnsafe<
-    { id: number; licence_id: string; product: string; tenant_id: string | null; licensee: string | null; features: string[] | null; token_ok: boolean; licence_ok: boolean; deactivated: boolean; revoked: boolean }[]
+    { id: number; licence_id: string; product: string; tenant_id: string | null; licensee: string | null; features: string[] | null; machine: string; install_id: string | null; token_ok: boolean; licence_ok: boolean; deactivated: boolean; revoked: boolean }[]
   >(
-    `SELECT a.id, a.licence_id, a.product, a.tenant_id, a.licensee, a.features, a.token_expires_at > now() AS token_ok,
+    `SELECT a.id, a.licence_id, a.product, a.tenant_id, a.licensee, a.features, a.machine, a.install_id, a.token_expires_at > now() AS token_ok,
             a.licence_expires_at > now() AND (t.expires_at IS NULL OR t.expires_at > now()) AS licence_ok,
             a.deactivated_at IS NOT NULL AS deactivated, r.licence_id IS NOT NULL AS revoked
        FROM software_activations a
@@ -224,6 +226,8 @@ export async function authenticate(headers: Headers): Promise<{ ok: true; caller
     trial,
     licensee: a.licensee,
     features: trial ? [] : (a.features ?? []),
+    machine: a.machine,
+    installId: a.install_id,
   };
   if (a.revoked) return { ok: false, refusal: { status: 403, code: "LICENCE_REVOKED", message: "This licence has been revoked. Contact Bidcore." }, caller };
   if (a.deactivated) return { ok: false, refusal: { status: 403, code: "DEACTIVATED", message: "This computer has been deactivated. Contact Bidcore." }, caller };

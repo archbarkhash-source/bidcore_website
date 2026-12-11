@@ -81,7 +81,7 @@ export interface AdminTender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string };
 }
 
 const toAdmin = (r: Row): AdminTender => {
@@ -113,6 +113,12 @@ async function audit(admin: string, action: string, id: number | null, before: u
   await db.$executeRawUnsafe(`INSERT INTO site_admin_audit (admin_id, action, tender_id, before, after) VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`, admin, action, id, JSON.stringify(before ?? null), JSON.stringify(after ?? null));
 }
 
+/** A change made on another admin screen, written to the same log (the log's table is created here if it is not there yet). */
+export async function adminAudit(admin: string, action: string, id: number | null, before: unknown, after: unknown) {
+  await ensure();
+  await audit(admin, action, id, before, after);
+}
+
 export async function listTenders(): Promise<AdminTender[]> {
   await ensure();
   return (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM site_tenders ORDER BY id DESC LIMIT 300`)).map(toAdmin);
@@ -139,6 +145,10 @@ const detailOf = (t: TenderInput) => {
   if (t.bid_security) d.bid_security = t.bid_security;
   if (t.required_documents.length) d.required_documents = t.required_documents;
   if (t.tender_type) d.tender_type = t.tender_type;
+  if (t.contact_name) d.contact_name = t.contact_name;
+  if (t.contact_designation) d.contact_designation = t.contact_designation;
+  if (t.contact_email) d.contact_email = t.contact_email;
+  if (t.contact_phone) d.contact_phone = t.contact_phone;
   return d;
 };
 
