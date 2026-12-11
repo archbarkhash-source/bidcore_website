@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { Building2, ExternalLink, FileText } from "lucide-react";
+import { ADMIN_COOKIE_NAME, adminConfigured, isAdminCookie } from "@/lib/admin-auth";
+import AdminLogin from "@/components/admin/AdminLogin";
+import AdminTabs from "@/components/admin/AdminTabs";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Website admin", robots: { index: false, follow: false } };
+
+const SECTIONS = [
+  { href: "/admin/companies", icon: Building2, title: "Companies and suppliers", text: "Add companies, their logo, keywords, business details, products and rates. Hide a listing." },
+  { href: "/admin/tenders", icon: FileText, title: "Tenders", text: "Add, edit, withdraw, restore or delete tenders and set whom to contact." },
+];
+
+const SITE = [
+  { href: "/contractors", label: "Company directory" },
+  { href: "/free-listing", label: "Free Listing page" },
+  { href: "/tenders", label: "Tenders page" },
+];
+
+// The website admin's front door: the sign-in, then the admin's sections. Without the admin settings on the live host there is no such page.
+export default async function AdminHomePage() {
+  const configured = adminConfigured();
+  if (!configured && process.env.NODE_ENV === "production") notFound();
+  const signedIn = configured && isAdminCookie((await cookies()).get(ADMIN_COOKIE_NAME)?.value);
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="text-2xl font-semibold text-slate-900">Website admin</h1>
+      {!configured ? (
+        // Shown only while developing on your own computer, so that a missing setting is not mistaken for a missing page.
+        <div className="mt-6 max-w-xl rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+          <p className="font-semibold">The admin password is not set on this computer.</p>
+          <p className="mt-2">
+            In a terminal in the website folder, run <code className="rounded bg-white px-1.5 py-0.5">npm run admin:password -- --local</code>, choose a password, then reload this page.
+          </p>
+        </div>
+      ) : signedIn ? (
+        <>
+          <AdminTabs current="/admin" />
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+            {SECTIONS.map(({ href, icon: Icon, title, text }) => (
+              <li key={href}>
+                <Link href={href} className="block h-full rounded-lg border border-slate-200 bg-white p-5 hover:border-slate-900">
+                  <Icon className="h-6 w-6 text-slate-900" aria-hidden />
+                  <h2 className="mt-3 text-base font-semibold text-slate-900">{title}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{text}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-8 text-sm font-semibold text-slate-900">View the website</h2>
+          <ul className="mt-2 flex flex-wrap gap-3">
+            {SITE.map((s) => (
+              <li key={s.href}>
+                <Link href={s.href} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:border-slate-900">
+                  {s.label}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <AdminLogin />
+      )}
+    </div>
+  );
+}

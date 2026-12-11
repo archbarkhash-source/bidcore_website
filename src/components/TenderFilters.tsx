@@ -162,10 +162,10 @@ export default function TenderFilters({
             type="search"
             name="q"
             defaultValue={values.q}
-            placeholder="Search tenders"
-            aria-label="Search work, organisation, place or reference number"
+            placeholder="Search by keywords"
+            aria-label="Search by keywords: work, organisation, place or reference number"
             enterKeyHint="search"
-            className="h-11 w-full min-w-0 bg-transparent pr-3 text-base text-slate-900 outline-none"
+            className="h-11 w-full min-w-0 bg-transparent pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
         </div>
         <button

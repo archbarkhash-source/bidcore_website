@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import MyCompanyView from "@/components/MyCompanyView";
 import { db } from "@/lib/db";
 import { memberDirectorySlug } from "@/lib/directory";
+import { receivedEnquiries } from "@/lib/enquiry";
 import { readContactChoice, readMemberContact } from "@/lib/member-contact";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 
@@ -21,6 +22,7 @@ export default async function MyCompanyPage() {
       user={await db.user.findUnique({ where: { id: userId }, select: { phone: true, email: true } })}
       choice={await readContactChoice(userId)}
       slug={await memberDirectorySlug(userId)}
+      enquiries={await receivedEnquiries(`member:${userId}`)}
     />
   );
 }

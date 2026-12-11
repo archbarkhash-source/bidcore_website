@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
+import CompanyProfileEditor from "@/components/CompanyProfileEditor";
 import ContactChoiceForm from "@/components/ContactChoiceForm";
 import ListingSwitch from "@/components/ListingSwitch";
+import ReceivedEnquiries from "@/components/ReceivedEnquiries";
+import type { ReceivedEnquiry } from "@/lib/enquiry";
 import type { ContactChoice } from "@/lib/directory-core";
 import { profileStatus } from "@/lib/profile-status";
 
@@ -11,10 +14,11 @@ export interface MyCompanyProps {
   user: { phone: string; email: string } | null;
   choice: ContactChoice;
   slug: string | null; // the public page, when the company is listed
+  enquiries: ReceivedEnquiry[];
 }
 
 // The My Company page: the saved details and contact switches, with the profile's status beside them (above them on a phone).
-export default function MyCompanyView({ company, contact, user, choice, slug }: MyCompanyProps) {
+export default function MyCompanyView({ company, contact, user, choice, slug, enquiries }: MyCompanyProps) {
   const { items, percent } = profileStatus(company, contact, Boolean(slug));
   const rows = [
     ["Company type", company.companyType],
@@ -81,7 +85,15 @@ export default function MyCompanyView({ company, contact, user, choice, slug }: 
             </dl>
           </div>
 
-          {user && <ContactChoiceForm phone={user.phone} email={user.email} initial={choice} />}
+          <ReceivedEnquiries enquiries={enquiries} listed={Boolean(slug)} />
+
+          {user && <ContactChoiceForm person={[contact?.contactName, contact?.designation].filter(Boolean).join(", ")} phone={user.phone} email={user.email} initial={choice} />}
+
+          <div className="mt-4 rounded-lg border border-slate-200 bg-white p-6">
+            <h2 className="mb-1 text-sm font-semibold text-slate-900">Logo, search keywords, business details and products</h2>
+            <p className="mb-4 text-xs text-slate-500">These show to everyone on your company page and help people find you when they search. Your GSTIN and Udyam number show only partly.</p>
+            <CompanyProfileEditor endpoint="/api/company-profile" />
+          </div>
         </div>
       </div>
     </div>

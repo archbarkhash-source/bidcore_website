@@ -7,6 +7,8 @@ import ShareTender from "@/components/ShareTender";
 import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
 import { getTender } from "@/lib/site-tenders";
 import { MOVED_TENDERS } from "@/lib/moved-tenders";
+import TenderContact from "@/components/TenderContact";
+import { getTenderContact } from "@/lib/tender-contact";
 
 export const revalidate = 60;
 
@@ -39,6 +41,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
   if (t.canonical_slug !== slug) permanentRedirect(`/tenders/${t.canonical_slug}`);
   const value = formatValue(t.value_inr);
   const next = `/tenders/${t.canonical_slug}`;
+  const contact = await getTenderContact(t.canonical_slug);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -54,6 +57,10 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
+        <Link href="/" className="hover:text-brand-accent">
+          Home
+        </Link>{" "}
+        /{" "}
         <Link href="/tenders" className="hover:text-brand-accent">
           Tenders
         </Link>{" "}
@@ -105,7 +112,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
-                No documents are listed for this tender.
+                Find tender documents on the tender's own portal.
               </p>
             )}
             {t.required_documents && t.required_documents.length > 0 && (
@@ -139,6 +146,8 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
               <Fact label={t.etender_url || t.official_url ? "Bid submission deadline" : "Quotation deadline"} value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
             </dl>
           </div>
+
+          {contact && <TenderContact contact={contact} />}
 
           {t.status === "open" ? (
             <div className="space-y-2.5 rounded-lg border border-slate-200 bg-white p-5">

@@ -2,13 +2,14 @@ import "server-only";
 // The tender invitation gateway (Phase 2). bidcore.in keeps every contractor contact: the installed program sends a tender + the directory ids of the companies to
 // invite; bidcore.in looks the address up, e-mails the invitation itself, runs the contractor's portal (answer, bid, files, messages, contact consent) and lets the
 // program read the responses back - without any contractor e-mail or phone, unless the contractor approved sharing them with that company.
-// Isolation: every tender has a tenant (the company account of the program, src/lib/software-gateway.ts); every software function below starts from the caller's
-// tenant and reaches invitations / bids / files / messages only through that tenant's tenders.
+// Isolation: every tender belongs to a company account (src/lib/tc-account.ts, which outlives any licence); every software function below starts from the
+// caller's account and reaches invitations / bids / files / messages only through that account's tenders.
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { LIMITS } from "@/lib/software-licence-core";
 import { ensureSoftwareTables, type Caller } from "@/lib/software-gateway";
+import type { CompanyCaller } from "@/lib/tc-account";
 import {
   emailHash,
   hashInviteToken,
@@ -50,6 +51,10 @@ export async function event(e: { tenantId?: string | null; invitationId?: string
   }
 }
 
+/** SQL: `column` holds a licence / trial of the same company account as the one in parameter $n (limits and quotas must not reset with a new licence). */
+const sameCompany = (column: string, n: number) =>
+  `(${column} = $${n} OR ${column} IN (SELECT o.tenant_id FROM tc_account_tenants o JOIN tc_account_tenants m ON m.account_id = o.account_id WHERE m.tenant_id = $${n}))`;
+
 const touch = (invitationId: string) => db.$executeRawUnsafe(`UPDATE tc_invitations SET updated_at = clock_timestamp() WHERE id = $1::uuid`, invitationId);
 const actorOf = (c: Caller) => `program:${c.activationId}`;
 
@@ -72,39 +77,95 @@ interface TenderRow {
   status: string;
 }
 
-export async function tenderOf(caller: Caller, localRef: string): Promise<TenderRow> {
-  const rows = await db.$queryRawUnsafe<TenderRow[]>(`SELECT * FROM tc_tenders WHERE tenant_id = $1 AND local_ref = $2`, caller.tenantId, localRef);
+export async function tenderOf(caller: CompanyCaller, localRef: string): Promise<TenderRow> {
+  const rows = await db.$queryRawUnsafe<TenderRow[]>(
+    `SELECT * FROM tc_tenders WHERE account_id = $1::uuid AND local_ref = $2 ORDER BY (tenant_id = $3) DESC, updated_at DESC LIMIT 1`,
+    caller.accountId,
+    localRef,
+    caller.tenantId,
+  );
   if (!rows[0]) throw new TcError(404, "NO_TENDER", "Publish the tender first.");
   return rows[0];
 }
 
-export async function upsertTender(caller: Caller, localRef: string, t: TenderIn) {
-  await ensureSoftwareTables();
-  const rows = await db.$queryRawUnsafe<{ id: string }[]>(
-    `INSERT INTO tc_tenders (id, tenant_id, local_ref, title, package_number, project_name, trade, location, description, inviter_company, inviter_name, currency, due_at, bid_form, status)
-     VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15)
-     ON CONFLICT (tenant_id, local_ref) DO UPDATE SET title = EXCLUDED.title, package_number = EXCLUDED.package_number, project_name = EXCLUDED.project_name,
-       trade = EXCLUDED.trade, location = EXCLUDED.location, description = EXCLUDED.description, inviter_company = EXCLUDED.inviter_company,
-       inviter_name = EXCLUDED.inviter_name, currency = EXCLUDED.currency, due_at = EXCLUDED.due_at, bid_form = EXCLUDED.bid_form, status = EXCLUDED.status, updated_at = now()
-     RETURNING id::text`,
-    randomUUID(),
-    caller.tenantId,
-    localRef,
-    t.title,
-    t.packageNumber,
-    t.projectName,
-    t.trade,
-    t.location,
-    t.description,
-    t.inviterCompany,
-    t.inviterName,
-    t.currency,
-    t.dueAt,
-    t.bidForm === null ? null : JSON.stringify(t.bidForm),
-    t.status,
+interface SavedTender {
+  id: string;
+  tenant_id: string;
+  local_ref: string;
+  package_key: string | null;
+  origin_activation: number | null;
+}
+
+/** May this program write over a saved tender? With package keys on both sides, only the same package. Without (programs from before keys): only the computer
+ *  that made it, or another one once the maker's activation has ended. */
+async function samePackage(caller: Caller, saved: SavedTender, key: string | null): Promise<boolean> {
+  if (saved.package_key && key) return saved.package_key === key;
+  let origin = saved.origin_activation;
+  if (!origin) {
+    const first = await db.$queryRawUnsafe<{ actor: string }[]>(
+      `SELECT actor FROM tc_events WHERE tenant_id = $1 AND event = 'tender_saved' AND split_part(detail, ' ', 1) = $2 ORDER BY id LIMIT 1`,
+      saved.tenant_id,
+      saved.local_ref,
+    );
+    origin = Number(/^program:(\d+)$/.exec(first[0]?.actor ?? "")?.[1] ?? 0) || null;
+  }
+  if (!origin || origin === caller.activationId) return true;
+  const a = await db.$queryRawUnsafe<{ install_id: string | null; machine: string; ended: boolean }[]>(
+    `SELECT install_id, machine, (deactivated_at IS NOT NULL OR licence_expires_at < now()) AS ended FROM software_activations WHERE id = $1`,
+    origin,
   );
-  await event({ tenantId: caller.tenantId, actor: actorOf(caller), event: "tender_saved", detail: `${localRef} ${t.status}` });
-  return { tenderId: rows[0].id };
+  if (!a[0]) return true;
+  return a[0].ended || (a[0].machine === caller.machine && a[0].install_id === caller.installId);
+}
+
+export async function upsertTender(caller: CompanyCaller, localRef: string, t: TenderIn, packageKey: string | null = null): Promise<{ tenderId: string }> {
+  await ensureSoftwareTables();
+  const find = () =>
+    db.$queryRawUnsafe<SavedTender[]>(
+      `SELECT id::text, tenant_id, local_ref, package_key, origin_activation FROM tc_tenders WHERE account_id = $1::uuid AND local_ref = $2
+        ORDER BY (package_key IS NOT DISTINCT FROM $3) DESC, (tenant_id = $4) DESC, updated_at DESC LIMIT 1`,
+      caller.accountId,
+      localRef,
+      packageKey,
+      caller.tenantId,
+    );
+  const fields = [t.title, t.packageNumber, t.projectName, t.trade, t.location, t.description, t.inviterCompany, t.inviterName, t.currency, t.dueAt,
+    t.bidForm === null ? null : JSON.stringify(t.bidForm), t.status];
+  const done = async (id: string) => {
+    await event({ tenantId: caller.tenantId, actor: actorOf(caller), event: "tender_saved", detail: `${localRef} ${t.status}` });
+    return { tenderId: id };
+  };
+  let saved = (await find())[0];
+  if (!saved) {
+    const id = randomUUID();
+    const added = await db.$executeRawUnsafe(
+      `INSERT INTO tc_tenders (title, package_number, project_name, trade, location, description, inviter_company, inviter_name, currency, due_at, bid_form, status,
+                               id, tenant_id, local_ref, account_id, package_key, origin_activation)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::uuid, $14, $15, $16::uuid, $17, $18)
+       ON CONFLICT (tenant_id, local_ref) DO NOTHING`,
+      ...fields,
+      id,
+      caller.tenantId,
+      localRef,
+      caller.accountId,
+      packageKey,
+      caller.activationId,
+    );
+    if (added) return done(id);
+    saved = (await find())[0]; // saved by another request at the same moment
+  }
+  if (!saved || !(await samePackage(caller, saved, packageKey))) throw new TcError(409, "REF_IN_USE", "Another computer of your company already uses this tender reference.");
+  await db.$executeRawUnsafe(
+    `UPDATE tc_tenders SET title = $1, package_number = $2, project_name = $3, trade = $4, location = $5, description = $6, inviter_company = $7, inviter_name = $8,
+            currency = $9, due_at = $10, bid_form = $11::jsonb, status = $12, package_key = COALESCE(package_key, $14), origin_activation = COALESCE(origin_activation, $15),
+            updated_at = now()
+      WHERE id = $13::uuid`,
+    ...fields,
+    saved.id,
+    packageKey,
+    caller.activationId,
+  );
+  return done(saved.id);
 }
 
 // ======================================================================== files (stored in chunks of at most 4 MB; Vercel takes ~4.5 MB per request)
@@ -121,6 +182,7 @@ interface FileRow {
   sha256: string;
   chunks: number;
   status: string;
+  account_id: string | null;
 }
 
 async function usedBytes(where: string, ...params: unknown[]): Promise<number> {
@@ -161,7 +223,7 @@ export async function beginFile(
       : [`invitation_id = $1::uuid AND owner = 'contractor'`, scope.invitationId, LIMITS.bidFilesBytesMax, "bid"];
   if ((await usedBytes(capWhere[0] as string, capWhere[1])) + size > (capWhere[2] as number))
     throw new TcError(413, "QUOTA", `The files of one ${capWhere[3]} can be at most ${(capWhere[2] as number) / 1048576} MB in total.`);
-  if ((await usedBytes(`tenant_id = $1`, scope.tenantId)) + size > LIMITS.tenantFilesBytesMax) throw new TcError(413, "QUOTA", "This company's file space on bidcore.in is full.");
+  if ((await usedBytes(sameCompany("tenant_id", 1), scope.tenantId)) + size > LIMITS.tenantFilesBytesMax) throw new TcError(413, "QUOTA", "This company's file space on bidcore.in is full.");
   const id = randomUUID();
   const chunks = Math.ceil(size / LIMITS.chunkBytes);
   await db.$executeRawUnsafe(
@@ -203,7 +265,11 @@ export async function completeFile(file: FileRow) {
 }
 
 export async function fileById(id: string): Promise<FileRow | null> {
-  const r = await db.$queryRawUnsafe<FileRow[]>(`SELECT id::text, tenant_id, tender_id::text, owner, invitation_id::text, bid_id::text, name, mime, size::text, sha256, chunks, status FROM tc_files WHERE id = $1::uuid`, id);
+  const r = await db.$queryRawUnsafe<FileRow[]>(
+    `SELECT f.id::text, f.tenant_id, f.tender_id::text, f.owner, f.invitation_id::text, f.bid_id::text, f.name, f.mime, f.size::text, f.sha256, f.chunks, f.status, t.account_id::text
+       FROM tc_files f JOIN tc_tenders t ON t.id = f.tender_id WHERE f.id = $1::uuid`,
+    id,
+  );
   return r[0] ?? null;
 }
 
@@ -225,14 +291,9 @@ export function fileStream(file: FileRow): ReadableStream<Uint8Array> {
   });
 }
 
-export async function keepTenderFiles(caller: Caller, tender: TenderRow, keep: string[]) {
+export async function keepTenderFiles(tender: TenderRow, keep: string[]) {
   const ids = keep.filter((x) => /^[0-9a-f-]{36}$/.test(x));
-  const n = await db.$executeRawUnsafe(
-    `DELETE FROM tc_files WHERE tender_id = $1::uuid AND tenant_id = $2 AND owner = 'inviter' AND NOT (id::text = ANY($3::text[]))`,
-    tender.id,
-    caller.tenantId,
-    ids,
-  );
+  const n = await db.$executeRawUnsafe(`DELETE FROM tc_files WHERE tender_id = $1::uuid AND owner = 'inviter' AND NOT (id::text = ANY($2::text[]))`, tender.id, ids);
   return { removed: n };
 }
 
@@ -298,20 +359,86 @@ function inviteMail(t: TenderRow, link: string, companyName: string) {
   return { subject, text, html };
 }
 
+interface Invited {
+  companyId: string;
+  status: string;
+  invitationId?: string;
+  companyName?: string;
+  delivered?: boolean;
+}
+
+interface InvitationState {
+  id: string;
+  status: string;
+  token_hash: string;
+  stale: boolean;
+}
+const INVITATION_STATE = `id::text, status, token_hash, updated_at < now() - interval '2 minutes' AS stale`;
+
+/** Sends one invitation e-mail and records the outcome. The invitation is "pending" until the mail server has taken the message. */
+async function deliver(caller: Caller, tender: TenderRow, invitationId: string, token: string, company: Company, emailKey: string): Promise<string> {
+  let status = "sent";
+  try {
+    await sendMail({ to: company.email!, ...inviteMail(tender, `${SITE()}/invite/${token}`, company.name) });
+  } catch (e) {
+    // a refusal by the receiving server (5xx) = a bad address: suppress it; anything else = it can be sent again
+    const code = Number((e as { responseCode?: number }).responseCode ?? 0);
+    status = code >= 500 && code < 600 ? "bounced" : "failed";
+    if (status === "bounced") await db.$executeRawUnsafe(`INSERT INTO tc_suppressions (email_hash, reason) VALUES ($1, 'bounce') ON CONFLICT DO NOTHING`, emailKey);
+  }
+  await db.$executeRawUnsafe(`UPDATE tc_invitations SET status = $2, updated_at = clock_timestamp() WHERE id = $1::uuid AND status = 'pending'`, invitationId, status);
+  await event({ tenantId: caller.tenantId, invitationId, actor: actorOf(caller), event: `invitation_${status}`, detail: company.key });
+  return status;
+}
+
+/** An invitation that exists: sent again only if its e-mail never left ("failed", or "pending" left behind by an interrupted request). */
+async function inviteAgain(caller: Caller, tender: TenderRow, invitation: InvitationState, company: Company): Promise<Invited> {
+  const base = { companyId: company.key, invitationId: invitation.id, companyName: company.name };
+  if (invitation.status === "bounced") return { ...base, status: "bounced" };
+  if (invitation.status !== "failed" && invitation.status !== "pending") return { ...base, status: "already_invited", delivered: true };
+  if (invitation.status === "pending" && !invitation.stale) return { ...base, status: "failed" }; // another request is sending it right now: not confirmed
+  if (!company.email) return { ...base, status: "no_email" };
+  const emailKey = emailHash(company.email, secret());
+  const sup = await db.$queryRawUnsafe<{ reason: string }[]>(`SELECT reason FROM tc_suppressions WHERE email_hash = $1`, emailKey);
+  if (sup[0]) return { ...base, status: sup[0].reason === "bounce" ? "bounced" : "unsubscribed" };
+  const token = newInviteToken(); // only the hash of the first link was kept, so a new link goes out
+  const claimed = await db.$executeRawUnsafe(
+    `UPDATE tc_invitations SET token_hash = $2, expires_at = $3, email_hash = $4, status = 'pending', updated_at = clock_timestamp() WHERE id = $1::uuid AND token_hash = $5`,
+    invitation.id,
+    hashInviteToken(token),
+    inviteExpiry(tender.due_at ? new Date(tender.due_at) : null),
+    emailKey,
+    invitation.token_hash,
+  );
+  if (!claimed) return { ...base, status: "failed" };
+  return { ...base, status: await deliver(caller, tender, invitation.id, token, company, emailKey) };
+}
+
+export async function resendInvitation(caller: CompanyCaller, invitationId: string): Promise<{ status: string; delivered?: boolean }> {
+  const inv = await invitationForTenant(caller, invitationId);
+  const tender = (await db.$queryRawUnsafe<TenderRow[]>(`SELECT * FROM tc_tenders WHERE id = $1::uuid`, inv.tender_id))[0];
+  if (tender.status !== "open") throw new TcError(409, "CLOSED", "This tender is closed.");
+  const row = (await db.$queryRawUnsafe<(InvitationState & { company_key: string })[]>(`SELECT ${INVITATION_STATE}, company_key FROM tc_invitations WHERE id = $1::uuid`, inv.id))[0];
+  const company = await companyFor(row.company_key);
+  if (!company) return { status: "not_found" };
+  const r = await inviteAgain(caller, tender, row, company);
+  return { status: r.status, delivered: r.delivered };
+}
+
 export async function sendInvitations(caller: Caller, tender: TenderRow, companyIds: unknown) {
   if (!Array.isArray(companyIds) || !companyIds.length || companyIds.length > 100) throw new TcError(400, "BAD_LIST", "Send 1 to 100 company ids.");
   if (tender.status !== "open") throw new TcError(409, "CLOSED", "This tender is closed.");
-  const reports = await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM tc_abuse_reports WHERE tenant_id = $1 AND created_at > now() - interval '30 days'`, caller.tenantId);
+  const reports = await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM tc_abuse_reports WHERE ${sameCompany("tenant_id", 1)} AND created_at > now() - interval '30 days'`, caller.tenantId);
   if (Number(reports[0]?.n ?? 0) >= LIMITS.abuseReportsToSuspend)
     throw new TcError(403, "SUSPENDED", "Invitations from this company are paused after reports from contractors. Contact Bidcore.");
   const today = await db.$queryRawUnsafe<{ n: bigint }[]>(
-    `SELECT COUNT(*) AS n FROM tc_invitations WHERE tenant_id = $1 AND created_at > now() - interval '1 day'`,
+    `SELECT COUNT(*) AS n FROM tc_invitations WHERE ${sameCompany("tenant_id", 1)} AND created_at > now() - interval '1 day'`,
     caller.tenantId,
   );
   const onTender = await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM tc_invitations WHERE tender_id = $1::uuid`, tender.id);
   let dayLeft = (caller.trial ? LIMITS.invitationsPerDayTrial : LIMITS.invitationsPerDayLicence) - Number(today[0]?.n ?? 0);
   let tenderLeft = LIMITS.invitationsPerTender - Number(onTender[0]?.n ?? 0);
-  const results: { companyId: string; status: string; invitationId?: string; companyName?: string }[] = [];
+  const results: Invited[] = [];
   for (const raw of companyIds.slice(0, 100)) {
     const id = String(raw);
     const c = await companyFor(id);
@@ -319,9 +446,9 @@ export async function sendInvitations(caller: Caller, tender: TenderRow, company
       results.push({ companyId: id, status: "not_found" });
       continue;
     }
-    const existing = await db.$queryRawUnsafe<{ id: string }[]>(`SELECT id::text FROM tc_invitations WHERE tender_id = $1::uuid AND company_key = $2`, tender.id, c.key);
+    const existing = await db.$queryRawUnsafe<InvitationState[]>(`SELECT ${INVITATION_STATE} FROM tc_invitations WHERE tender_id = $1::uuid AND company_key = $2`, tender.id, c.key);
     if (existing[0]) {
-      results.push({ companyId: id, status: "already_invited", invitationId: existing[0].id, companyName: c.name });
+      results.push(await inviteAgain(caller, tender, existing[0], c));
       continue;
     }
     if (!c.email) {
@@ -341,7 +468,7 @@ export async function sendInvitations(caller: Caller, tender: TenderRow, company
     const token = newInviteToken();
     const invId = randomUUID();
     const inserted = await db.$executeRawUnsafe(
-      `INSERT INTO tc_invitations (id, tender_id, tenant_id, company_key, company_name, token_hash, expires_at, email_hash) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO tc_invitations (id, tender_id, tenant_id, company_key, company_name, token_hash, expires_at, email_hash, status) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, 'pending')
        ON CONFLICT (tender_id, company_key) DO NOTHING`,
       invId,
       tender.id,
@@ -353,30 +480,18 @@ export async function sendInvitations(caller: Caller, tender: TenderRow, company
       eh,
     );
     if (!inserted) {
-      results.push({ companyId: id, status: "already_invited", companyName: c.name });
+      results.push({ companyId: id, status: "failed", companyName: c.name }); // another request made it just now: not confirmed
       continue;
     }
     dayLeft--;
     tenderLeft--;
-    const mail = inviteMail(tender, `${SITE()}/invite/${token}`, c.name);
-    let status = "sent";
-    try {
-      await sendMail({ to: c.email, ...mail });
-    } catch (e) {
-      // a refusal by the receiving server (5xx) = a bad address: suppress it; anything else = try again later
-      const code = Number((e as { responseCode?: number }).responseCode ?? 0);
-      status = code >= 500 && code < 600 ? "bounced" : "failed";
-      if (status === "bounced") await db.$executeRawUnsafe(`INSERT INTO tc_suppressions (email_hash, reason) VALUES ($1, 'bounce') ON CONFLICT DO NOTHING`, eh);
-      await db.$executeRawUnsafe(`UPDATE tc_invitations SET status = $2, updated_at = clock_timestamp() WHERE id = $1::uuid`, invId, status);
-    }
-    await event({ tenantId: caller.tenantId, invitationId: invId, actor: actorOf(caller), event: `invitation_${status}`, detail: c.key });
-    results.push({ companyId: id, status, invitationId: invId, companyName: c.name });
+    results.push({ companyId: id, status: await deliver(caller, tender, invId, token, c, eh), invitationId: invId, companyName: c.name });
   }
   return { results };
 }
 
 // ======================================================================== what the program reads back (no contact unless the contractor approved)
-export async function responses(caller: Caller, cursor: { at: string; id: string } | null, limit: number) {
+export async function responses(caller: CompanyCaller, cursor: { at: string; id: string } | null, limit: number) {
   const rows = await db.$queryRawUnsafe<
     {
       id: string;
@@ -395,9 +510,9 @@ export async function responses(caller: Caller, cursor: { at: string; id: string
     `SELECT i.id::text, i.tender_id::text, t.local_ref, i.company_key, i.company_name, i.status, i.answer, i.answered_at, i.viewed_at, i.expires_at,
             to_char(i.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at
        FROM tc_invitations i JOIN tc_tenders t ON t.id = i.tender_id
-      WHERE t.tenant_id = $1 AND i.tenant_id = $1 AND ($2::timestamptz IS NULL OR (i.updated_at, i.id) > ($2::timestamptz, $3::uuid))
+      WHERE t.account_id = $1::uuid AND ($2::timestamptz IS NULL OR (i.updated_at, i.id) > ($2::timestamptz, $3::uuid))
       ORDER BY i.updated_at, i.id LIMIT ${Math.min(Math.max(limit, 1), 200) + 1}`,
-    caller.tenantId,
+    caller.accountId,
     cursor?.at ?? null,
     cursor?.id ?? "00000000-0000-0000-0000-000000000000",
   );
@@ -416,9 +531,9 @@ export async function responses(caller: Caller, cursor: { at: string; id: string
         )
       : [];
     const cr = await db.$queryRawUnsafe<{ status: string; shared: unknown; decided_at: Date | null }[]>(
-      `SELECT status, shared, decided_at FROM tc_contact_requests WHERE invitation_id = $1::uuid AND tenant_id = $2`,
+      `SELECT status, shared, decided_at FROM tc_contact_requests WHERE invitation_id = $1::uuid AND tenant_id = ANY($2::text[])`,
       r.id,
-      caller.tenantId,
+      caller.tenants,
     );
     const msgs = await db.$queryRawUnsafe<{ n: number; last: Date | null; unread: number }[]>(
       `SELECT COUNT(*)::int AS n, MAX(created_at) AS last, COUNT(*) FILTER (WHERE sender = 'contractor')::int AS unread FROM tc_messages WHERE invitation_id = $1::uuid`,
@@ -445,12 +560,12 @@ export async function responses(caller: Caller, cursor: { at: string; id: string
   return { items, more };
 }
 
-export async function invitationForTenant(caller: Caller, invitationId: string) {
+export async function invitationForTenant(caller: CompanyCaller, invitationId: string) {
   const r = await db.$queryRawUnsafe<{ id: string; tender_id: string; company_name: string; email_hash: string | null; status: string }[]>(
     `SELECT i.id::text, i.tender_id::text, i.company_name, i.email_hash, i.status FROM tc_invitations i JOIN tc_tenders t ON t.id = i.tender_id
-      WHERE i.id = $1::uuid AND t.tenant_id = $2 AND i.tenant_id = $2`,
+      WHERE i.id = $1::uuid AND t.account_id = $2::uuid`,
     invitationId,
-    caller.tenantId,
+    caller.accountId,
   );
   if (!r[0]) throw new TcError(404, "NOT_FOUND", "No such invitation.");
   return r[0];
@@ -498,7 +613,7 @@ export async function invitedEmail(invitationId: string): Promise<string | null>
 }
 
 // ======================================================================== contact sharing (consent)
-export async function requestContact(caller: Caller, invitationId: string) {
+export async function requestContact(caller: CompanyCaller, invitationId: string) {
   const inv = await invitationForTenant(caller, invitationId);
   const prev = await db.$queryRawUnsafe<{ status: string }[]>(`SELECT status FROM tc_contact_requests WHERE invitation_id = $1::uuid`, inv.id);
   if (prev[0]) return { status: prev[0].status, existing: true };

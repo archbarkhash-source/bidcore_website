@@ -183,6 +183,15 @@ export function parseShare(b: unknown, fallbackEmail: string): { ok: true; share
   return { ok: true, shared: { name, email, phone } };
 }
 
+// ---- company accounts: may a newly licensed program take over the history of an earlier use of the SAME installation?
+const companyName = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/\b(private|pvt|limited|ltd|llp|inc)\b/g, "").replace(/[^a-z0-9]/g, "");
+export function mayInherit(earlier: { tenantId: string; licensee: string | null }, now: { trial: boolean; licensee: string | null }): boolean {
+  if (now.trial) return false; // a trial never takes over a licensed company's history
+  if (earlier.tenantId.startsWith("trial:")) return true;
+  const a = companyName(earlier.licensee);
+  return a.length > 2 && a === companyName(now.licensee);
+}
+
 export const safeFileName = (n: unknown): string | null => {
   if (typeof n !== "string") return null;
   const s = n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim().slice(0, 200);

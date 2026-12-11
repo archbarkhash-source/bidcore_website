@@ -40,7 +40,7 @@ export default function Header() {
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
   const { user: memberSession, admin } = useSessionInfo();
-  // The website admin (signed in at /admin/tenders) takes the place of the Sign In link: "Admin" and a Sign Out button. A member session is shown again after the admin signs out.
+  // The website admin (signed in at /admin) takes the place of the Sign In link: "Admin" and a Sign Out button. A member session is shown again after the admin signs out.
   const session = admin ? undefined : memberSession;
 
   async function signOut() {
@@ -110,7 +110,7 @@ export default function Header() {
           <span aria-hidden className="hidden h-5 w-px bg-slate-300 sm:block" />
           {admin && (
             <>
-              <Link href="/admin/tenders" className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-slate-900 hover:text-brand-accent sm:inline-flex">
+              <Link href="/admin" className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-slate-900 hover:text-brand-accent sm:inline-flex">
                 <UserRound className="h-4 w-4" />
                 Admin
               </Link>
@@ -244,7 +244,7 @@ export default function Header() {
             <div className="space-y-2 border-t border-slate-200 p-5">
               {admin ? (
                 <>
-                  <MobileLink href="/admin/tenders" onNavigate={() => setMobileOpen(false)}>
+                  <MobileLink href="/admin" onNavigate={() => setMobileOpen(false)}>
                     Admin
                   </MobileLink>
                   <button
