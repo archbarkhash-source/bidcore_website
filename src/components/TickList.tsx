@@ -73,7 +73,7 @@ export default function TickList({
       </ul>
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={!changed} onClick={() => go(ticked)} className="rounded-md bg-brand-navy px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
-          {ticked.length > 0 ? `Show results (${ticked.length} ticked)` : `Show all ${noun}`}
+          {ticked.length > 0 ? `Show results (${ticked.length})` : `Show all ${noun}`}
         </button>
         {(ticked.length > 0 || selected.length > 0) && (
           <button type="button" onClick={() => go([])} className="text-sm text-slate-500 hover:text-brand-accent">
