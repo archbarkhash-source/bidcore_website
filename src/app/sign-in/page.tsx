@@ -2,6 +2,7 @@ import Link from "next/link";
 import AccessForm from "@/components/AccessForm";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
 import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
+import { inviterOf } from "@/lib/invites";
 
 const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
   company: {
@@ -54,9 +55,10 @@ const PUBLISH_COPY = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; company?: string; product?: string; next?: string }>;
+  searchParams: Promise<{ intent?: string; company?: string; product?: string; next?: string; ref?: string }>;
 }) {
-  const { intent: rawIntent, company, product: rawProduct, next: appNext } = await searchParams;
+  const { intent: rawIntent, company, product: rawProduct, next: appNext, ref } = await searchParams;
+  const inviter = await inviterOf(ref); // a link from a member's invitation: say who invited, and remember it when the person joins
   const PRODUCT_KEYS: ProductKey[] = ["tender-connect", "tender-management", "project-management", "procurement", "site-management", "all-in-one"];
   // Every product's Sign Up lands here first; an old ?intent=tender link means Tender Connect.
   const product = PRODUCT_KEYS.find((k) => k === rawProduct) ?? (rawIntent === "tender" || rawIntent === "publish" ? "tender-connect" : undefined);
@@ -92,10 +94,15 @@ export default async function SignInPage({
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">{title}</h1>
+      {inviter && (
+        <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          <strong>{inviter.name}</strong>{inviter.company ? ` of ${inviter.company}` : ""} invited you to Tender Connect.
+        </p>
+      )}
       <p className="mt-2 text-slate-600">{body}</p>
 
       <div className="mt-8">
-        <SignInForm intent={intent} next={next} product={product} publish={publish} appNext={appNext?.startsWith("/") ? appNext : undefined} />
+        <SignInForm intent={intent} next={next} product={product} publish={publish} inviteCode={inviter ? ref : undefined} appNext={appNext?.startsWith("/") ? appNext : undefined} />
       </div>
 
       <p className="mt-6 text-sm text-slate-500">

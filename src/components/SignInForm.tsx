@@ -28,6 +28,7 @@ export default function SignInForm({
   next,
   product,
   initialEmail = "",
+  inviteCode,
 }: {
   initialEmail?: string;
   intent?: SignUpIntent;
@@ -35,6 +36,8 @@ export default function SignInForm({
   /** A Bidcore product sign-up: the account is created on this website (saved in its database) and the person continues here, to `next` or to Add company info. */
   product?: ProductKey;
   appNext?: string;
+  /** The code of the member whose invitation link brought the person here; sent with the code check so the invitation is counted. */
+  inviteCode?: string;
   /** The person came from "Publish a tender": the BidcoreAI sign-up is told, so it can start them as a publisher. */
   publish?: boolean;
 }) {
@@ -120,7 +123,7 @@ export default function SignInForm({
       const res = await fetch("/api/signup/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: details.email, code, phoneCode: phoneRequired ? phoneCode : undefined, startTenderTrial: intent === "tender" }),
+        body: JSON.stringify({ email: details.email, code, phoneCode: phoneRequired ? phoneCode : undefined, startTenderTrial: intent === "tender", inviteCode }),
       });
       const json = await res.json();
       if (!res.ok) {

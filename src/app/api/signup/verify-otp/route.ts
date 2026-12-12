@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { OTP_MAX_ATTEMPTS, codesMatch } from "@/lib/otp";
 import { payloadFor, pushContractor } from "@/lib/contractor-sync";
 import { createEmailProof } from "@/lib/handoff";
+import { recordJoin } from "@/lib/invites";
 import { SESSION_COOKIE, createSessionValue, sessionCookieOptions } from "@/lib/session";
 
 interface Payload {
@@ -19,7 +20,7 @@ interface Payload {
 // Step 2 of signup: confirm the emailed code, then create the account (or
 // sign an existing member back in) and set the session cookie.
 export async function POST(req: NextRequest) {
-  let body: { email?: unknown; code?: unknown; phoneCode?: unknown; startTenderTrial?: unknown };
+  let body: { email?: unknown; code?: unknown; phoneCode?: unknown; startTenderTrial?: unknown; inviteCode?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
 
   // An existing member is simply signed back in; stored details aren't overwritten.
   let user = await db.user.findUnique({ where: { email } });
+  const isNew = !user;
   if (!user) {
     if (!p.name || !p.phone || !p.role || !p.companyName) {
       return NextResponse.json(
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
     });
   }
   await db.signupOtp.delete({ where: { email } });
+  if (isNew) await recordJoin(user.id, body.inviteCode); // came through a member's invitation link: counted for that member
 
   // The member is saved here; now copy it to the BidcoreAI India database (and, from there, Contractor_db). A failure is queued for retry, never shown.
   await pushContractor(payloadFor(user));

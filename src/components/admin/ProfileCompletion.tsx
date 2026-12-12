@@ -1,0 +1,225 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+// The admin's profile completion screen. Talks only to /api/admin/completion.
+interface Row {
+  id: number;
+  slug: string;
+  name: string;
+  city: string;
+  state: string | null;
+  member: boolean;
+  verified: boolean;
+  listed: boolean;
+  hasEmail: boolean;
+  percent: number;
+  missing: string[];
+  askedAt: string | null;
+  askedTimes: number;
+}
+interface Report {
+  rows: Row[];
+  total: number;
+  all: number;
+  average: number;
+  bands: { complete: number; high: number; mid: number; low: number };
+}
+interface Outcome {
+  ok: boolean;
+  text: string;
+  skipped?: string[];
+}
+
+const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
+const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
+const tone = (p: number) => (p >= 70 ? "bg-emerald-500" : p >= 40 ? "bg-amber-500" : "bg-red-500");
+
+export default function ProfileCompletion() {
+  const [report, setReport] = useState<Report | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState("");
+  const [below, setBelow] = useState("100");
+  const [picked, setPicked] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<Outcome | null>(null);
+  const [emails, setEmails] = useState("");
+
+  const load = useCallback(
+    (q: string, b: string) =>
+      fetch(`/api/admin/completion?q=${encodeURIComponent(q)}&below=${b}`, { cache: "no-store" })
+        .then((r) => {
+          if (!r.ok) throw new Error("not ok");
+          return r.json() as Promise<Report>;
+        })
+        .then((j) => {
+          setReport(j);
+          setFailed(false);
+        })
+        .catch(() => setFailed(true)),
+    [],
+  );
+  useEffect(() => {
+    const t = setTimeout(() => void load(search, below), 300);
+    return () => clearTimeout(t);
+  }, [search, below, load]);
+
+  async function post(body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+    setBusy(true);
+    setOut(null);
+    try {
+      const r = await fetch("/api/admin/completion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = (await r.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };
+      if (!r.ok) {
+        setOut({ ok: false, text: j.error ?? "It could not be sent." });
+        return null;
+      }
+      return j;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function ask(ids: number[]) {
+    const j = (await post({ action: "request", ids, note })) as { sent: { id: number }[]; skipped: { name: string; why: string }[] } | null;
+    if (!j) return;
+    setOut({ ok: j.sent.length > 0, text: `E-mailed ${j.sent.length} ${j.sent.length === 1 ? "company" : "companies"}.`, skipped: j.skipped.map((s) => `${s.name || "A company"}: ${s.why}`) });
+    setPicked([]);
+    await load(search, below);
+  }
+
+  async function invite() {
+    const j = (await post({ action: "invite", emails, note })) as { sent: string[]; skipped: { text: string; why: string }[] } | null;
+    if (!j) return;
+    setOut({ ok: j.sent.length > 0, text: `Invited ${j.sent.length} ${j.sent.length === 1 ? "address" : "addresses"}.`, skipped: j.skipped.map((s) => `${s.text}: ${s.why}`) });
+    if (j.sent.length) setEmails("");
+  }
+
+  const askable = (r: Row) => r.hasEmail && r.percent < 100;
+  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 25 ? p : [...p, id]));
+
+  return (
+    <div className="mt-4 space-y-6">
+      {report && (
+        <div className="grid gap-3 sm:grid-cols-5">
+          {[
+            { label: "Average completion", value: `${report.average}%` },
+            { label: "Complete (100%)", value: report.bands.complete },
+            { label: "70 to 99%", value: report.bands.high },
+            { label: "40 to 69%", value: report.bands.mid },
+            { label: "Under 40%", value: report.bands.low },
+          ].map((s) => (
+            <div key={s.label} className="rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs text-slate-500">{s.label}</p>
+              <p className="mt-1 text-2xl font-semibold text-slate-900">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-[14rem] flex-1 text-sm font-medium text-slate-700">
+          Search
+          <input className={input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company, city or state" />
+        </label>
+        <label className="text-sm font-medium text-slate-700">
+          Show
+          <select className={input} value={below} onChange={(e) => setBelow(e.target.value)}>
+            <option value="100">All incomplete profiles</option>
+            <option value="70">Under 70%</option>
+            <option value="40">Under 40%</option>
+            <option value="101">Every company</option>
+          </select>
+        </label>
+      </div>
+
+      <label className="block text-sm font-medium text-slate-700">
+        Your message in the e-mail (optional)
+        <textarea rows={2} maxLength={400} className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: Builders search by trade and city, so please add yours." />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50" disabled={busy || picked.length === 0} onClick={() => ask(picked)}>
+          {busy ? "Sending..." : `E-mail ${picked.length || ""} selected`}
+        </button>
+        <button type="button" className={btn} onClick={() => setPicked(report?.rows.filter(askable).slice(0, 25).map((r) => r.id) ?? [])}>
+          Select the first 25 that can be e-mailed
+        </button>
+        {picked.length > 0 && (
+          <button type="button" className={btn} onClick={() => setPicked([])}>
+            Clear
+          </button>
+        )}
+        <span className="text-xs text-slate-500">Up to 25 at a time. A company is not asked again for 7 days.</span>
+      </div>
+
+      {out && (
+        <div role="status" className={`text-sm ${out.ok ? "text-emerald-700" : "text-red-700"}`}>
+          <p>{out.text}</p>
+          {out.skipped && out.skipped.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-slate-600">
+              {out.skipped.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {failed && <p className="text-sm text-red-700">The list could not be loaded. Check that you are signed in and try again.</p>}
+      {report && (
+        <p className="text-sm text-slate-500">
+          {report.total} of {report.all} companies{report.total > report.rows.length ? ` (the ${report.rows.length} least complete are shown)` : ""}
+        </p>
+      )}
+
+      <ul className="space-y-2">
+        {report?.rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <input type="checkbox" aria-label={`Select ${r.name}`} className="mt-1.5 h-4 w-4" disabled={!askable(r)} checked={picked.includes(r.id)} onChange={() => toggle(r.id)} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/contractor/${r.slug}`} target="_blank" className="font-medium text-slate-900 underline-offset-2 hover:underline">
+                  {r.name}
+                </Link>
+                <span className="text-sm text-slate-500">{[r.city, r.state].filter(Boolean).join(", ")}</span>
+                {r.member && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Member</span>}
+                {r.verified && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">Verified</span>}
+                {!r.listed && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">Hidden</span>}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="h-2 w-40 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={r.percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${r.name} profile completion`}>
+                  <div className={`h-full ${tone(r.percent)}`} style={{ width: `${r.percent}%` }} />
+                </div>
+                <span className="text-sm font-semibold text-slate-900">{r.percent}%</span>
+                {r.askedAt && <span className="text-xs text-slate-500">asked {day(r.askedAt)}{r.askedTimes > 1 ? ` (${r.askedTimes} times)` : ""}</span>}
+              </div>
+              {r.missing.length > 0 && <p className="mt-1 text-xs text-slate-500">Missing: {r.missing.join(" · ")}</p>}
+            </div>
+            <button type="button" className={btn} disabled={busy || !askable(r)} title={r.hasEmail ? "" : "No e-mail address on file"} onClick={() => ask([r.id])}>
+              {r.hasEmail ? "E-mail to complete" : "No e-mail"}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold text-slate-900">Invite new companies to Tender Connect</h2>
+        <p className="mt-1 text-sm text-slate-600">E-mail an invitation, in Bidcore&apos;s name, to contractors, suppliers and builders who are not on Bidcore yet. Company addresses only (up to 50 at a time).</p>
+        <textarea rows={3} className={input} value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="contact@theircompany.com, accounts@another.in" />
+        <button type="button" className="mt-3 rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50" disabled={busy || !emails.trim()} onClick={invite}>
+          {busy ? "Sending..." : "Send invitations"}
+        </button>
+        <p className="mt-2 text-xs text-slate-500">
+          To share the invitation on WhatsApp or LinkedIn, open the{" "}
+          <Link href="/invite" target="_blank" className="underline">
+            invite page
+          </Link>
+          .
+        </p>
+      </section>
+    </div>
+  );
+}

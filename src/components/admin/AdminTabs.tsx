@@ -5,6 +5,7 @@ const TABS = [
   { href: "/admin", label: "Home" },
   { href: "/admin/tenders", label: "Tenders" },
   { href: "/admin/companies", label: "Companies" },
+  { href: "/admin/profiles", label: "Profile completion" },
   { href: "/admin/verification", label: "Company verification" },
   { href: "/admin/tender-connect-users", label: "Tender Connect users" },
 ];
