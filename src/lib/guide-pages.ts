@@ -48,7 +48,8 @@ export const GUIDE_PAGES: GuidePage[] = [
         h2: "How it works in Bidcore",
         bullets: [
           "Create a tender package with its documents and a bid form (questions, BOQ line items, alternates).",
-          "Invite subcontractors you already know, or search the Bidcore contractor directory by trade and city. Invitations to directory companies are sent through Bidcore, and they respond on bidcore.in.",
+          "Invite subcontractors you already know, or search the Bidcore contractor directory by trade and city, including specialty trades such as flooring, painting and waterproofing. Invitations to directory companies are sent through Bidcore, and they respond on bidcore.in.",
+          "Look at a company's profile before you invite it: where it has reviews from signed-in members, its star average and comments are shown on the profile and in the company list.",
           "Contractors answer Bidding, Not bidding or Not sure, upload their quotation and message you through Bidcore.",
           "Compare quotations item by item against one BOQ, and share a contractor's contact details only when they approve.",
         ],
@@ -70,6 +71,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       { label: "Tender management software", href: "/software/tender-management-software" },
       { label: "AI tender search", href: "/software/ai-tender-search" },
       { label: "Find contractors", href: "/contractors" },
+      { label: "Specialty contractors", href: "/specialty-contractors" },
     ],
     cta: { heading: "Run your next package through Tender Connect", body: "Bring a package you are about to bid. We will set up the invitations and the comparison with you." },
   },
@@ -88,6 +90,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       },
       {
         h2: "Measure, estimate and cost the tender",
+        paras: ["Takeoff is in Scale and cost estimation is in Scale+. Sync includes Scale+ and Tender Connect, and adds the tender documents analysis, the tender cost and the schedule below."],
         bullets: [
           "Digital quantity takeoff from PDF drawings, with AI-assisted counting.",
           "Cost estimation against CPWD Civil, CPWD E&M and MoRTH cost models, or your own company cost model.",
@@ -108,7 +111,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       { q: "Can I use it for highway EPC tenders?", a: "Yes. Tender Documents supports MoRTH / NHIDCL highway EPC bid packs, including security rules and bid capacity." },
     ],
     related: [
-      { label: "Scale", href: "/products/scale" },
+      { label: "Scale and Scale+", href: "/products/scale" },
       { label: "Construction estimation software", href: "/software/construction-estimation-software" },
       { label: "Construction bidding software", href: "/software/construction-bidding-software" },
       { label: "Bid proposal software", href: "/software/bid-proposal-software" },
@@ -126,6 +129,7 @@ export const GUIDE_PAGES: GuidePage[] = [
     sections: [
       {
         h2: "From drawing to priced BOQ",
+        paras: ["Takeoff is in Scale. Scale+ is takeoff and cost estimating: it includes everything in Scale and adds the cost models, your own rates, Auto Assign and the BOQ described below."],
         bullets: [
           "Take off quantities from PDF drawings and group them under Sub Heads or Chapters.",
           "Auto Assign matches each BOQ line to an assembly (rate analysis) in the cost model; lines it cannot price are left empty rather than guessed, and say so.",
@@ -147,7 +151,7 @@ export const GUIDE_PAGES: GuidePage[] = [
     related: [
       { label: "Tender management software", href: "/software/tender-management-software" },
       { label: "Compare estimating software", href: "/software/compare-estimating-software" },
-      { label: "Scale", href: "/products/scale" },
+      { label: "Scale+", href: "/products/scale#editions" },
       { label: "Sync", href: "/products/sync" },
     ],
     cta: { heading: "Price a BOQ against the cost models", body: "Bring a BOQ and drawings. We will price it and show which lines still need a decision." },
@@ -166,6 +170,7 @@ export const GUIDE_PAGES: GuidePage[] = [
         bullets: [
           "On bidcore.in: private requirements and government tenders listed on the Tenders page.",
           "Invitations: contractors using Tender Connect can invite you by email, and you answer online.",
+          "Award results: Bidcore publishes who won public and private tenders, the contract value and the bids received, in one format, on the Tender Award Results page.",
           "Government tenders: in the software, enter a Central Public Procurement Portal tender number, type the CAPTCHA yourself and Bidcore pulls the particulars into a project with a quick Go / No-Go.",
         ],
       },
@@ -182,6 +187,7 @@ export const GUIDE_PAGES: GuidePage[] = [
     ],
     related: [
       { label: "Browse tenders", href: "/tenders" },
+      { label: "Tender award results", href: "/award-results" },
       { label: "Tender Connect", href: "/products/tender-connect" },
       { label: "Tender management software", href: "/software/tender-management-software" },
       { label: "Construction bidding software", href: "/software/construction-bidding-software" },

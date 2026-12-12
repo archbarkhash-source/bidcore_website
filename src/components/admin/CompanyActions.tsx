@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 // The buttons the admin has on every company profile, on every admin screen: View profile, Edit, Logo & products (green when both are done), Hide / Show, Delete, Verify and
-// Remove from tenders. A member's own company can only be viewed, verified and kept off tenders: the member is the only one who changes it. Talks only to /api/admin/companies.
+// Remove from tenders. On a member's own company the admin can view, edit, change its logo and products, verify it and keep it off tenders; hiding and deleting stay with the
+// companies the admin added. Talks only to /api/admin/companies.
 export interface ActionCompany {
   id: number;
   slug: string;
@@ -78,22 +79,20 @@ export default function CompanyActions({
             View profile
           </span>
         )}
-        {!c.member &&
-          (onEdit ? (
-            <button className={btn} disabled={busy} onClick={onEdit}>Edit</button>
-          ) : (
-            <Link className={btn} href={`/admin/companies?edit=${c.id}`}>Edit</Link>
-          ))}
-        {!c.member &&
-          (onProducts ? (
-            <button className={productsClass} title={productsHint} disabled={busy} onClick={onProducts}>
-              {hasLogo && hasProducts ? "✓ " : ""}Logo &amp; products
-            </button>
-          ) : (
-            <Link className={productsClass} title={productsHint} href={`/admin/companies?profile=${c.id}`}>
-              {hasLogo && hasProducts ? "✓ " : ""}Logo &amp; products
-            </Link>
-          ))}
+        {onEdit ? (
+          <button className={btn} disabled={busy} onClick={onEdit}>Edit</button>
+        ) : (
+          <Link className={btn} href={`/admin/companies?edit=${c.id}`}>Edit</Link>
+        )}
+        {onProducts ? (
+          <button className={productsClass} title={productsHint} disabled={busy} onClick={onProducts}>
+            {hasLogo && hasProducts ? "✓ " : ""}Logo &amp; products
+          </button>
+        ) : (
+          <Link className={productsClass} title={productsHint} href={`/admin/companies?profile=${c.id}`}>
+            {hasLogo && hasProducts ? "✓ " : ""}Logo &amp; products
+          </Link>
+        )}
         {!c.member && (
           <button className={btn} disabled={busy} onClick={() => send({ action: c.listed ? "hide" : "show" }, c.listed ? "Hidden from the directory." : "Shown in the directory.")}>
             {c.listed ? "Hide" : "Show"}

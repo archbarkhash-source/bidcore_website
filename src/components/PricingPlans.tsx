@@ -9,7 +9,7 @@ const SALES_EMAIL = "barkha@bidcoreai.com";
 const mailto = (subject: string, ask: string) =>
   `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hello,\n\n${ask}\n\nCompany:\nNumber of users:\nContact number:\n`)}`;
 
-type TabKey = "tender-connect" | "scale" | "sync";
+type TabKey = "tender-connect" | "scale" | "scale-plus" | "sync";
 
 interface Feature {
   title: string;
@@ -41,7 +41,7 @@ interface Product {
   groups: Group[];
 }
 
-// The pricing page is one tab per product. No price is shown on the website: Tender Connect has a 30-day free trial, Scale and Sync go through Request a Demo.
+// The pricing page is one tab per product. No price is shown on the website: Tender Connect has a free trial, Scale, Scale+ and Sync go through Request a Demo.
 // The descriptions follow the product pages (lib/product-pages.ts); do not claim anything here that those pages do not.
 const PRODUCTS: Product[] = [
   {
@@ -79,9 +79,9 @@ const PRODUCTS: Product[] = [
     key: "scale",
     name: "Scale",
     tab: "Scale",
-    short: "Takeoff and estimating",
-    tagline: "AI-powered takeoff, auto takeoff, agents and cost estimating.",
-    bestFor: "Estimators and quantity surveyors who count and measure drawings by hand and price the BOQ on CPWD, CPWD E&M and MoRTH cost models or their own rates.",
+    short: "Takeoff",
+    tagline: "AI-powered takeoff and auto takeoff from PDF drawings.",
+    bestFor: "Estimators and quantity surveyors who count and measure drawings by hand and do their pricing elsewhere.",
     interest: "Scale",
     href: "/products/scale",
     groups: [
@@ -99,14 +99,23 @@ const PRODUCTS: Product[] = [
           },
           {
             title: "Measure and group quantities",
-            body: "Group quantities under Sub Heads or Chapters, ready to price.",
-          },
-          {
-            title: "AI agents that propose, you approve",
-            body: "Ask Agent X about the project and the estimate in plain language, or connect your own AI assistant. Nothing changes silently.",
+            body: "Group quantities under Sub Heads or Chapters.",
           },
         ],
       },
+    ],
+  },
+  {
+    key: "scale-plus",
+    name: "Scale+",
+    tab: "Scale+",
+    short: "Takeoff and cost estimating",
+    tagline: "Takeoff and cost estimating on the cost model your tender uses.",
+    bestFor: "EPC and general contractors who measure the drawings and price the BOQ on CPWD, CPWD E&M and MoRTH cost models or their own rates.",
+    interest: "Scale+",
+    href: "/products/scale#editions",
+    includes: ["scale"],
+    groups: [
       {
         heading: "Cost estimation",
         icon: Calculator,
@@ -123,6 +132,16 @@ const PRODUCTS: Product[] = [
           { title: "BOQ, item-rate BOQ and market-rate references" },
         ],
       },
+      {
+        heading: "AI agents",
+        icon: Sparkles,
+        features: [
+          {
+            title: "AI agents that propose, you approve",
+            body: "Ask Agent X about the project and the estimate in plain language, or connect your own AI assistant. Nothing changes silently.",
+          },
+        ],
+      },
     ],
   },
   {
@@ -134,7 +153,7 @@ const PRODUCTS: Product[] = [
     bestFor: "EPC and general contractors who want tender, estimate, budget and site on one set of numbers.",
     interest: "Sync",
     href: "/products/sync",
-    includes: ["scale", "tender-connect"],
+    includes: ["scale-plus", "tender-connect"],
     groups: [
       {
         heading: "Tender Management",
@@ -165,12 +184,13 @@ const PRODUCTS: Product[] = [
 ];
 
 // What sits in the tabs that Sync includes, in a line each, so the Sync tab does not repeat the whole of Scale and Tender Connect.
-const INCLUDED_SUMMARY: Record<"scale" | "tender-connect", { icon: LucideIcon; text: string }> = {
-  scale: { icon: Gauge, text: "AI takeoff, auto takeoff, agents and cost estimation" },
+const INCLUDED_SUMMARY: Record<"scale" | "scale-plus" | "tender-connect", { icon: LucideIcon; text: string }> = {
+  scale: { icon: Ruler, text: "AI takeoff and auto takeoff" },
+  "scale-plus": { icon: Gauge, text: "Takeoff, cost estimation, BOQ and AI agents" },
   "tender-connect": { icon: Send, text: "Tendering and quotations" },
 };
 
-// How a drawing becomes a priced BOQ in Scale. Shown on the Scale tab only.
+// How a drawing becomes a priced BOQ: the first three steps are Scale, the last is Scale+. Shown on the Scale and Scale+ tabs.
 const SCALE_FLOW = [
   { icon: Ruler, title: "Open the drawing", body: "Upload the PDF drawing." },
   { icon: Sparkles, title: "AI proposes", body: "Counts, lengths and areas." },
@@ -186,7 +206,7 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
 
   return (
     <div>
-      <div role="tablist" aria-label="Products" className="mx-auto grid max-w-4xl gap-2 rounded-2xl border border-slate-200 bg-white p-2 sm:grid-cols-3">
+      <div role="tablist" aria-label="Products" className="mx-auto grid max-w-5xl gap-2 rounded-2xl border border-slate-200 bg-white p-2 sm:grid-cols-4">
         {PRODUCTS.map((p) => {
           const on = p.key === active;
           return (
@@ -246,11 +266,11 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
         </div>
 
         <div className="p-6 sm:p-8">
-          {product.key === "scale" && (
+          {(product.key === "scale" || product.key === "scale-plus") && (
             <div className="mb-8">
               <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">From drawing to priced BOQ</h3>
               <ol className="mt-3 grid gap-3 sm:grid-cols-4">
-                {SCALE_FLOW.map((s, i) => (
+                {(product.key === "scale" ? SCALE_FLOW.slice(0, 3) : SCALE_FLOW).map((s, i) => (
                   <li key={s.title} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-navy text-amber-400">
                       <s.icon className="h-4 w-4" />
@@ -275,7 +295,7 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {product.includes.map((k) => {
                   const inc = PRODUCTS.find((p) => p.key === k);
-                  const sum = INCLUDED_SUMMARY[k as "scale" | "tender-connect"];
+                  const sum = INCLUDED_SUMMARY[k as "scale" | "scale-plus" | "tender-connect"];
                   if (!inc || !sum) return null;
                   return (
                     <button
@@ -326,7 +346,7 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
             ))}
           </div>
 
-          {product.key === "scale" && (
+          {(product.key === "scale" || product.key === "scale-plus") && (
             <p className="mt-5 flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
               <Search className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
               AI and auto takeoff propose; your estimator stays in control and reviews every count and measurement before it is used.

@@ -7,11 +7,14 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import TenderConnectBadge from "@/components/TenderConnectBadge";
 import { imageUrl } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
+import Stars from "@/components/Stars";
+import { summariesFor } from "@/lib/reviews";
 
 // The rows of the company list (Houzz-style: picture, name, type and specialties, a line about the company, where it is). A visitor gets the contact MASKED and sees it
 // blurred. For a signed-in member the server sends the real phone and e-mail. The whole row links to the company page; "View profile" is the visible button for it.
-export default function ContractorCards({ items, member, tradeHref }: { items: DirectoryCompany[]; member: boolean; tradeHref?: (trade: string) => string }) {
+export default async function ContractorCards({ items, member, tradeHref }: { items: DirectoryCompany[]; member: boolean; tradeHref?: (trade: string) => string }) {
   const value = member ? "break-all" : "select-none blur-[4px]";
+  const ratings = await summariesFor(items.map((c) => c.slug));
   return (
     <ul className="mt-3 space-y-4">
       {items.map((c) => {
@@ -37,6 +40,15 @@ export default function ContractorCards({ items, member, tradeHref }: { items: D
                   {c.tcUser && <TenderConnectBadge className="ml-1.5 align-middle" />}
                 </Link>
               </h2>
+              {ratings[c.slug] && (
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                  <span className="font-semibold text-amber-600">{ratings[c.slug].average.toFixed(1)}</span>
+                  <Stars value={ratings[c.slug].average} size={15} label={`${ratings[c.slug].average.toFixed(1)} out of 5 stars`} />
+                  <span className="text-slate-700">
+                    {ratings[c.slug].count} {ratings[c.slug].count === 1 ? "Review" : "Reviews"}
+                  </span>
+                </p>
+              )}
               <p className="mt-0.5 text-sm text-slate-500">{c.type && typeLabel(c.type)}</p>
               {c.summary && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{c.summary}</p>}
               {tags.length > 0 && (

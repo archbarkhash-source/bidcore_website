@@ -1,4 +1,5 @@
-import { CalendarClock, ClipboardList, FileSearch, FileText, HardHat, PackageCheck, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { productLogo } from "@/lib/product-logos";
+import { Calculator, CalendarClock, ClipboardList, FileSearch, FileText, HardHat, PackageCheck, ShieldCheck, Truck, Wallet } from "lucide-react";
 import { Bar, Float, Frame, Pill, type Tone } from "@/components/graphics/TenderConnectGraphics";
 
 // Hero illustrations for the other BidcoreAI software products, drawn in the same style as the Tender Connect board: the structure of the screens (tabs, rows, bars, stages),
@@ -158,7 +159,8 @@ export function SiteGraphic() {
 export function SuiteGraphic() {
   const rows: [typeof FileText, string, string, Tone, string][] = [
     [FileText, "Tender Connect", "72%", "green", "Invite"],
-    [FileSearch, "Scale", "58%", "blue", "Estimate"],
+    [FileSearch, "Scale", "58%", "blue", "Take off"],
+    [Calculator, "Scale+", "62%", "blue", "Estimate"],
     [CalendarClock, "Sync", "66%", "green", "Plan and build"],
   ];
   return (
@@ -190,6 +192,16 @@ export function SuiteGraphic() {
 
 /** A small banner picture for a product card: the product's icon beside a mini screen. */
 export function CardArt({ product }: { product: string }) {
+  const logo = productLogo(product);
+  // A product with a logo: a plain black band with the logo large in the middle (the logo is a black tile, so it sits in the band without a box around it).
+  if (logo)
+    return (
+      <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-t-lg bg-black">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,rgba(249,115,22,0.16),transparent_60%)]" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
+        <img src={logo} alt="" width={128} height={128} className="relative h-32 w-32" />
+      </div>
+    );
   const Icon = { "tender-connect": FileText, "tender-management": FileSearch, "project-management": CalendarClock, procurement: PackageCheck, "site-management": HardHat, "all-in-one": CalendarClock }[product] ?? FileText;
   const widths = { "tender-connect": ["72%", "55%", "64%"], "tender-management": ["68%", "46%", "60%"], "project-management": ["40%", "62%", "50%"], "all-in-one": ["40%", "62%", "50%"], procurement: ["70%", "52%", "44%"], "site-management": ["58%", "66%", "48%"] }[product] ?? ["60%", "50%", "40%"];
   return (

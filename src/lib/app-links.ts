@@ -7,7 +7,7 @@ export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://app.bidcorea
 /** Bidcore's LinkedIn page: the homepage's Follow button and the footer icon. */
 export const BIDCORE_LINKEDIN = "https://www.linkedin.com/company/bidcore.in/";
 
-export type ProductKey = "tender-connect" | "tender-management" | "project-management" | "procurement" | "site-management" | "all-in-one";
+export type ProductKey = "tender-connect" | "tender-management" | "project-management" | "procurement" | "site-management" | "all-in-one" | "scale-plus";
 
 export interface Product {
   key: ProductKey;
@@ -18,11 +18,13 @@ export interface Product {
   tagline: string;
 }
 
-// The Products menu and page show three products: Tender Connect, Scale (takeoff and estimating) and Sync (the end-to-end lifecycle).
+// The Products menu and page show four products: Tender Connect, Scale (takeoff), Scale+ (takeoff and cost estimating) and Sync (the end-to-end lifecycle).
 // Scale and Sync keep the internal keys "tender-management" and "all-in-one", which are the sign-up product names the BidcoreAI application knows.
 export const PRODUCTS: Product[] = [
   { key: "tender-connect", name: "Tender Connect", demoInterest: "Tender Connect", href: "/products/tender-connect", tagline: "Find contractors, invite them and manage quotations." },
-  { key: "tender-management", name: "Scale", demoInterest: "Scale", href: "/products/scale", tagline: "AI-powered takeoff, auto takeoff, agents and cost estimation on CPWD, CPWD E&M and MoRTH cost models." },
+  { key: "tender-management", name: "Scale", demoInterest: "Scale", href: "/products/scale", tagline: "AI-powered takeoff and auto takeoff from PDF drawings." },
+  // Scale+ has no page of its own yet: it is explained beside Scale, on the Scale page.
+  { key: "scale-plus", name: "Scale+", demoInterest: "Scale+", href: "/products/scale#editions", tagline: "Takeoff and cost estimation on CPWD, CPWD E&M and MoRTH cost models or your own rates." },
   { key: "all-in-one", name: "Sync", demoInterest: "Sync", href: "/products/sync", tagline: "The whole lifecycle: tender, estimate, schedule, budget, procurement and site." },
 ];
 

@@ -1,5 +1,5 @@
-// The website's company admin: storage, over the contractor directory (`directory_companies`). A member's own company is that member's record: the admin can only take its
-// profile off tenders (or put it back). Every change is written to `site_admin_audit`. Rules that need no database are in admin-companies-core.ts.
+// The website's company admin: storage, over the contractor directory (`directory_companies`). On a member's own company the admin can correct the details, logo, products and projects, give or
+// remove the Verified badge and take its profile off tenders (or put it back); hiding and deleting stay with the companies the admin added. Every change is written to `site_admin_audit`. Rules that need no database are in admin-companies-core.ts.
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
@@ -73,11 +73,11 @@ async function ownRecord(id: number): Promise<Row> {
 
 const values = (c: CompanyInput) => [c.name, c.type, c.city, c.state, c.pincode, c.country, c.trades, c.website, c.email, c.phone, c.address, c.contact_name, c.designation];
 
-/** The company whose logo, keywords and products the admin may edit: any but a member's own. */
+/** The company whose logo, keywords, products and projects the admin may edit: any, a member's own included (the change log records it). */
 export async function companyForProfile(id: number): Promise<{ id: number; key: string; slug: string; name: string }> {
   if (!Number.isInteger(id) || id < 1) throw new AdminError(400, "BAD_ID", "Choose a company.");
   await ensureTables();
-  return ownRecord(id);
+  return get(id);
 }
 
 export async function createCompany(c: CompanyInput, admin: string): Promise<AdminCompany> {
@@ -99,9 +99,10 @@ export async function createCompany(c: CompanyInput, admin: string): Promise<Adm
   return toAdmin(rows[0]);
 }
 
+/** The admin may correct any company's details, a member's own included; hiding and deleting stay with the companies the admin added. */
 export async function updateCompany(id: number, c: CompanyInput, admin: string): Promise<AdminCompany> {
   await ensureTables();
-  const before = await ownRecord(id);
+  const before = await get(id);
   const rows = await db.$queryRawUnsafe<Row[]>(
     `UPDATE directory_companies SET name = $2, type = $3, city = $4, state = $5, pincode = $6, country = $7, trades = $8::text[], website = $9, email = $10, phone = $11, address = $12,
        contact_name = $13, designation = $14, verified_on = CURRENT_DATE, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,

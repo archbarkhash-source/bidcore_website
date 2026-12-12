@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 // The path at the top of every page ("Home > Products > Scale"). The home page needs none, and the pages listed in OWN_PATH show a fuller one of their own.
-const OWN_PATH = [/^\/$/, /^\/contractor\//, /^\/tenders(\/|$)/, /^\/companies\//, /^\/states\/./, /^\/(professionals|equipment)\/./, /^\/invite\//];
+const OWN_PATH = [/^\/$/, /^\/contractor\//, /^\/tenders(\/|$)/, /^\/companies\//, /^\/states\/./, /^\/(professionals|equipment)\/./, /^\/invite\//, /^\/specialty-contractors\/./, /^\/award-results\/./];
 // Parts of an address that have no page of their own to go back to.
 const NO_PAGE = new Set(["/software", "/companies", "/admin"]);
 

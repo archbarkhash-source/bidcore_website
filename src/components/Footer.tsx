@@ -6,6 +6,7 @@ import { GUIDE_NAV } from "@/lib/guide-pages";
 interface FooterLink {
   label: string;
   href: string;
+  caption?: string; // a small caption with a thin rule above this link, to start a group inside the same list
 }
 
 const CONTACT_EMAIL_FALLBACK = "info@bidcore.in";
@@ -36,74 +37,95 @@ const isExternal = (href: string) => href.startsWith("mailto:") || /^https?:\/\/
 export default function Footer() {
   const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || CONTACT_EMAIL_FALLBACK;
 
-  const columns: { title: string; links: FooterLink[] }[] = [
-    {
-      title: "Software",
-      links: [{ label: "All products", href: "/products" }, ...PRODUCTS.map((p) => ({ label: p.name, href: p.href }))],
-    },
-    {
-      title: "Solutions",
-      links: SOLUTIONS.map((x) => ({ label: x.name, href: `/solutions/${x.slug}` })),
-    },
-    {
-      title: "Guides",
-      links: Object.entries(GUIDE_NAV).map(([slug, label]) => ({ label, href: `/software/${slug}` })),
-    },
-    {
-      title: "How to buy",
-      links: [
-        { label: "View all products", href: "/products" },
-        { label: "Pricing", href: "/pricing" },
-        ...(FREE_TRIAL_OPEN ? [{ label: "Start Free Trial", href: signUpHref("tender-connect") }] : []),
-        { label: "Request a Demo", href: "/request-demo" },
-        { label: "Watch Live Demo", href: "/live-demo" },
-        { label: "Contact sales", href: `mailto:${contactEmail}?subject=${encodeURIComponent("Sales enquiry")}` },
-      ],
-    },
-    {
-      title: "Explore",
-      links: [
-        { label: "Tenders", href: "/tenders" },
-        { label: "Find Contractors", href: "/contractors" },
-        { label: "All Company Categories", href: "/contractors" },
-        { label: "Consultants & PMC", href: "/contractors/consultants-pmc" },
-        { label: "Architects", href: "/contractors/architects" },
-        { label: "Developers", href: "/contractors/developers" },
-        { label: "Suppliers", href: "/contractors/suppliers" },
-        { label: "Professionals", href: "/professionals" },
-        { label: "Equipment", href: "/equipment" },
-        { label: "View My Company Profile", href: "/my-company" },
-        { label: "Add Your Company Info", href: "/add-company" },
-      ],
-    },
-    {
-      title: "Support",
-      links: [
-        { label: "About Us", href: "/about" },
-        { label: "Help Center", href: "/help" },
-        { label: "Contact us", href: `mailto:${contactEmail}` },
-        { label: "FAQ", href: "/faq" },
-        // The BidcoreAI (India) Training Videos playlist on YouTube.
-        { label: "Training Videos", href: "https://www.youtube.com/playlist?list=PLNOjSgwlR1aM" },
-        { label: "Admin Sign In", href: "/admin" },
-      ],
-    },
+  // Columns, with related lists kept together (the way large catalogues keep a long footer short): the tenders, the companies, all software with the solutions inside it, the guides,
+  // and Support on the right.
+  const columns: { title: string; links: FooterLink[] }[][] = [
+    [
+      {
+        title: "Explore tenders",
+        links: [
+          { label: "Open tenders", href: "/tenders" },
+          { label: "Tender award results", href: "/award-results" },
+          { label: "Tender Connect", href: "/products/tender-connect" },
+        ],
+      },
+    ],
+    [
+      {
+        title: "Explore companies",
+        links: [
+          { label: "Find contractors", href: "/contractors" },
+          { label: "Specialty contractors", href: "/specialty-contractors" },
+          { label: "Consultants & PMC", href: "/contractors/consultants-pmc" },
+          { label: "Architects", href: "/contractors/architects" },
+          { label: "Suppliers", href: "/contractors/suppliers" },
+          { label: "Professionals", href: "/professionals" },
+          { label: "Equipment", href: "/equipment" },
+          { label: "Add your company", href: "/add-company" },
+        ],
+      },
+    ],
+    [
+      {
+        title: "All software",
+        links: [
+          { label: "All products", href: "/products" },
+          ...PRODUCTS.map((p) => ({ label: p.name, href: p.href })),
+          { label: "Pricing", href: "/pricing" },
+          ...(FREE_TRIAL_OPEN ? [{ label: "Start free trial", href: signUpHref("tender-connect") }] : []),
+          { label: "Request a demo", href: "/request-demo" },
+          { label: "Live demo", href: "/live-demo" },
+          // the solutions are part of the same list: plain links after the software, set apart by a caption
+          ...SOLUTIONS.map((x, i) => ({ label: x.name, href: `/solutions/${x.slug}`, ...(i === 0 ? { caption: "Solutions" } : {}) })),
+        ],
+      },
+    ],
+    [
+      {
+        title: "Guides",
+        links: Object.entries(GUIDE_NAV).map(([slug, label]) => ({ label, href: `/software/${slug}` })),
+      },
+    ],
+    [
+      {
+        title: "Support",
+        links: [
+          { label: "About us", href: "/about" },
+          { label: "Help center", href: "/help" },
+          { label: "FAQ", href: "/faq" },
+          { label: "Contact us", href: `mailto:${contactEmail}` },
+          // The BidcoreAI (India) Training Videos playlist on YouTube.
+          { label: "Training videos", href: "https://www.youtube.com/playlist?list=PLNOjSgwlR1aM" },
+        ],
+      },
+    ],
   ];
 
-  const linkClass = "text-slate-700 hover:text-brand-accent hover:underline";
+  const linkClass = "text-slate-600 hover:text-brand-accent hover:underline";
+
+  const anchor = (l: FooterLink, className: string) =>
+    isExternal(l.href) ? (
+      <a href={l.href} className={className} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+        {l.label}
+      </a>
+    ) : (
+      <Link href={l.href} className={className}>
+        {l.label}
+      </Link>
+    );
 
   return (
     <footer className="border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-5 border-b border-slate-200 pb-8">
-          <div>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/" aria-label="BidcoreAI home" className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element -- plain img, matching the header logo */}
-              <img src="/images/bidcoreai-logo.png" alt="BidcoreAI" width={395} height={100} className="h-9 w-auto rounded-md" />
+              <img src="/images/bidcoreai-logo.png" alt="BidcoreAI" width={395} height={100} className="h-7 w-auto rounded-md" />
             </Link>
-            <p className="mt-3 max-w-md text-sm text-slate-600">AI-powered end-to-end construction solutions on one integrated platform.</p>
+            <p className="text-sm text-slate-500">AI-powered construction solutions on one platform.</p>
           </div>
-          <ul className="flex items-center gap-3" aria-label="BidcoreAI on social media">
+          <ul className="flex items-center gap-2" aria-label="BidcoreAI on social media">
             {SOCIALS.map((so) => (
               <li key={so.label}>
                 <a
@@ -112,9 +134,9 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   aria-label={so.label}
                   title={so.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition hover:border-brand-navy hover:text-brand-navy"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 transition hover:border-brand-navy hover:text-brand-navy"
                 >
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
                     <path d={so.path} />
                   </svg>
                 </a>
@@ -122,31 +144,29 @@ export default function Footer() {
             ))}
           </ul>
         </div>
-      </div>
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-6">
-        {columns.map((col) => (
-          <nav key={col.title} aria-label={col.title}>
-            <h2 className="text-base font-bold text-brand-navy">{col.title}</h2>
-            <ul className="mt-4 space-y-3 text-sm">
-              {col.links.map((l) => (
-                <li key={l.label}>
-                  {isExternal(l.href) ? (
-                    <a href={l.href} className={linkClass} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                      {l.label}
-                    </a>
-                  ) : (
-                    <Link href={l.href} className={linkClass}>
-                      {l.label}
-                    </Link>
-                  )}
-                </li>
+
+        <div className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {columns.map((col, i) => (
+            <div key={i} className="space-y-8">
+              {col.map((sec) => (
+                <nav key={sec.title} aria-label={sec.title}>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">{sec.title}</h2>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {sec.links.map((l) => (
+                      <li key={l.label} className={l.caption ? "!mt-5 border-t border-slate-200 pt-3" : undefined}>
+                        {l.caption && <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400">{l.caption}</span>}
+                        {anchor(l, linkClass)}
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
               ))}
-            </ul>
-          </nav>
-        ))}
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="bg-slate-200">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-slate-600 sm:flex-row sm:px-6">
+      <div className="border-t border-slate-200">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:px-6">
           <span>© {new Date().getFullYear()} Bidcore. All rights reserved.</span>
           <a href={`mailto:${contactEmail}`} className="hover:text-brand-accent hover:underline">
             {contactEmail}

@@ -1,3 +1,4 @@
+import { productLogo } from "@/lib/product-logos";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronRight, X } from "lucide-react";
 import { BiddersBoardGraphic } from "@/components/graphics/TenderConnectGraphics";
@@ -14,6 +15,7 @@ export default function ProductLanding({ page }: { page: ProductPage }) {
     <div className="bg-white">
       <Hero page={page} />
       <ValueProps items={page.valueProps} />
+      {page.editions && <Editions editions={page.editions} />}
       {page.problem && <Problem problem={page.problem} />}
       {page.guide && <Guide guide={page.guide} />}
       <Audiences items={page.audiences} />
@@ -64,7 +66,15 @@ function Hero({ page }: { page: ProductPage }) {
             <img src="/images/bidcoreai-logo.png" alt="BidcoreAI" width={395} height={100} className="h-8 w-auto rounded-md" />
           </div>
           <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
-            <span className="mb-3 block text-lg font-semibold tracking-normal text-amber-300 sm:text-xl">{page.name}</span>
+            {productLogo(page.slug) ? (
+              <span className="mb-5 flex items-center gap-4 sm:gap-5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
+                <img src={productLogo(page.slug)!} alt="" width={128} height={128} className="h-24 w-24 shrink-0 rounded-2xl border border-white/20 shadow-lg shadow-black/30 sm:h-32 sm:w-32" />
+                <span className="text-3xl font-bold tracking-tight text-white sm:text-5xl">{page.name}</span>
+              </span>
+            ) : (
+              <span className="mb-3 block text-lg font-semibold tracking-normal text-amber-300 sm:text-xl">{page.name}</span>
+            )}
             {page.headline}
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-200">{page.intro}</p>
@@ -116,6 +126,64 @@ function ValueProps({ items }: { items: ProductPage["valueProps"] }) {
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{v.body}</p>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function Editions({ editions }: { editions: NonNullable<ProductPage["editions"]> }) {
+  const { items, compare } = editions;
+  return (
+    <section id="editions" className="scroll-mt-20 border-b border-slate-200 bg-slate-50">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight text-brand-navy">{editions.heading}</h2>
+        <p className="mt-3 max-w-3xl text-slate-600">{editions.lead}</p>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {items.map((e) => (
+            <div key={e.name} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
+                <img src={e.logo} alt={`${e.name} logo`} width={80} height={80} className="h-20 w-20 shrink-0 rounded-2xl" />
+                <div>
+                  <h3 className="text-2xl font-bold text-brand-navy">{e.name}</h3>
+                  <p className="text-sm font-medium text-amber-700">{e.tagline}</p>
+                </div>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-slate-700">{e.definition}</p>
+              <p className="mt-3 text-sm text-slate-600"><span className="font-semibold text-brand-navy">Best for: </span>{e.bestFor}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[30rem] text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-100 text-brand-navy">
+                <th scope="col" className="px-4 py-3 font-semibold">What you get</th>
+                {items.map((e) => (
+                  <th key={e.name} scope="col" className="w-28 px-4 py-3 text-center font-semibold">{e.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {compare.map((r) => (
+                <tr key={r.feature} className="border-b border-slate-100 last:border-0">
+                  <th scope="row" className="px-4 py-3 font-normal text-slate-700">{r.feature}</th>
+                  {r.values.map((v, i) => (
+                    <td key={i} className="px-4 py-3 text-center">
+                      {v === true ? (
+                        <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-600" aria-label="Included" />
+                      ) : v === false ? (
+                        <span className="text-slate-300" aria-label="Not included">—</span>
+                      ) : (
+                        <span className="text-slate-700">{v}</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

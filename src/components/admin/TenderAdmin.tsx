@@ -404,7 +404,7 @@ export default function TenderAdmin() {
         </div>
       )}
 
-      <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4">
+      <form id="add" onSubmit={submit} className="scroll-mt-24 rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit tender" : "Add a tender"}</h2>
           <div className="flex gap-3 text-xs">

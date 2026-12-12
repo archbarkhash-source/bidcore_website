@@ -7,6 +7,9 @@ import { SOLUTIONS } from "@/lib/solutions";
 import { GUIDE_PAGES } from "@/lib/guide-pages";
 import { directorySitemap } from "@/lib/directory";
 import { db } from "@/lib/db";
+import { tradeCities } from "@/lib/specialty";
+import { SPECIALTY_PAGES, specialtyPath } from "@/lib/specialty-trades";
+import { awardsSitemap } from "@/lib/awards";
 
 export const revalidate = 3600;
 
@@ -41,6 +44,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/free-listing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     ...CONTRACTOR_CATEGORIES.map((c) => ({ url: `${SITE_URL}/contractors/${c.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
   ];
+  // Specialty trade pages ("flooring contractors", "waterproofing vendors"): a trade is listed once a company does it, and a city page only where a company does that trade there.
+  const trades = await tradeCities();
+  pages.push({ url: `${SITE_URL}/specialty-contractors`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
+  for (const p of SPECIALTY_PAGES) {
+    const where = trades.get(p.slug);
+    if (!where) continue;
+    pages.push({ url: `${SITE_URL}${specialtyPath(p)}`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
+    for (const c of where) pages.push({ url: `${SITE_URL}${specialtyPath(p, c.slug)}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+  }
+  // Tender award results: the list and each published award.
+  pages.push({ url: `${SITE_URL}/award-results`, lastModified: now, changeFrequency: "daily", priority: 0.7 });
+  for (const a of await awardsSitemap()) pages.push({ url: `${SITE_URL}/award-results/${a.slug}`, lastModified: a.updatedAt, changeFrequency: "monthly", priority: 0.5 });
   // Contractor directory: one page per LISTED company (directory companies and members who chose to be listed).
   for (const c of await directorySitemap()) pages.push({ url: `${SITE_URL}/contractor/${c.slug}`, lastModified: c.updatedAt, changeFrequency: "weekly", priority: 0.6 });
   // Professionals and equipment owners who listed themselves (unlisted ones are left out).

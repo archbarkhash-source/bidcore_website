@@ -64,6 +64,21 @@ export const SPECIALTIES = [
   "CCTV & security systems",
   "Fabrication & welding",
   "Pest control & housekeeping",
+  "Home décor",
+  "Wallpaper & wall panels",
+  "Wall texture & stencil",
+  "Curtains & blinds",
+  "Furniture & furnishing",
+  "Lighting design",
+  "Wooden flooring",
+  "Vinyl & carpet flooring",
+  "Stone & marble work",
+  "Gypsum & POP work",
+  "Kitchen & bath fittings",
+  "Glass railing & staircase",
+  "Smart home & automation",
+  "Swimming pool",
+  "Terrace garden",
 ] as const;
 
 const FORMER_TYPES: Record<string, string> = {

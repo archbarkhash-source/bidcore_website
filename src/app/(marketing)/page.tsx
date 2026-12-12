@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Building2, Calculator, CalendarClock, ClipboardCheck, EyeOff, Globe2, HardHat, MapPin, MessagesSquare, Network, Search, Send, Truck, UserPlus, Users, Workflow, Wrench } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, ClipboardCheck, EyeOff, Globe2, HardHat, MapPin, MessagesSquare, Network, Search, Send, Truck, UserPlus, Users, Wrench } from "lucide-react";
+import { productLogo } from "@/lib/product-logos";
 import type { ReactNode } from "react";
 import { GrowNetworkGraphic, InvitedBidGraphic, LocationMatchGraphic, InviteGraphic, Skyline } from "@/components/graphics/NetworkGraphics";
 import { BidFormGraphic, BiddersBoardGraphic, OpportunityBoardGraphic, QuotationCompareGraphic } from "@/components/graphics/TenderConnectGraphics";
@@ -525,10 +526,11 @@ function LinkedInCommunity() {
 
 /* ── Quick links to the software, at the bottom of the page ─────────────────────────────────────────────────────── */
 
-const SOFTWARE: { icon: ReactNode; name: string; text: string; href: string }[] = [
-  { icon: <Send />, name: "Tender Connect", text: "Find contractors, invite and receive quotes", href: "/products/tender-connect" },
-  { icon: <Calculator />, name: "BidcoreAI Scale", text: "Takeoff and Cost Estimating", href: "/products/scale" },
-  { icon: <Workflow />, name: "BidcoreAI Sync", text: "End-to-End Software", href: "/products/sync" },
+const SOFTWARE: { logo: string; name: string; text: string; href: string }[] = [
+  { logo: productLogo("tender-connect")!, name: "Tender Connect", text: "Find contractors, invite and receive quotes", href: "/products/tender-connect" },
+  { logo: productLogo("scale")!, name: "BidcoreAI Scale", text: "AI-powered Takeoff", href: "/products/scale" },
+  { logo: productLogo("scale-plus")!, name: "BidcoreAI Scale+", text: "Takeoff and Cost Estimating", href: "/products/scale#editions" },
+  { logo: productLogo("sync")!, name: "BidcoreAI Sync", text: "End-to-End Software", href: "/products/sync" },
 ];
 
 function SoftwareLinks() {
@@ -539,11 +541,11 @@ function SoftwareLinks() {
           <Image src="/images/bidcoreai-logo.png" alt="BidcoreAI" width={395} height={100} className="h-8 w-auto rounded-md sm:h-9" />
           Software
         </h2>
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {SOFTWARE.map((s) => (
             <li key={s.name}>
               <Link href={s.href} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 transition hover:border-orange-300 hover:shadow-md">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-navy text-orange-400 [&>svg]:h-6 [&>svg]:w-6">{s.icon}</span>
+                <Image src={s.logo} alt={`${s.name} logo`} width={72} height={72} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-2xl" />
                 <span className="flex-1">
                   <span className="block font-bold text-brand-navy">{s.name}</span>
                   <span className="block text-sm text-slate-600">{s.text}</span>

@@ -3,14 +3,15 @@ import { Check, Minus } from "lucide-react";
 import { signUpHref, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
 // The "what is in each product" matrix under the pricing tabs. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
-// Sync includes Scale and Tender Connect, so it has a tick on every row those two have.
+// Scale+ includes Scale, and Sync includes Scale+ and Tender Connect, so each has a tick on every row the products inside it have.
 type Cell = boolean;
-// [Tender Connect, Scale, Sync]
-type Row = [label: string, tenderConnect: Cell, scale: Cell, sync: Cell];
+// [Tender Connect, Scale, Scale+, Sync]
+type Row = [label: string, tenderConnect: Cell, scale: Cell, scalePlus: Cell, sync: Cell];
 
 const COLUMNS = [
   { key: "tender-connect", name: "Tender Connect", sub: "Tenders & quotations", interest: "Tender Connect" },
-  { key: "scale", name: "Scale", sub: "Takeoff & estimating", interest: "Scale" },
+  { key: "scale", name: "Scale", sub: "Takeoff", interest: "Scale" },
+  { key: "scale-plus", name: "Scale+", sub: "Takeoff & cost estimating", interest: "Scale+" },
   { key: "sync", name: "Sync", sub: "Everything, tender to site", interest: "Sync", highlight: true },
 ] as const;
 
@@ -18,48 +19,48 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
   {
     heading: "Tendering & quotations",
     rows: [
-      ["Create tender packages with a BOQ and bid form", true, false, true],
-      ["Invite contractors from your network or the Bidcore contractor directory", true, false, true],
-      ["Share the BOQ, bid form and documents with the companies you invite", true, false, true],
-      ["Compare item-wise quotations side by side on one BOQ", true, false, true],
-      ["Go / No-Go eligibility checks", true, false, true],
-      ["Company profile so contractors can find you", true, false, true],
+      ["Create tender packages with a BOQ and bid form", true, false, false, true],
+      ["Invite contractors from your network or the Bidcore contractor directory", true, false, false, true],
+      ["Share the BOQ, bid form and documents with the companies you invite", true, false, false, true],
+      ["Compare item-wise quotations side by side on one BOQ", true, false, false, true],
+      ["Go / No-Go eligibility checks", true, false, false, true],
+      ["Company profile so contractors can find you", true, false, false, true],
     ],
   },
   {
-    heading: "Takeoff & estimating",
+    heading: "Takeoff & cost estimating",
     rows: [
-      ["AI-powered takeoff: symbol detection and counts for you to review", false, true, true],
-      ["Auto takeoff: Auto Count of matching symbols", false, true, true],
-      ["AI agents: Agent X, and your own AI assistant, with your approval", false, true, true],
-      ["CPWD Civil, CPWD E&M and MoRTH cost estimation", false, true, true],
-      ["Auto Assign of rate analyses to BOQ lines", false, true, true],
-      ["Your own Company cost model and rates", false, true, true],
-      ["BOQ, item-rate BOQ and market-rate references", false, true, true],
+      ["AI-powered takeoff: symbol detection and counts for you to review", false, true, true, true],
+      ["Auto takeoff: Auto Count of matching symbols", false, true, true, true],
+      ["AI agents: Agent X, and your own AI assistant, with your approval", false, false, true, true],
+      ["CPWD Civil, CPWD E&M and MoRTH cost estimation", false, false, true, true],
+      ["Auto Assign of rate analyses to BOQ lines", false, false, true, true],
+      ["Your own Company cost model and rates", false, false, true, true],
+      ["BOQ, item-rate BOQ and market-rate references", false, false, true, true],
     ],
   },
   {
     heading: "Tender management",
     rows: [
-      ["Tender document analysis with document and page references", false, false, true],
-      ["Bid pack checklist", false, false, true],
-      ["Tender cost and estimated project cost", false, false, true],
-      ["Tender schedule, WBS and productivity", false, false, true],
+      ["Tender document analysis with document and page references", false, false, false, true],
+      ["Bid pack checklist", false, false, false, true],
+      ["Tender cost and estimated project cost", false, false, false, true],
+      ["Tender schedule, WBS and productivity", false, false, false, true],
     ],
   },
   {
     heading: "Project management",
     rows: [
-      ["Budget and cost control, scheduling and Gantt", false, false, true],
-      ["Daily Progress Reports, site visits, RA bills and monthly MIS", false, false, true],
-      ["Procurement log, purchase orders and change orders", false, false, true],
+      ["Budget and cost control, scheduling and Gantt", false, false, false, true],
+      ["Daily Progress Reports, site visits, RA bills and monthly MIS", false, false, false, true],
+      ["Procurement log, purchase orders and change orders", false, false, false, true],
     ],
   },
   {
     heading: "Site operations",
     rows: [
-      ["Resource planning, crews and equipment", false, false, true],
-      ["Work packages and subcontractor capacity", false, false, true],
+      ["Resource planning, crews and equipment", false, false, false, true],
+      ["Work packages and subcontractor capacity", false, false, false, true],
     ],
   },
 ];
@@ -83,18 +84,18 @@ export default function PricingMatrix() {
         <h2 id="matrix-heading" className="text-2xl font-bold text-brand-navy">
           Compare what is in each product
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">Sync includes everything in Scale and Tender Connect, and adds tender management, project management and site operations.</p>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">Scale+ adds cost estimating to Scale, which is takeoff. Sync includes everything in Scale+ and Tender Connect, and adds tender management, project management and site operations.</p>
       </div>
 
       {/* Fits a phone screen: narrow columns and smaller type, so no product column is hidden off the edge. */}
       <div className="mx-auto mt-8 max-w-5xl overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full table-fixed border-collapse text-left">
-          <caption className="sr-only">Features in Tender Connect, Scale and Sync</caption>
+          <caption className="sr-only">Features in Tender Connect, Scale, Scale+ and Sync</caption>
           <thead>
             <tr className="align-top">
-              <th scope="col" className="w-[34%] bg-slate-50 p-3 text-left sm:p-5">
+              <th scope="col" className="w-[28%] bg-slate-50 p-3 text-left sm:p-5">
                 <span className="block text-base font-bold text-brand-navy">Feature</span>
-                <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">Three products. Sync includes everything in Scale and Tender Connect.</span>
+                <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">Four products. Scale+ includes Scale. Sync includes Scale+ and Tender Connect.</span>
               </th>
               {COLUMNS.map((c) => {
                 const trial = c.key === "tender-connect";
@@ -115,11 +116,11 @@ export default function PricingMatrix() {
           {GROUPS.map((g) => (
             <tbody key={g.heading}>
               <tr>
-                <th colSpan={4} scope="colgroup" className="border-y border-slate-200 bg-slate-100 px-3 py-2.5 sm:px-5 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
+                <th colSpan={5} scope="colgroup" className="border-y border-slate-200 bg-slate-100 px-3 py-2.5 sm:px-5 text-left text-xs font-bold uppercase tracking-wider text-slate-600">
                   {g.heading}
                 </th>
               </tr>
-              {g.rows.map(([label, tc, scale, sync]) => (
+              {g.rows.map(([label, tc, scale, scalePlus, sync]) => (
                 <tr key={label} className="border-b border-slate-100 last:border-b-0">
                   <th scope="row" className="px-3 py-3 text-left text-[13px] font-normal leading-snug text-slate-800 sm:px-5 sm:text-sm">
                     {label}
@@ -129,6 +130,9 @@ export default function PricingMatrix() {
                   </td>
                   <td className="px-1 py-3 text-center sm:px-3">
                     <Mark on={scale} label={`${label}, Scale`} />
+                  </td>
+                  <td className="px-1 py-3 text-center sm:px-3">
+                    <Mark on={scalePlus} label={`${label}, Scale+`} />
                   </td>
                   <td className="bg-amber-50/60 px-1 py-3 text-center sm:px-3">
                     <Mark on={sync} label={`${label}, Sync`} />

@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
-// Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff and estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
+// Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff with Scale+ = takeoff and cost estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
 //
 // Truthfulness rules for this file:
 //  - "live" / "coming-soon" = built in the BidcoreAI application. The website shows no label for either: only "planned" features get a visible marker.
@@ -87,6 +87,14 @@ export interface ProductPage {
     analogy?: string;
     /** One track for each kind of reader; each has its own numbered steps and a picture beside each. */
     tracks: { id: string; audience: string; headline: string; text: string; steps: { title: string; text: string; graphic: "find" | "package" | "invite" | "quote" | "compare" | "profile" | "inbox" | "review" | "submitted" }[]; note?: string }[];
+  };
+  /** The editions of a product (Scale and Scale+), each with its logo, a definition and what it includes, then a row-by-row comparison. */
+  editions?: {
+    heading: string;
+    lead: string;
+    items: { logo: string; name: string; tagline: string; definition: string; bestFor: string }[];
+    /** One row per feature; `values` has one entry per item, true or false for a tick or a dash, or short text. */
+    compare: { feature: string; values: (boolean | string)[] }[];
   };
   valueProps: { title: string; body: string }[];
   audiences: { title: string; points: string[] }[];
@@ -368,7 +376,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         q: "How is Tender Connect related to Scale and Sync?",
-        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is takeoff and estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale, so a contractor on Sync prices the package in Scale and sources it through Tender Connect.",
+        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is AI-powered takeoff, Scale+ is takeoff and cost estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale+, so a contractor on Sync prices the package in Scale+ and sources it through Tender Connect.",
       },
       {
         q: "Can I keep a tender private?",
@@ -394,21 +402,21 @@ export const PRODUCT_PAGES: ProductPage[] = [
     key: "tender-management",
     name: "Scale",
     availability: "coming-soon",
-    metaTitle: "BidcoreAI Scale | AI Takeoff and Cost Estimating Software for Indian Contractors",
+    metaTitle: "BidcoreAI Scale and Scale+ | AI Takeoff and Cost Estimating Software for Indian Contractors",
     metaDescription:
-      "BidcoreAI Scale: AI-powered takeoff, auto takeoff, AI agents and cost estimating with CPWD Civil, CPWD E&M and MoRTH cost models and your own rates, for Indian EPC and general contractors.",
+      "BidcoreAI Scale is AI-powered takeoff and auto takeoff from PDF drawings. Scale+ adds cost estimating with CPWD Civil, CPWD E&M and MoRTH cost models, your own rates and AI agents, for Indian EPC and general contractors.",
     headline: "Count in Minutes, Price on Your Own Numbers",
     intro:
-      "Scale is AI-powered takeoff, auto takeoff, AI agents and cost estimating for India and the Asian market. It solves the slow, error-prone part of bidding: counting and measuring drawings by hand, and pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
+      "Scale is AI-powered takeoff and auto takeoff for India and the Asian market. It solves the slow, error-prone part of bidding: counting and measuring drawings by hand. Scale+ adds cost estimating: pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
     atAGlance: [
-      "AI-powered takeoff from PDF drawings",
-      "Auto takeoff: count a symbol once, find the rest",
-      "AI agents that propose, with your approval",
-      "CPWD Civil, CPWD E&M and MoRTH cost models",
-      "Your own Company cost model and rates",
+      "Scale: AI-powered takeoff from PDF drawings",
+      "Scale: auto takeoff, count a symbol once, find the rest",
+      "Scale+: adds cost estimating",
+      "Scale+: CPWD Civil, CPWD E&M and MoRTH cost models",
+      "Scale+: your own Company cost model, rates and AI agents",
     ],
     ctas: {
-      primary: explore("Explore Scale"),
+      primary: explore("Explore Scale and Scale+"),
       secondary: demoFor("tender-management"),
       tertiary: pricing,
     },
@@ -419,28 +427,63 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         title: "Priced from rate analysis, not guesswork",
-        body: "Auto Assign matches BOQ lines to rate analyses in the cost model. A line it cannot price stays empty and is reported, so you decide.",
+        body: "In Scale+, Auto Assign matches BOQ lines to rate analyses in the cost model. A line it cannot price stays empty and is reported, so you decide.",
       },
       {
         title: "Your rates beside the schedule of rates",
-        body: "Copy items from CPWD or MoRTH into your Company cost model and set your own rates. The published rate is never edited.",
+        body: "In Scale+, copy items from CPWD or MoRTH into your Company cost model and set your own rates. The published rate is never edited.",
       },
     ],
     audiences: [
       {
         title: "EPC and General Contractors",
-        points: ["Price building, road and infrastructure BOQs on the cost model the tender uses", "Reuse your own rates across projects", "See which lines are priced and which still need a decision"],
+        points: ["Measure the drawings in Scale, then price building, road and infrastructure BOQs in Scale+ on the cost model the tender uses", "Reuse your own rates across projects", "See which lines are priced and which still need a decision"],
       },
       {
         title: "Estimators and Quantity Surveyors",
-        points: ["Measure PDF drawings and group quantities under Sub Heads or Chapters", "Count repeat symbols once and confirm the rest", "Ask an AI agent about the estimate and approve what it proposes"],
+        points: ["Measure PDF drawings and group quantities under Sub Heads or Chapters", "Count repeat symbols once and confirm the rest", "In Scale+, ask an AI agent about the estimate and approve what it proposes"],
       },
       {
         title: "Subcontractors and Specialist Contractors",
-        points: ["Price your own scope on your own rates", "Respond to tender packages with item-wise quotations through Tender Connect"],
+        points: ["Price your own scope on your own rates in Scale+", "Respond to tender packages with item-wise quotations through Tender Connect"],
       },
     ],
-    capabilitiesHeading: "Scale capabilities",
+    editions: {
+      heading: "Scale and Scale+",
+      lead: "Scale is the takeoff product. Scale+ is takeoff and cost estimating: it adds the cost models and rates that price what you measure.",
+      items: [
+        {
+          logo: "/images/products/scale.webp",
+          name: "Scale",
+          tagline: "Takeoff",
+          definition:
+            "AI-powered takeoff and auto takeoff from PDF drawings. Count a symbol once and find the rest, measure lengths and areas, and group the quantities under Sub Heads or Chapters. You review and apply every count.",
+          bestFor: "Estimators, quantity surveyors and subcontractors who need accurate quantities and do their pricing elsewhere.",
+        },
+        {
+          logo: "/images/products/scale-plus.webp",
+          name: "Scale+",
+          tagline: "Takeoff and cost estimating",
+          definition:
+            "Everything in Scale, plus cost estimating: price the BOQ on the CPWD Civil, CPWD E&M and MoRTH cost models or your own Company cost model and rates, with Auto Assign and AI agents that propose and wait for your approval.",
+          bestFor: "EPC and general contractors who measure the drawings and price the bid in one place.",
+        },
+      ],
+      compare: [
+        { feature: "AI-powered takeoff from PDF drawings", values: [true, true] },
+        { feature: "Auto takeoff: count a symbol once, find the rest", values: [true, true] },
+        { feature: "Group quantities under Sub Heads or Chapters", values: [true, true] },
+        { feature: "Cost estimating on CPWD Civil, CPWD E&M and MoRTH cost models", values: [false, true] },
+        { feature: "Your own Company cost model and rates", values: [false, true] },
+        { feature: "Auto Assign of BOQ lines to rate analyses", values: [false, true] },
+        { feature: "AI agents that propose, with your approval", values: [false, true] },
+      ],
+    },
+    capabilitiesHeading: "Scale and Scale+ capabilities",
+    capabilityGroups: [
+      { name: "Scale: takeoff", lead: "Count and measure the drawings: AI-powered takeoff and auto takeoff, with every count reviewed by a person." },
+      { name: "Scale+: takeoff and cost estimating", lead: "Everything in Scale, plus the cost models, rates, BOQ and AI agents that price what you measured." },
+    ],
     capabilities: [
       {
         icon: Ruler,
@@ -448,6 +491,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "Counting symbols and measuring runs by hand takes days and misses things.",
         body: "AI symbol detection reads PDF drawings and proposes counts, lengths and areas. Nothing is used until a person reviews and applies it.",
         status: "coming-soon",
+        group: "Scale: takeoff",
       },
       {
         icon: Search,
@@ -455,6 +499,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "The same device appears on every sheet.",
         body: "Pick a symbol once and Auto Count finds the matching symbols across the drawing for you to confirm, so repeat counts stop being repeat work.",
         status: "coming-soon",
+        group: "Scale: takeoff",
       },
       {
         icon: Gauge,
@@ -462,6 +507,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "Finding and checking a figure in a large estimate takes time.",
         body: "Ask the Agent X assistant about the project and the estimate in plain language, or connect your own AI assistant with your own key. Agents propose and a person approves; nothing changes silently.",
         status: "coming-soon",
+        group: "Scale+: takeoff and cost estimating",
       },
       {
         icon: Calculator,
@@ -469,6 +515,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "Rate analysis by hand is slow and hard to audit.",
         body: "Resource-based costing with CPWD Civil, CPWD E&M and MoRTH cost models. Auto Assign matches BOQ lines to rate analyses and notes every line it priced from another model; lines it cannot price are left empty.",
         status: "coming-soon",
+        group: "Scale+: takeoff and cost estimating",
       },
       {
         icon: Boxes,
@@ -476,6 +523,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "Published rates are not what your own crews and suppliers cost.",
         body: "Duplicate items from CPWD or MoRTH into your own Company cost model, set your own rate, and keep several named cost models. The master data is only read, never changed.",
         status: "coming-soon",
+        group: "Scale+: takeoff and cost estimating",
       },
       {
         icon: ClipboardList,
@@ -483,6 +531,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         problem: "BOQs live in spreadsheets that drift from the estimate, and rate decisions need a reference.",
         body: "Build the project BOQ in the workspace, including item-rate BOQs for government tenders, with market-rate, vendor-quote and historical-bid references beside your pricing.",
         status: "coming-soon",
+        group: "Scale+: takeoff and cost estimating",
       },
     ],
     workflows: [
@@ -492,22 +541,26 @@ export const PRODUCT_PAGES: ProductPage[] = [
         note: "Review every counted quantity and priced line before you rely on it: the figures depend on the inputs and rates you choose.",
       },
     ],
-    benefitsHeading: "Why estimators use Scale",
+    benefitsHeading: "Why estimators use Scale and Scale+",
     benefits: [
       "AI and auto takeoff that propose, with a person in control",
-      "CPWD Civil, CPWD E&M and MoRTH cost models in the estimate",
-      "Your own rates beside the published ones",
+      "Scale+: CPWD Civil, CPWD E&M and MoRTH cost models in the estimate",
+      "Scale+: your own rates beside the published ones",
       "Unpriced lines are shown, not guessed",
     ],
     access: COMING_SOON_NOTE("Scale", "tender-management"),
     faqs: [
       {
         q: "What is Scale?",
-        a: "The takeoff and cost estimating product of BidcoreAI: AI-powered takeoff, auto takeoff, AI agents and cost estimation on Indian cost models and your own rates.",
+        a: "The takeoff product of BidcoreAI: AI-powered takeoff and auto takeoff from PDF drawings, with a person reviewing every count before it is used.",
       },
       {
-        q: "How is Scale different from Sync?",
-        a: "Scale is takeoff and cost estimating. Sync includes everything in Scale and adds the tender cost, tender document analysis, Go / No-Go, schedules, project management, procurement and site operations.",
+        q: "What is Scale+ and how is it different from Scale?",
+        a: "Scale+ is takeoff and cost estimating. It includes everything in Scale and adds cost estimation on the CPWD Civil, CPWD E&M and MoRTH cost models or your own Company cost model and rates, Auto Assign of rate analyses to BOQ lines, the BOQ, and AI agents that propose and wait for your approval.",
+      },
+      {
+        q: "How is Scale+ different from Sync?",
+        a: "Scale+ is takeoff and cost estimating. Sync includes everything in Scale+ and Tender Connect and adds the tender cost, tender document analysis, Go / No-Go, schedules, project management, procurement and site operations.",
       },
       {
         q: "Which cost models are supported?",
@@ -515,7 +568,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         q: "Can I use Scale in the UAE, Singapore or another Asian country?",
-        a: "India is the live market today. The takeoff and your own Company cost model do not depend on a country, so tell us where you work and we will plan it with you.",
+        a: "India is the live market today. The takeoff and your own Company cost model (in Scale+) do not depend on a country, so tell us where you work and we will plan it with you.",
       },
       {
         q: "How do I get started?",
@@ -523,8 +576,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
     ],
     finalCta: {
-      heading: "Price your next BOQ on the cost model the tender uses",
-      body: "Bring a BOQ and drawings. We will price it and show which lines still need a decision.",
+      heading: "Measure your next drawing, then price it on the cost model the tender uses",
+      body: "Bring drawings and a BOQ. We will show the takeoff in Scale and the pricing in Scale+, and which lines still need a decision.",
       ctas: [demoFor("tender-management"), tenderConnectLive],
     },
   },
@@ -541,10 +594,10 @@ export const PRODUCT_PAGES: ProductPage[] = [
       "BidcoreAI Sync connects tender analysis, takeoff, estimating, scheduling, budgeting, procurement and site operations on one platform for Indian EPC and general contractors.",
     headline: "One Platform from Tender to Site: the Whole Construction Lifecycle",
     intro:
-      "Sync carries one project from the tender notice to the site. It includes everything in Scale and Tender Connect, and adds tender document analysis, Go / No-Go, the tender schedule, project management, procurement and site operations, so the numbers you bid with are the numbers you build against.",
+      "Sync carries one project from the tender notice to the site. It includes everything in Scale+ (takeoff and cost estimating) and Tender Connect, and adds tender document analysis, Go / No-Go, the tender schedule, project management, procurement and site operations, so the numbers you bid with are the numbers you build against.",
     atAGlance: [
       "Tender documents analysed with page references",
-      "Takeoff, BOQ and estimating on CPWD and MoRTH cost models (Scale)",
+      "Takeoff, BOQ and estimating on CPWD and MoRTH cost models (Scale+)",
       "Tender schedule and a separate project schedule",
       "Budget, daily progress, procurement and site crews",
       "Subcontractor invitations through Tender Connect",
@@ -615,9 +668,9 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         icon: Ruler,
-        title: "Everything in Scale",
+        title: "Everything in Scale+",
         problem: "Estimating tools that stop at the BOQ leave the rest to spreadsheets.",
-        body: "AI-powered takeoff, auto takeoff, AI agents, the BOQ, and cost estimation on CPWD Civil, CPWD E&M and MoRTH cost models or your own rates, plus the Tender Cost workspace.",
+        body: "Scale takeoff and Scale+ cost estimating: AI-powered takeoff, auto takeoff, AI agents, the BOQ, and cost estimation on CPWD Civil, CPWD E&M and MoRTH cost models or your own rates, plus the Tender Cost workspace.",
         group: "Tender Management",
         status: "coming-soon",
       },
@@ -715,8 +768,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
         a: "The end-to-end lifecycle product of BidcoreAI: tender analysis, takeoff and estimating, scheduling, budgeting, procurement and site operations on one platform.",
       },
       {
-        q: "Does Sync include Scale and Tender Connect?",
-        a: "Yes. Everything in Scale and Tender Connect is part of Sync. Scale on its own is for teams that only need takeoff and estimating, and Tender Connect on its own is for inviting contractors and comparing quotations.",
+        q: "Does Sync include Scale, Scale+ and Tender Connect?",
+        a: "Yes. Everything in Scale+ (which includes Scale) and Tender Connect is part of Sync. Scale on its own is for teams that only need takeoff, Scale+ is for takeoff and cost estimating, and Tender Connect on its own is for inviting contractors and comparing quotations.",
       },
       {
         q: "Does it guarantee that I will win a tender?",

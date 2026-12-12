@@ -187,16 +187,102 @@ export const SHARE_TARGETS = [
   { value: "/contractors", label: "Find contractors (the directory)" },
 ] as const;
 
-/** The links that open WhatsApp, LinkedIn and e-mail with the message ready, one tagged link each so the sign-ups can be told apart. */
-export function adminShare(site: string, path: string, message: string) {
+/** Who a message is for, and who sends it. All optional: a blank one reads naturally without it. */
+export interface ShareWho {
+  name?: string; // the person's first name
+  company?: string; // their company
+  sender?: string; // who signs the message (blank: "The Bidcore team")
+}
+export type ShareChannel = "whatsapp" | "linkedin" | "email";
+
+// What each page offers, in the words of a message: `offer` says what the company gets, `ask` is the line before the link.
+const OFFERS: Record<string, { offer: (company: string) => string; ask: string; subject: (company: string) => string }> = {
+  "/free-listing": {
+    offer: (c) => `${c} can have a free company profile on Bidcore: be found by builders, developers and contractors looking for partners, and receive tender invitations`,
+    ask: "You can create the free profile here",
+    subject: (c) => `Free company profile for ${c} on Bidcore`,
+  },
+  "/add-company": {
+    offer: (c) => `${c} can be listed in the Bidcore contractor directory for free, so builders, developers and contractors can find it and invite it to tenders`,
+    ask: "You can add your company here",
+    subject: (c) => `Add ${c} to the Bidcore directory, free`,
+  },
+  "/sign-in?product=tender-connect": {
+    offer: (c) => `${c} can use Tender Connect to find contractors, send them a tender package and compare their quotations side by side`,
+    ask: "You can sign up for free here",
+    subject: (c) => `Tender Connect for ${c}: invite contractors and compare quotes`,
+  },
+  "/contractors": {
+    offer: () => "you can search the Bidcore directory for contractors and specialty trades by trade and city, and invite them to your tenders",
+    ask: "You can browse the directory here",
+    subject: () => "Find contractors on Bidcore",
+  },
+};
+const DEFAULT_TARGET = "/free-listing";
+
+const cleanText = (v: string | undefined) => (v ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** A ready, personalised message for a channel, without the link (the link is added after it). WhatsApp is short and friendly, LinkedIn is a short professional note, e-mail is complete with a subject. */
+export function shareMessage(channel: ShareChannel, target: string, who: ShareWho = {}): { subject: string; body: string } {
+  const o = OFFERS[target] ?? OFFERS[DEFAULT_TARGET];
+  const first = cleanText(who.name).split(" ")[0];
+  const co = cleanText(who.company) || "your company";
+  const hello = first ? `Hi ${first},` : "Hi,";
+  const subject = o.subject(co);
+  if (channel === "whatsapp") return { subject, body: `${hello}\n\nQuick note from Bidcore, the construction network for India: ${o.offer(co)}.\n\n${o.ask}, it is free:` };
+  if (channel === "linkedin") {
+    return {
+      subject,
+      body: `${hello}\n\nI am reaching out from Bidcore, a platform that connects construction companies in India with builders, developers and contractors. ${upFirst(o.offer(co))}.\n\n${o.ask}:`,
+    };
+  }
+  return {
+    subject,
+    body: `${hello}\n\nBidcore is a platform that connects construction companies in India with builders, developers and contractors who are looking for trusted partners.\n\n${upFirst(o.offer(co))}. It is free, and it takes only a few minutes.\n\n${o.ask}:`,
+  };
+}
+
+/** The sign-off of the e-mail, which goes after the link. */
+export const shareSignOff = (who: ShareWho = {}): string => {
+  const sender = cleanText(who.sender);
+  return sender ? `Regards,\n${sender}\nBidcore` : "Regards,\nThe Bidcore team";
+};
+
+/** A phone number for wa.me: digits only, a 10-digit Indian number gets 91 in front. Empty when it does not look like a number. */
+export function waNumber(raw: string | undefined): string {
+  let d = (raw ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = `91${d}`;
+  return d.length >= 11 && d.length <= 15 ? d : "";
+}
+
+const validEmail = (v: string | undefined) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test((v ?? "").trim());
+
+/** The links that open WhatsApp, LinkedIn and e-mail with the message ready, one tagged link each so the sign-ups can be told apart.
+ *  `message` is one text for all three, or one for each; `to` addresses the WhatsApp message and the e-mail to a person. */
+export function adminShare(
+  site: string,
+  path: string,
+  message: string | Partial<Record<ShareChannel, string>>,
+  to: { phone?: string; email?: string; subject?: string; signOff?: string } = {},
+) {
   const base = `${site.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
   const at = (src: Channel) => withSrc(base, src, "admin");
-  const text = (src: Channel) => `${message.trim()}\n${at(src)}`.trim();
+  const msg = (ch: ShareChannel) => (typeof message === "string" ? message : (message[ch] ?? "")).trim();
+  const text = (ch: ShareChannel, tail = "") => `${msg(ch)}\n${at(ch)}${tail}`.trim();
+  const emailText = text("email", to.signOff ? `\n\n${to.signOff}` : "");
+  const subject = (to.subject ?? "").trim() || "Create your free company profile on Bidcore";
+  const who = validEmail(to.email) ? (to.email ?? "").trim() : "";
   return {
-    whatsapp: `https://wa.me/?text=${encodeURIComponent(text("whatsapp"))}`,
-    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(at("linkedin"))}`,
+    whatsapp: `https://wa.me/${waNumber(to.phone)}?text=${encodeURIComponent(text("whatsapp"))}`,
+    whatsappText: text("whatsapp"),
+    // LinkedIn cannot open a message with text in it, so the message is copied and LinkedIn messaging is opened
+    linkedin: "https://www.linkedin.com/messaging/",
     linkedinMessage: text("linkedin"),
-    email: `mailto:?subject=${encodeURIComponent("Create your free company profile on Bidcore")}&body=${encodeURIComponent(text("email"))}`,
+    email: `mailto:${who}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`,
+    emailText,
     link: at("link"),
   };
 }

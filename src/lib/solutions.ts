@@ -24,7 +24,7 @@ export interface Solution {
   custom?: { eyebrow: string; itemsHeading: string; cta: { label: string; href: string }; examples: { title: string; body: string }[] };
 }
 
-const TM = "/products/scale";
+const TM = "/products/scale#editions"; // Scale+ (takeoff and cost estimating) is explained on the Scale page
 const TC = "/products/tender-connect";
 const PM = "/products/sync";
 const PROC = "/products/sync";
@@ -44,12 +44,12 @@ export const SOLUTIONS: Solution[] = [
       {
         title: "Read the tender and decide whether to bid",
         body: "Scan tender documents for key conditions with document and page references, check eligibility against your company profile, and run a Go / No-Go assessment.",
-        link: { label: "Scale", href: TM },
+        link: { label: "Sync", href: PM },
       },
       {
         title: "Prepare the bid",
         body: "Digital quantity takeoff using PDFs, cost estimation with CPWD, E&M and MoRTH cost models, tender cost and schedule, and a bid-pack checklist built around MoRTH / NHIDCL highway EPC RFPs.",
-        link: { label: "Scale", href: TM },
+        link: { label: "Scale+", href: TM },
       },
       {
         title: "Source and compare subcontractors",
@@ -91,7 +91,7 @@ export const SOLUTIONS: Solution[] = [
       {
         title: "Estimate and price",
         body: "Digital quantity takeoff using PDFs and BOQ-based cost estimation with CPWD, E&M and MoRTH cost models.",
-        link: { label: "Scale", href: TM },
+        link: { label: "Scale+", href: TM },
       },
       {
         title: "Schedule and budget",
@@ -123,7 +123,7 @@ export const SOLUTIONS: Solution[] = [
       {
         title: "Price early",
         body: "Digital quantity takeoff using PDFs, BOQ-based cost estimation with CPWD, E&M and MoRTH cost models, and a tender cost workspace.",
-        link: { label: "Scale", href: TM },
+        link: { label: "Scale+", href: TM },
       },
       {
         title: "Plan the work",
@@ -203,7 +203,7 @@ export const SOLUTIONS: Solution[] = [
       {
         title: "Agree what data moves, and in which direction",
         body: "For example BOQs and estimates, schedules, tenders and quotations, or daily progress reports, flowing between your system and BidcoreAI.",
-        link: { label: "Scale", href: TM },
+        link: { label: "Sync", href: PM },
       },
       {
         title: "Workflows that fit how you work",

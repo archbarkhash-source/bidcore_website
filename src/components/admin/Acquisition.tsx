@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Mail, MessageCircle } from "lucide-react";
-import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_TARGETS, adminShare, type Channel, type Period } from "@/lib/acquisition-core";
+import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_TARGETS, adminShare, shareMessage, shareSignOff, type Channel, type Period } from "@/lib/acquisition-core";
 
 // The admin's acquisition dashboard: how many joined and added a profile, through which channel, and the links to share the free listing. Talks only to /api/admin/acquisition.
 interface Top {
@@ -233,7 +233,13 @@ export default function Acquisition({ site }: { site: string }) {
   const [r, setR] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [target, setTarget] = useState<string>(SHARE_TARGETS[0].value);
-  const [message, setMessage] = useState("Create a free company profile on Bidcore: be found by builders and developers, and get tender invitations.");
+  const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
+  const [phone, setPhone] = useState("");
+  const [mailTo, setMailTo] = useState("");
+  const [sender, setSender] = useState("");
+  // The messages the admin has edited by hand. They are kept until the person, the company or the page changes, and then written again for the new person.
+  const [edits, setEdits] = useState<{ sig: string; v: Partial<Record<"whatsapp" | "linkedin" | "email" | "subject", string>> }>({ sig: "", v: {} });
   const [copied, setCopied] = useState("");
 
   const load = useCallback(
@@ -254,7 +260,18 @@ export default function Acquisition({ site }: { site: string }) {
     void load(period);
   }, [period, load]);
 
-  const share = adminShare(site, target, message);
+  const who = { name, company, sender };
+  const sig = [target, name, company, sender].join("|");
+  const written = {
+    whatsapp: shareMessage("whatsapp", target, who).body,
+    linkedin: shareMessage("linkedin", target, who).body,
+    email: shareMessage("email", target, who).body,
+    subject: shareMessage("email", target, who).subject,
+  };
+  const mine = edits.sig === sig ? edits.v : {};
+  const text = { ...written, ...mine };
+  const edit = (k: keyof typeof written, v: string) => setEdits({ sig, v: { ...mine, [k]: v } });
+  const share = adminShare(site, target, text, { phone, email: mailTo, subject: text.subject, signOff: shareSignOff(who) });
   async function copy(what: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -271,8 +288,10 @@ export default function Acquisition({ site }: { site: string }) {
     <div className="mt-4 space-y-8">
       <section aria-labelledby="share-h" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="share-h" className="text-base font-semibold text-slate-900">Share the free listing</h2>
-        <p className="mt-1 text-sm text-slate-600">Each button makes a link of its own, so the dashboard shows which channel brought the sign-ups.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <p className="mt-1 text-sm text-slate-600">
+          Fill in who it is for and each message is written for them. Edit any message before you send it. Each channel gets a link of its own, so the dashboard shows which one brought the sign-ups.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs font-medium text-slate-600">
             Where the link opens
             <select className={input} value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -284,29 +303,94 @@ export default function Acquisition({ site }: { site: string }) {
             </select>
           </label>
           <label className="text-xs font-medium text-slate-600">
-            Your message
-            <textarea rows={2} maxLength={300} className={input} value={message} onChange={(e) => setMessage(e.target.value)} />
+            Their first name
+            <input className={input} value={name} maxLength={40} placeholder="Rahul" onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="text-xs font-medium text-slate-600">
+            Their company
+            <input className={input} value={company} maxLength={80} placeholder="Space Arc Engineering" onChange={(e) => setCompany(e.target.value)} />
+          </label>
+          <label className="text-xs font-medium text-slate-600">
+            WhatsApp number (optional)
+            <input className={input} value={phone} inputMode="tel" maxLength={20} placeholder="98765 43210" onChange={(e) => setPhone(e.target.value)} />
+          </label>
+          <label className="text-xs font-medium text-slate-600">
+            E-mail address (optional)
+            <input className={input} type="email" value={mailTo} maxLength={120} placeholder="name@company.com" onChange={(e) => setMailTo(e.target.value)} />
+          </label>
+          <label className="text-xs font-medium text-slate-600">
+            Signed by (optional)
+            <input className={input} value={sender} maxLength={60} placeholder="Your name" onChange={(e) => setSender(e.target.value)} />
           </label>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <a href={share.whatsapp} target="_blank" rel="noopener noreferrer" className={tile}>
-            <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden /> WhatsApp
-          </a>
-          <button type="button" className={tile} onClick={() => { void copy("linkedin", share.linkedinMessage); window.open(share.linkedin, "_blank", "noopener,noreferrer"); }}>
-            <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] bg-sky-700 text-[9px] font-bold leading-none text-white">in</span> LinkedIn
-          </button>
-          <a href={share.email} className={tile}>
-            <Mail className="h-4 w-4 text-slate-600" aria-hidden /> E-mail
-          </a>
-          <button type="button" className={tile} onClick={() => copy("link", share.link)}>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <div className="flex flex-col rounded-lg border border-slate-200 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+              <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden /> WhatsApp
+            </p>
+            <textarea aria-label="WhatsApp message" rows={9} maxLength={1200} className={`${input} flex-1`} value={text.whatsapp} onChange={(e) => edit("whatsapp", e.target.value)} />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a href={share.whatsapp} target="_blank" rel="noopener noreferrer" className={tile}>
+                Open WhatsApp
+              </a>
+              <button type="button" className={tile} onClick={() => copy("whatsapp", share.whatsappText)}>
+                {copied === "whatsapp" ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">{share.whatsapp.includes("wa.me/?") ? "No number given: WhatsApp asks whom to send it to." : "Opens the chat with this number."}</p>
+          </div>
+
+          <div className="flex flex-col rounded-lg border border-slate-200 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+              <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] bg-sky-700 text-[9px] font-bold leading-none text-white">in</span> LinkedIn message
+            </p>
+            <textarea aria-label="LinkedIn message" rows={9} maxLength={1200} className={`${input} flex-1`} value={text.linkedin} onChange={(e) => edit("linkedin", e.target.value)} />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={tile}
+                onClick={() => {
+                  void copy("linkedin", share.linkedinMessage);
+                  window.open(share.linkedin, "_blank", "noopener,noreferrer");
+                }}
+              >
+                Copy and open LinkedIn
+              </button>
+              <button type="button" className={tile} onClick={() => copy("linkedin", share.linkedinMessage)}>
+                {copied === "linkedin" ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">LinkedIn cannot open a message with text in it. The message and its link are copied: open the person&apos;s chat and paste.</p>
+          </div>
+
+          <div className="flex flex-col rounded-lg border border-slate-200 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+              <Mail className="h-4 w-4 text-slate-600" aria-hidden /> E-mail
+            </p>
+            <label className="mt-1 text-[11px] font-medium text-slate-500">
+              Subject
+              <input className={input} value={text.subject} maxLength={150} onChange={(e) => edit("subject", e.target.value)} />
+            </label>
+            <textarea aria-label="E-mail message" rows={7} maxLength={1500} className={`${input} flex-1`} value={text.email} onChange={(e) => edit("email", e.target.value)} />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a href={share.email} className={tile}>
+                Open e-mail
+              </a>
+              <button type="button" className={tile} onClick={() => copy("email", share.emailText)}>
+                {copied === "email" ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">Opens your e-mail program with the subject and message filled in.</p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" className={`${tile} sm:w-auto sm:px-5`} onClick={() => copy("link", share.link)}>
             {copied === "link" ? <Check className="h-4 w-4 text-emerald-600" aria-hidden /> : <Copy className="h-4 w-4 text-slate-600" aria-hidden />} {copied === "link" ? "Link copied" : "Copy direct link"}
           </button>
+          <p className="break-all text-xs text-slate-500">{share.link}</p>
         </div>
-        <p className="mt-2 break-all text-xs text-slate-500">
-          {share.link}
-          {copied === "linkedin" ? " · message copied for LinkedIn" : ""}
-        </p>
-        <p className="mt-1 text-xs text-slate-500">LinkedIn only takes a link, so the message is copied for you to paste into a LinkedIn message.</p>
       </section>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Period">

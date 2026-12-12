@@ -20,7 +20,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "Does Bidcore have government tenders?",
-    a: "Yes, government tenders can be listed alongside private requirements. You submit a government bid on its official portal. Sync helps you read the tender documents, check eligibility and prepare the bid, and Scale takes it through takeoff and estimating.",
+    a: "Yes, government tenders can be listed alongside private requirements. You submit a government bid on its official portal. Sync helps you read the tender documents, check eligibility and prepare the bid, and Scale+ takes it through takeoff and cost estimating.",
     link: { label: "About Sync", href: "/products/sync" },
   },
   {
@@ -45,8 +45,28 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "Is browsing free, and what does it cost to use the software?",
-    a: "Browsing tenders and companies is free. Every BidcoreAI product (Tender Connect, Scale and Sync) starts with a free trial and needs no credit card: 30 days on the desktop, and 14 days for the web version of Tender Connect. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
+    a: "Browsing tenders and companies is free. Every BidcoreAI product (Tender Connect, Scale, Scale+ and Sync) starts with a free trial and needs no credit card: 30 days on the desktop, and 14 days for the web version of Tender Connect. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
     link: { label: "View plans", href: "/pricing" },
+  },
+  {
+    q: "What are Scale and Scale+?",
+    a: "Scale is AI-powered takeoff and auto takeoff from PDF drawings. Scale+ is takeoff and cost estimating: it includes everything in Scale and adds cost estimation on the CPWD Civil, CPWD E&M and MoRTH cost models or your own Company cost model and rates, Auto Assign of rate analyses to BOQ lines, the BOQ and AI agents that propose and wait for your approval. Sync includes Scale+ and Tender Connect.",
+    link: { label: "Scale and Scale+", href: "/products/scale#editions" },
+  },
+  {
+    q: "How do I find a flooring, painting or waterproofing contractor?",
+    a: "Open Specialty contractors and choose the trade, such as flooring, painting, waterproofing or home décor, and then a city. Each page lists the companies in the Bidcore directory that have listed that trade. A trade with no listed company yet has no list, so if yours is missing, add your company and choose your trades.",
+    link: { label: "Specialty contractors", href: "/specialty-contractors" },
+  },
+  {
+    q: "How do company reviews work?",
+    a: "A signed-in member can give a company 1 to 5 stars and add a comment of up to 1,000 characters. Each member gives one review per company, and giving another one replaces it. You cannot review your own company. The reviewer is shown by first name and last initial only. A review appears at once and a Bidcore admin can hide or delete any review. The star average and the number of reviews show on the company's profile and on the company lists.",
+    link: { label: "Find contractors", href: "/contractors" },
+  },
+  {
+    q: "What are tender award results?",
+    a: "Award results show who won a public or private tender, the contract value and the bids received, in one format. Bidcore publishes each result from the award notice or result of the tender, so check the source before relying on a figure. You can search results by state, category, department and company.",
+    link: { label: "Tender award results", href: "/award-results" },
   },
   {
     q: "Is the free trial per person?",

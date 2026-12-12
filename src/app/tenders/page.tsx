@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import TenderCard from "@/components/TenderCard";
 import TenderFilters from "@/components/TenderFilters";
 import { X } from "lucide-react";
 import PathTrail from "@/components/PathTrail";
 import { activeFilters, searchPath, tendersHref } from "@/lib/tender-search";
+import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { getTenderFacets, getTenders } from "@/lib/site-tenders";
 import { STATES } from "@/lib/data";
 
@@ -38,6 +40,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export default async function TendersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
+  const admin = isAdminCookie((await cookies()).get(ADMIN_COOKIE_NAME)?.value); // the website admin sees links to add and manage tenders
   const f = {
     q: one(sp.q),
     keywords: one(sp.keywords),
@@ -97,6 +100,17 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
           typeCounts={facets.typeCounts}
           aside={invite}
         >
+          {admin && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-3 text-sm">
+              <span className="font-semibold text-slate-700">Admin</span>
+              <Link href="/admin/tenders#add" className="rounded-full bg-slate-900 px-4 py-1.5 font-semibold text-white hover:bg-slate-700">
+                Add a tender
+              </Link>
+              <Link href="/admin/tenders" className="text-slate-600 hover:text-slate-900 hover:underline">
+                Manage tenders
+              </Link>
+            </div>
+          )}
           {tags.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {tags.map((x) => (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { BadgeCheck, BarChart3, Building2, ClipboardCheck, ExternalLink, FileText, Plus, Star, Users } from "lucide-react";
+import { BadgeCheck, BarChart3, Building2, ClipboardCheck, ExternalLink, FileText, Plus, Star, Trophy, Users } from "lucide-react";
 import { ADMIN_COOKIE_NAME, adminConfigured, isAdminCookie } from "@/lib/admin-auth";
 import AdminLogin from "@/components/admin/AdminLogin";
 import AdminTabs from "@/components/admin/AdminTabs";
@@ -17,6 +17,7 @@ const SECTIONS = [
   { href: "/admin/verification", icon: BadgeCheck, title: "Company verification", text: "Check a company's details and give it the Verified badge, or take the badge away." },
   { href: "/admin/reviews", icon: Star, title: "Reviews", text: "Read the star ratings and comments members give companies, hide a review that is abusive or not genuine, or delete it." },
   { href: "/admin/tender-connect-users", icon: Users, title: "Tender Connect users", text: "See every company using Tender Connect, a free trial included, and link it to its company profile for the badge." },
+  { href: "/admin/awards", icon: Trophy, title: "Tender award results", text: "Publish who won a government tender and for how much, so contractors can see real award values and winners." },
   { href: "/admin/tenders", icon: FileText, title: "Tenders", text: "Add, edit, withdraw, restore or delete tenders and set whom to contact." },
 ];
 

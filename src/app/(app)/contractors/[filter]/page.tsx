@@ -11,7 +11,7 @@ export const generateStaticParams = () => CONTRACTOR_CATEGORIES.map((c) => ({ fi
 export async function generateMetadata({ params }: { params: Promise<{ filter: string }> }): Promise<Metadata> {
   const c = categoryOf((await params).filter);
   if (!c) return { title: "Contractors on Bidcore", robots: { index: false, follow: false } };
-  return { title: `${c.title} | Bidcore`, description: c.description, alternates: { canonical: `/contractors/${c.slug}` } };
+  return { title: c.metaTitle ?? `${c.title} | Bidcore`, description: c.description, alternates: { canonical: `/contractors/${c.slug}` } };
 }
 
 export default async function ContractorCategoryPage({ params, searchParams }: { params: Promise<{ filter: string }>; searchParams: Promise<SP> }) {

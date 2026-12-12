@@ -103,6 +103,30 @@ export async function summaryFor(slug: string): Promise<ReviewSummary> {
   }
 }
 
+/** The star average and the number of published reviews of many companies at once, by slug, for the company lists. A company with no review is left out; any failure gives an empty list. */
+export async function summariesFor(slugs: string[]): Promise<Record<string, { average: number; count: number }>> {
+  const list = [...new Set(slugs.filter((s) => /^[a-z0-9][a-z0-9-]{0,200}$/.test(s)))];
+  if (list.length === 0) return {};
+  try {
+    await ensure();
+    const rows = await db.$queryRawUnsafe<{ slug: string; avg: number | string; n: number | bigint }[]>(
+      `SELECT d.slug, AVG(r.stars)::float8 AS avg, COUNT(*) AS n
+         FROM company_reviews r JOIN directory_companies d ON d.key = r.company_key
+        WHERE d.slug = ANY($1::text[]) AND r.status = 'published'
+        GROUP BY d.slug`,
+      list,
+    );
+    const out: Record<string, { average: number; count: number }> = {};
+    for (const r of rows) {
+      const count = Number(r.n);
+      if (count > 0) out[r.slug] = { average: Math.round(Number(r.avg) * 10) / 10, count };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export async function reviewsFor(slug: string, userId: string | null): Promise<ReviewsOf | null> {
   await ensure();
   const c = await company(slug);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Briefcase, Building2, Wrench } from "lucide-react";
+import { Briefcase, Building2, Trophy, Wrench } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Explore Bidcore: Companies, Professionals and Equipment",
@@ -24,6 +24,13 @@ const CARDS = [
     add: { label: "Add your profile", href: "/add-listing?kind=professional" },
   },
   {
+    icon: Trophy,
+    title: "Tender award results",
+    body: "Who won government tenders and for how much: the winners, contract values, departments and places.",
+    href: "/award-results",
+    add: { label: "Browse open tenders", href: "/tenders" },
+  },
+  {
     icon: Wrench,
     title: "Equipment",
     body: "Excavators, cranes, mixers and survey instruments from owners and rental companies.",
@@ -39,7 +46,7 @@ export default function ExplorePage() {
       <p className="mt-2 max-w-2xl text-slate-600">
         Find the companies, people and equipment you need for a package, or list yourself so general contractors and subcontractors can find you.
       </p>
-      <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
         {CARDS.map((c) => (
           <div key={c.title} className="flex flex-col rounded-lg border border-slate-200 bg-white p-6">
             <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-navy text-amber-400">

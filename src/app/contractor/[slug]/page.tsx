@@ -18,6 +18,8 @@ import { imageUrl, rateText } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 import { SITE_URL } from "@/lib/bidcore-api";
 import { summaryFor } from "@/lib/reviews";
+import { awardsOfCompany } from "@/lib/awards";
+import { awardValueText } from "@/lib/awards-core";
 
 export const revalidate = 300;
 
@@ -37,7 +39,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const res = await getDirectoryCompany(slug);
   if (!res.ok) notFound();
   const c = res.data;
-  const [products, projects, business, rating] = await Promise.all([getDirectoryProducts(slug), getDirectoryProjects(slug), getDirectoryBusiness(slug), summaryFor(slug)]);
+  const [products, projects, business, rating, awards] = await Promise.all([getDirectoryProducts(slug), getDirectoryProjects(slug), getDirectoryBusiness(slug), summaryFor(slug), awardsOfCompany(slug)]);
   const unique = (list: (string | null)[], taken: string[] = []) => {
     const seen = new Set(taken.map((t) => t.toLowerCase()));
     return list.filter((k): k is string => !!k && !seen.has(k.toLowerCase()) && !!seen.add(k.toLowerCase()));
@@ -277,6 +279,24 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             <p className="mt-3 text-xs text-slate-400">As entered by the company. The registration numbers are partly hidden.</p>
           </section>
 
+          {awards.length > 0 && (
+            <section id="awards" className={`${card} mt-6`}>
+              <h2 className="text-lg font-semibold text-slate-900">Tender award results</h2>
+              <ul className="mt-3 divide-y divide-slate-100">
+                {awards.map((a) => (
+                  <li key={a.id} className="py-2 text-sm">
+                    <Link href={`/award-results/${a.slug}`} className="font-medium text-brand-accent hover:underline">
+                      {a.title}
+                    </Link>
+                    <p className="text-slate-500">
+                      {awardValueText(a.award_value)} · {a.authority}
+                      {a.award_date ? ` · ${a.award_date.slice(0, 4)}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section id="reviews" className={`${card} mt-6`}>
             <h2 className="text-lg font-semibold text-slate-900">Reviews</h2>
             <CompanyReviews slug={slug} company={c.name} />
