@@ -25,6 +25,9 @@ test("the app address: sign-in, invitations and the /api routes they call work u
   for (const p of ["/sign-in", "/login", "/invite/abc", "/invite-stop", "/send-tender-invite", "/add-company", "/api/invite/abc/code", "/api/signup/verify-otp", "/api/session"]) {
     assert.deepEqual(appHostRoute(APP, p, "", "POST"), { kind: "next" }, p);
   }
+  assert.deepEqual(appHostRoute(APP, "/workspace/tenders/new"), { kind: "next" });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/tenders/new"), { kind: "rewrite", path: "/workspace/tenders/new" });
+  assert.deepEqual(appHostRoute(APP, "/api/workspace/tenders", "", "POST"), { kind: "next" });
   assert.deepEqual(appHostRoute(APP, "/workspace", "?x=1"), { kind: "redirect", url: "https://app.bidcore.in/tender-connect?x=1", permanent: false });
 });
 

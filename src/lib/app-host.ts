@@ -38,10 +38,11 @@ export function appHostRoute(host: string | null | undefined, pathname: string, 
     const rest = pathname.slice(PREFIX.length); // "/invite/abc"
     const restFirst = rest.split("/")[1] ?? "";
     // only the app's own pages under the prefix; anything else is a 404 (the website's pages must not appear at a second address)
+    if (restFirst === "tenders" && rest.split("/").filter(Boolean).length >= 2) return { kind: "rewrite", path: `/workspace${rest}` }; // /tender-connect/tenders/new = the web workspace's tender pages
     return APP_PAGES.includes(restFirst) && restFirst !== "api" ? { kind: "rewrite", path: rest } : { kind: "rewrite", path: "/not-found-on-app-address" };
   }
 
-  if (first === "workspace" && method === "GET") return { kind: "redirect", url: `https://${APP_HOST}${PREFIX}${search}`, permanent: false };
+  if ((pathname === "/workspace" || pathname === "/workspace/") && method === "GET") return { kind: "redirect", url: `https://${APP_HOST}${PREFIX}${search}`, permanent: false };
   if (APP_PAGES.includes(first)) return { kind: "next" };
 
   // the website: same content, one address (www)
