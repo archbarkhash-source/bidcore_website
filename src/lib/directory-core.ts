@@ -5,6 +5,21 @@ export const DIRECTORY_TYPES = ["General Contractor", "EPC Contractor", "Works S
 /** What people read for a directory type. Companies saved as "Subcontractor" are the Specialty Contractors; the stored value is not changed. */
 export const typeLabel = (type: string | null | undefined): string => (type === "Subcontractor" ? "Specialty Contractor" : type === "Works Subcontractor" ? "Subcontractor" : (type ?? ""));
 
+/** General Contractors and EPC Contractors are found together: choosing (or searching) one also finds the other, the chosen one first. Lower-case stored type names. */
+const TOGETHER: Record<string, string> = { "general contractor": "epc contractor", "epc contractor": "general contractor" };
+
+/** The stored types a company-type choice finds: each chosen type, then the one that goes with it. */
+export function typesFound(chosen: string[]): string[] {
+  const out: string[] = [];
+  for (const t of chosen.map((x) => x.trim().toLowerCase()).filter(Boolean)) {
+    for (const x of [t, TOGETHER[t]]) if (x && !out.includes(x)) out.push(x);
+  }
+  return out;
+}
+
+/** A word typed in the search that names one of the two types (general, epc) also finds the other type; returns the other type's word, or null. */
+export const searchPartner = (word: string): string | null => ({ general: "epc", epc: "general" } as Record<string, string>)[word.trim().toLowerCase()] ?? null;
+
 export const DIRECTORY_CITIES = ["Mumbai", "Delhi"] as const;
 
 /** Which directory type a member's company type belongs to, or null when it is blank or unknown. */

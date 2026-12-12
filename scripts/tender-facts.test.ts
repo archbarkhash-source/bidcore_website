@@ -25,3 +25,14 @@ test("the Open in Tender Connect address names the target and carries only the s
   assert.equal(tenderConnectUrl({ kind: "tender", slug: "road-works-pune" }), "tenderconnect://tender?slug=road-works-pune");
   assert.equal(tenderConnectUrl({ kind: "company", slug: "abc-delhi", name: "ABC Infra & Co" }), "tenderconnect://company?slug=abc-delhi&name=ABC+Infra+%26+Co");
 });
+
+test("General Contractor and EPC Contractor are found together, the chosen one first", async () => {
+  const { typesFound, searchPartner } = await import("../src/lib/directory-core");
+  assert.deepEqual(typesFound(["General Contractor"]), ["general contractor", "epc contractor"]);
+  assert.deepEqual(typesFound(["EPC Contractor"]), ["epc contractor", "general contractor"]);
+  assert.deepEqual(typesFound(["EPC Contractor", "General Contractor"]), ["epc contractor", "general contractor"]);
+  assert.deepEqual(typesFound(["Supplier"]), ["supplier"]);
+  assert.equal(searchPartner("General"), "epc");
+  assert.equal(searchPartner("epc"), "general");
+  assert.equal(searchPartner("civil"), null);
+});

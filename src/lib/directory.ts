@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { directoryTypeFor, normaliseWebsite, publicContact, slugify, type MaskedContact } from "@/lib/directory-core";
+import { directoryTypeFor, normaliseWebsite, publicContact, searchPartner, slugify, typesFound, type MaskedContact } from "@/lib/directory-core";
 import { DIRECTORY_SCHEMA_SQL } from "@/lib/directory-schema";
 import { COUNTRIES } from "@/lib/roles";
 import { PIN_SQL, citiesWithin, cleanRadius, pincodeSearch } from "@/lib/pincode-core";
@@ -95,11 +95,24 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     where.push(sql.replace("?", `$${params.length}`));
   };
   // Every word typed must be found in the name, the type, the region, a trade, a search keyword or the name of a product or service.
-  for (const word of (f.q ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 8)) {
+  const words = (f.q ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 8);
+  // A single letter alone is "companies whose name starts with it": "R" finds Rahangdale ..., not every name, city or trade with an r in it.
+  if (words.length === 1 && /^\p{L}$/u.test(words[0])) {
+    params.push(`${words[0]}%`);
+    where.push(`name ILIKE $${params.length}`);
+    words.length = 0;
+  }
+  for (const word of words) {
     params.push(`%${word}%`);
     const n = `$${params.length}`;
+    const partner = searchPartner(word); // "general" also finds EPC contractors and "epc" also finds general contractors
+    let typeMatch = `type ILIKE ${n}`;
+    if (partner) {
+      params.push(`%${partner}%`);
+      typeMatch += ` OR type ILIKE $${params.length}`;
+    }
     where.push(
-      `(name ILIKE ${n} OR type ILIKE ${n} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
+      `(name ILIKE ${n} OR ${typeMatch} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
         OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${n})
         OR EXISTS (SELECT 1 FROM company_products p WHERE p.company_key = directory_companies.key AND p.name ILIKE ${n}))`,
     );
@@ -134,8 +147,10 @@ function searchClause(f: Filters, skip?: keyof Filters) {
   // company types: a company is found when it is of ANY of those chosen (the names are the stored directory types)
   const types = (f.types ?? []).map((t) => t.trim().slice(0, 60).toLowerCase()).filter(Boolean).slice(0, 10);
   if (types.length && skip !== "types") {
-    params.push(types);
+    params.push(typesFound(types)); // a General Contractor choice also finds EPC contractors, and the other way round
     where.push(`LOWER(type) = ANY($${params.length}::text[])`);
+    params.push(types);
+    order = `CASE WHEN LOWER(type) = ANY($${params.length}::text[]) THEN 0 ELSE 1 END, ${order}`; // the chosen type first, then the one that goes with it
   }
   // trades / specializations: a company is found when it lists ANY of those chosen, as a trade or as a search keyword
   const chosen = (f.trades ?? []).map((t) => t.trim().slice(0, 60).toLowerCase()).filter(Boolean).slice(0, 15);
