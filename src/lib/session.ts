@@ -39,3 +39,21 @@ export const sessionCookieOptions = {
   path: "/",
   maxAge: MAX_AGE_SECONDS,
 };
+
+/** The sign-in is shared by www.bidcore.in and app.bidcore.in: on any bidcore.in address the cookie is set for .bidcore.in. Elsewhere (localhost, preview addresses) it stays host-only. */
+export function cookieDomainFor(host: string | null | undefined): string | undefined {
+  const h = (host ?? "").split(":")[0].toLowerCase();
+  return h === "bidcore.in" || h.endsWith(".bidcore.in") ? ".bidcore.in" : undefined;
+}
+
+export function sessionCookieOptionsFor(host: string | null | undefined) {
+  const domain = cookieDomainFor(host);
+  return domain ? { ...sessionCookieOptions, domain } : sessionCookieOptions;
+}
+
+/** Set-Cookie lines that remove the sign-in cookie both as the old host-only cookie and as the shared .bidcore.in one. */
+export function clearSessionCookieHeaders(host: string | null | undefined): string[] {
+  const base = `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+  const domain = cookieDomainFor(host);
+  return domain ? [base, `${base}; Domain=${domain}`] : [base];
+}

@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { appHostRoute, TENDER_CONNECT_URL } from "../src/lib/app-host";
+import { clearSessionCookieHeaders, cookieDomainFor, sessionCookieOptionsFor } from "../src/lib/session";
+
+const APP = "app.bidcore.in";
+const WWW = "www.bidcore.in";
+
+test("the app address: / goes to /tender-connect, which serves the workspace", () => {
+  assert.deepEqual(appHostRoute(APP, "/"), { kind: "redirect", url: "https://app.bidcore.in/tender-connect", permanent: false });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect"), { kind: "rewrite", path: "/workspace" });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/"), { kind: "rewrite", path: "/workspace" });
+  assert.deepEqual(appHostRoute("APP.bidcore.in:443", "/tender-connect"), { kind: "rewrite", path: "/workspace" }); // case and port ignored
+});
+
+test("the app address: only the app's own pages under /tender-connect", () => {
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/invite/abc123"), { kind: "rewrite", path: "/invite/abc123" });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/sign-in", "?next=%2Fworkspace"), { kind: "rewrite", path: "/sign-in" });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/tenders"), { kind: "rewrite", path: "/not-found-on-app-address" }); // website pages never appear at a second address
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/admin"), { kind: "rewrite", path: "/not-found-on-app-address" });
+  assert.deepEqual(appHostRoute(APP, "/tender-connect/api/session"), { kind: "rewrite", path: "/not-found-on-app-address" });
+});
+
+test("the app address: sign-in, invitations and the /api routes they call work unprefixed", () => {
+  for (const p of ["/sign-in", "/login", "/invite/abc", "/invite-stop", "/send-tender-invite", "/api/invite/abc/code", "/api/signup/verify-otp", "/api/session"]) {
+    assert.deepEqual(appHostRoute(APP, p, "", "POST"), { kind: "next" }, p);
+  }
+  assert.deepEqual(appHostRoute(APP, "/workspace", "?x=1"), { kind: "redirect", url: "https://app.bidcore.in/tender-connect?x=1", permanent: false });
+});
+
+test("the app address: website pages go to www with the path and query kept", () => {
+  assert.deepEqual(appHostRoute(APP, "/tenders/some-tender", "?src=x"), { kind: "redirect", url: "https://www.bidcore.in/tenders/some-tender?src=x", permanent: false });
+  assert.deepEqual(appHostRoute(APP, "/contractors"), { kind: "redirect", url: "https://www.bidcore.in/contractors", permanent: false });
+  assert.deepEqual(appHostRoute(APP, "/admin"), { kind: "redirect", url: "https://www.bidcore.in/admin", permanent: false });
+});
+
+test("www is untouched except the old /workspace address", () => {
+  for (const p of ["/", "/tenders", "/contractors", "/sign-in", "/invite/abc", "/api/session", "/admin"]) assert.deepEqual(appHostRoute(WWW, p), { kind: "next" }, p);
+  assert.deepEqual(appHostRoute(WWW, "/workspace"), { kind: "redirect", url: TENDER_CONNECT_URL, permanent: false });
+  assert.deepEqual(appHostRoute(WWW, "/workspace", "", "POST"), { kind: "next" });
+  assert.deepEqual(appHostRoute("localhost:3000", "/workspace", "", "GET"), { kind: "redirect", url: TENDER_CONNECT_URL, permanent: false });
+});
+
+test("invitation e-mails link to the app address", () => {
+  assert.equal(TENDER_CONNECT_URL, "https://app.bidcore.in/tender-connect");
+});
+
+test("the sign-in cookie is shared across .bidcore.in only on bidcore.in addresses", () => {
+  assert.equal(cookieDomainFor("www.bidcore.in"), ".bidcore.in");
+  assert.equal(cookieDomainFor("app.bidcore.in:443"), ".bidcore.in");
+  assert.equal(cookieDomainFor("bidcore.in"), ".bidcore.in");
+  assert.equal(cookieDomainFor("localhost:3000"), undefined);
+  assert.equal(cookieDomainFor("bidcore-website-abc.vercel.app"), undefined);
+  assert.equal(cookieDomainFor("evilbidcore.in"), undefined);
+  assert.equal((sessionCookieOptionsFor("www.bidcore.in") as { domain?: string }).domain, ".bidcore.in");
+  assert.equal((sessionCookieOptionsFor("localhost") as { domain?: string }).domain, undefined);
+  const lines = clearSessionCookieHeaders("www.bidcore.in");
+  assert.equal(lines.length, 2);
+  assert.ok(!/Domain=/.test(lines[0]) && /Domain=\.bidcore\.in/.test(lines[1]));
+  assert.equal(clearSessionCookieHeaders("localhost").length, 1);
+});

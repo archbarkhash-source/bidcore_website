@@ -5,6 +5,7 @@ import "server-only";
 // Isolation: every tender belongs to a company account (src/lib/tc-account.ts, which outlives any licence); every software function below starts from the
 // caller's account and reaches invitations / bids / files / messages only through that account's tenders.
 import { randomUUID } from "node:crypto";
+import { TENDER_CONNECT_URL } from "@/lib/app-host";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { LIMITS } from "@/lib/software-licence-core";
@@ -379,7 +380,7 @@ const INVITATION_STATE = `id::text, status, token_hash, updated_at < now() - int
 async function deliver(caller: Caller, tender: TenderRow, invitationId: string, token: string, company: Company, emailKey: string): Promise<string> {
   let status = "sent";
   try {
-    await sendMail({ to: company.email!, ...inviteMail(tender, `${SITE()}/invite/${token}`, company.name) });
+    await sendMail({ to: company.email!, ...inviteMail(tender, `${TENDER_CONNECT_URL}/invite/${token}`, company.name) });
   } catch (e) {
     // a refusal by the receiving server (5xx) = a bad address: suppress it; anything else = it can be sent again
     const code = Number((e as { responseCode?: number }).responseCode ?? 0);

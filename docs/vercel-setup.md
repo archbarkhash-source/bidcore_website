@@ -98,14 +98,17 @@ Decision (12 December 2026): the Tender Connect web app gets its own address, **
 - Tell search engines which address is the real one (canonical and a sitemap per address) and keep the app address out of the website's sitemap.
 - Test on a Vercel preview address before the domain is pointed at production. Today `/workspace` works on `www.bidcore.in`, so nothing is broken while this waits.
 
-### Also: `app.bidcore.in/tender-connect` (the app address with a path)
+### The chosen address: `app.bidcore.in/tender-connect` (domain added in Vercel and GoDaddy on 12 December 2026; code built, see below)
 
 Added on 12 December 2026 as a second address for the same app: **`https://app.bidcore.in/tender-connect`**, with the Tender Connect pages under the path `/tender-connect` (for example `/tender-connect/workspace`, `/tender-connect/invite/...`).
 
-- It sits on the `bidcore.in` domain, so the sign-in cookie of `www.bidcore.in` (set for `.bidcore.in`) reaches it. Members stay signed in, with no second sign-in, and there is no new domain to buy.
+- It sits on the `bidcore.in` domain, so one sign-in can be shared between `www.bidcore.in` and `app.bidcore.in`, and there is no new domain to buy. **This needs one code change:** today the sign-in cookie is host-only (`src/lib/session.ts` sets no `domain`), so it stays on `www.bidcore.in`. The change is to set the cookie domain to `.bidcore.in` in production. Members who are signed in at that moment sign in once more, after which the sign-in works on both addresses.
 - Owner steps are only in Vercel and the existing DNS: add `app.bidcore.in` in Settings, Domains, and add the CNAME Vercel shows for `app` in the `bidcore.in` DNS.
-- Development: the same host rule as above, plus a path rule that maps `/tender-connect/*` on `app.bidcore.in` to the Tender Connect pages. `app.bidcore.in/` itself can send to `/tender-connect`.
-- Open choice: use it **beside** `app.tender-connect-bidcore.in` (the brand address redirects to it, or the other way round), or **instead of** it. Pick one address as the real one, so search engines and e-mail links point at one place, and redirect the other to it.
+- Code (in this project): `src/proxy.ts` with `src/lib/app-host.ts`. On `app.bidcore.in`, `/` goes to `/tender-connect`, `/tender-connect` is the workspace, `/tender-connect/sign-in` and `/tender-connect/invite/<token>` are the sign-in and invitation portal, and the sign-in, invitation and other `/api/*` routes they call work on the app address. Every other website page on the app address redirects to `www.bidcore.in`. On www, the old `/workspace` goes to the app address. `robots.txt` on the app address disallows everything.
+- The sign-in cookie is set for `.bidcore.in` on any bidcore.in address (`src/lib/session.ts`), so one sign-in works on both. Sign-out clears it in both forms. Members signed in before this change sign in once more.
+- Invitation e-mails link to `https://app.bidcore.in/tender-connect/invite/<token>`. Optional settings in Vercel: `APP_HOST` (default `app.bidcore.in`) and `TENDER_CONNECT_URL` (default `https://app.bidcore.in/tender-connect`). Links in e-mails already sent keep working on www.
+- Tested with `scripts/app-host.test.ts` and on a local production server with the app host header. A Vercel preview address cannot be used to test the host rule, because Vercel routes by host name.
+- Decision (12 December 2026): this is the real address. `app.tender-connect-bidcore.in` is no longer planned; if that domain is bought later it should redirect here.
 
 ## 6. Checks after a deployment
 

@@ -6,7 +6,7 @@ import { createEmailProof } from "@/lib/handoff";
 import { recordJoin } from "@/lib/invites";
 import { recordSignup } from "@/lib/acquisition";
 import { ATTRIBUTION_COOKIE, describeClient, parseAttribution, signupPage } from "@/lib/acquisition-core";
-import { SESSION_COOKIE, createSessionValue, sessionCookieOptions } from "@/lib/session";
+import { SESSION_COOKIE, cookieDomainFor, createSessionValue, sessionCookieOptionsFor } from "@/lib/session";
 
 interface Payload {
   name: string;
@@ -119,6 +119,9 @@ export async function POST(req: NextRequest) {
 
   // proof that this address was verified here - the BidcoreAI sign-up from bidcore.in requires it
   const res = NextResponse.json({ ok: true, user: { name: user.name }, handoff: createEmailProof(user.email) });
-  res.cookies.set(SESSION_COOKIE, createSessionValue(user.id), sessionCookieOptions);
+  const host = req.headers.get("host");
+  res.cookies.set(SESSION_COOKIE, createSessionValue(user.id), sessionCookieOptionsFor(host));
+  // an earlier host-only cookie (from before the sign-in was shared with app.bidcore.in) would be sent beside the new one: remove it
+  if (cookieDomainFor(host)) res.headers.append("Set-Cookie", `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`);
   return res;
 }
