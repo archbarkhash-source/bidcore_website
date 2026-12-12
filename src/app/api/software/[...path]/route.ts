@@ -8,6 +8,7 @@
 //   POST   files/{id}/complete                   checks size + SHA-256
 //   GET    files/{id}?chunk=n                    one piece of a tender file or of a bid file received
 //   POST   link-code                             -> {code, expiresAt}: a one-time code (15 minutes) the member types on bidcore.in/workspace to link their website account
+//   POST   link-join {code}                      -> {accountName}: the program joins the company account of the member who made the code on bidcore.in/workspace
 //   POST   tenders/{ref}/invitations             {companyIds: ["dc-12", ...]} -> bidcore.in e-mails each company (again, if its earlier e-mail failed)
 //   POST   invitations/{id}/resend               sends a failed invitation e-mail again; never a second copy of one that was delivered
 //   GET    responses?cursor=                     what changed: answers, bids (+ files), messages, contact requests / shared contacts (only after consent)
@@ -18,7 +19,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DIRECTORY_PRODUCTS, LIMITS } from "@/lib/software-licence-core";
 import { authenticate, clientIpHash, logCall, underHourlyLimit } from "@/lib/software-gateway";
 import { accountFor, type CompanyCaller } from "@/lib/tc-account";
-import { createLinkCode } from "@/lib/tc-link";
+import { createLinkCode, joinAccountByCode } from "@/lib/tc-link";
 import { isLocalRef, isUuid, parseTender } from "@/lib/tc-core";
 import {
   TcError,
@@ -98,6 +99,8 @@ async function body(req: NextRequest): Promise<unknown> {
 async function route(req: NextRequest, caller: CompanyCaller, method: string, p: string[]): Promise<{ status: number; body?: unknown; stream?: Buffer; detail?: string }> {
   // ---- a one-time code that links a website member to this company account (the member types it on bidcore.in/workspace)
   if (p[0] === "link-code" && p.length === 1 && method === "POST") return { status: 200, body: await createLinkCode(caller), detail: "link code" };
+  // ---- the other direction: a code the member made on bidcore.in/workspace moves this program's licence into the member's account
+  if (p[0] === "link-join" && p.length === 1 && method === "POST") return { status: 200, body: await joinAccountByCode(caller, ((await body(req)) as { code?: unknown }).code), detail: "link join" };
   // ---- tenders
   if (p[0] === "tenders" && isLocalRef(p[1])) {
     const ref = p[1];

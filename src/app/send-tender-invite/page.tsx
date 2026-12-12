@@ -130,7 +130,12 @@ export default async function SendBidInvitePage({
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-sm text-slate-500">Tender Connect works on the desktop and on the web. Invitations are sent from Tender Connect, not from this website.</p>
+            <p className="mt-5 text-sm text-slate-500">
+              Tender Connect works on the desktop and on the web, with one sign-in and one company account for both. Invitations are sent from Tender Connect, not from this website.{" "}
+              <Link href="/workspace" className="font-medium text-brand-accent hover:underline">
+                Open Tender Connect on the web
+              </Link>
+            </p>
           </div>
 
           {/* a drawing of the My directory list, with example names */}
