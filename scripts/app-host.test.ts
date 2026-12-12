@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appHostRoute, TENDER_CONNECT_URL } from "../src/lib/app-host";
+import { appHostRoute as route, COMING_SOON_PATH, TENDER_CONNECT_URL } from "../src/lib/app-host";
+
+const appHostRoute = (h: string | null, p: string, s = "", m = "GET") => route(h, p, s, m, true); // the web app open
+const closedRoute = (h: string | null, p: string, s = "", m = "GET") => route(h, p, s, m, false);
 import { clearSessionCookieHeaders, cookieDomainFor, readSessionUserId, sessionCookieOptionsFor, sharedCookieUpgrade } from "../src/lib/session";
 
 const APP = "app.bidcore.in";
@@ -73,4 +76,16 @@ test("an earlier host-only sign-in is moved to the shared cookie once", () => {
   assert.ok(/^bidcore_sd=1;/.test(lines[2]));
   assert.deepEqual(sharedCookieUpgrade("www.bidcore.in", "user1", true), []); // already moved
   assert.deepEqual(sharedCookieUpgrade("localhost:3000", "user1", false), []); // not a bidcore.in address
+});
+
+test("web app switched off: its addresses show Coming soon, the rest is unchanged", () => {
+  const soon = { kind: "rewrite", path: COMING_SOON_PATH };
+  assert.deepEqual(closedRoute("app.bidcore.in", "/"), soon);
+  assert.deepEqual(closedRoute("app.bidcore.in", "/tender-connect"), soon);
+  assert.deepEqual(closedRoute("app.bidcore.in", "/tender-connect/tenders/new"), soon);
+  assert.deepEqual(closedRoute("app.bidcore.in", "/workspace"), soon);
+  assert.deepEqual(closedRoute("www.bidcore.in", "/workspace"), soon);
+  assert.deepEqual(closedRoute("www.bidcore.in", "/workspace/tenders/abc"), soon);
+  assert.deepEqual(closedRoute("app.bidcore.in", "/tender-connect/invite/abc"), { kind: "rewrite", path: "/invite/abc" }); // invitation portal stays open
+  assert.deepEqual(closedRoute("www.bidcore.in", "/products/tender-connect"), { kind: "next" });
 });

@@ -7,6 +7,10 @@ export const WWW_URL = (process.env.SITE_URL || "https://www.bidcore.in").replac
 /** The address used in Tender Connect e-mail links (invitations). One setting, TENDER_CONNECT_URL, to change it. */
 export const TENDER_CONNECT_URL = (process.env.TENDER_CONNECT_URL || `https://${APP_HOST}/tender-connect`).replace(/\/$/, "");
 
+/** The web version of Tender Connect (workspace, web free trial) is switched off until it is finished: set WEB_APP_OPEN=1 on Vercel to open it. While off, its pages and API show "Coming soon". */
+export const WEB_APP_OPEN = process.env.WEB_APP_OPEN === "1";
+export const COMING_SOON_PATH = "/web-app-coming-soon";
+
 /** First path segments the app address serves as they are (the pages redirect to /sign-in, /invite/..., and call /api/... directly). Everything else goes to www. */
 export const APP_PAGES = ["workspace", "sign-in", "login", "invite", "invite-stop", "send-tender-invite", "add-company", "api"];
 const PREFIX = "/tender-connect";
@@ -21,9 +25,16 @@ function hostOnly(host: string | null | undefined): string {
 }
 
 /** Decides what to do with a request. `host` is the Host header, `pathname` and `search` ("" or "?a=b") are the request URL. */
-export function appHostRoute(host: string | null | undefined, pathname: string, search = "", method = "GET"): AppRoute {
+export function appHostRoute(host: string | null | undefined, pathname: string, search = "", method = "GET", webOpen = WEB_APP_OPEN): AppRoute {
   const h = hostOnly(host);
   const first = pathname.split("/")[1] ?? "";
+
+  // The web app is off: every address that would show it shows "Coming soon" instead (the invitation portal and sign-in stay as they are)
+  if (!webOpen) {
+    const isWorkspace = first === "workspace";
+    if (h === APP_HOST && (pathname === "/" || pathname === PREFIX || pathname === `${PREFIX}/` || pathname.startsWith(`${PREFIX}/tenders/`))) return { kind: "rewrite", path: COMING_SOON_PATH };
+    if (isWorkspace && method === "GET") return { kind: "rewrite", path: COMING_SOON_PATH };
+  }
 
   if (h !== APP_HOST) {
     // www: the old web workspace address moves to the app address (the sign-in cookie is shared across .bidcore.in)

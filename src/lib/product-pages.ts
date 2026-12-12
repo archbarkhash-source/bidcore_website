@@ -28,7 +28,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { TENDER_CONNECT_URL } from "@/lib/app-host";
+import { TENDER_CONNECT_URL, WEB_APP_OPEN } from "@/lib/app-host";
 import { SOFTWARE, downloadUrl } from "@/lib/software";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
@@ -79,7 +79,7 @@ export interface ProductPage {
   screenshot?: { src: string; alt: string };
   /** A product illustration shown in the hero when there is no screenshot. */
   visual?: "tender-connect" | "tender-management" | "project-management" | "procurement-management" | "site-management";
-  ctas: { primary: Cta; secondary?: Cta; tertiary?: Cta };
+  ctas: { primary: Cta; secondary?: Cta; tertiary?: Cta & { disabled?: boolean } };
   /** The problem the product solves, as pain and fix pairs, with a before-and-after picture (Tender Connect). */
   problem?: { heading: string; lead: string; points: { title: string; pain: string; fix: string }[] };
   /** A numbered "how to use it" guide; `graphic` picks the picture drawn beside each step. */
@@ -102,7 +102,7 @@ export interface ProductPage {
   getIt?: {
     heading: string;
     lead: string;
-    items: { name: string; logo: string; text: string; points: string[]; cta: Cta & { disabled?: boolean }; second?: Cta }[];
+    items: { name: string; logo: string; text: string; points: string[]; cta: Cta & { disabled?: boolean }; second?: Cta; note?: string }[];
   };
   valueProps: { title: string; body: string }[];
   audiences: { title: string; points: string[] }[];
@@ -186,7 +186,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     ctas: {
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-      tertiary: { label: "Sign Up Free", href: TENDER_CONNECT_URL }, // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
+      tertiary: WEB_APP_OPEN ? { label: "Sign Up Free", href: TENDER_CONNECT_URL } : { label: "Web app: coming soon", href: "#", disabled: true }, // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
     },
     getIt: {
       heading: "Two ways to use Tender Connect",
@@ -195,9 +195,9 @@ export const PRODUCT_PAGES: ProductPage[] = [
         {
           name: "Tender Connect on the web",
           logo: "/images/products/tender-connect-v2.webp",
-          text: "Open it in your browser and start a 30-day free trial. No download, no credit card.",
+          text: WEB_APP_OPEN ? "Open it in your browser and start a 30-day free trial. No download, no credit card." : "Open it in your browser with nothing to install. We are finishing it: coming soon.",
           points: ["Sign up with a one-time code sent to your email", "Works on any computer or tablet", "Your company account is ready as soon as you sign up"],
-          cta: { label: "Start free trial", href: TENDER_CONNECT_URL },
+          cta: WEB_APP_OPEN ? { label: "Start free trial", href: TENDER_CONNECT_URL } : { label: "Coming soon", href: "#", disabled: true },
         },
         {
           name: "Tender Connect for Desktop",
@@ -208,6 +208,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
             ? { label: "Download for Windows", href: downloadUrl(SOFTWARE[0]) }
             : { label: "Download coming soon", href: "#", disabled: true },
           second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
+          note: 'Windows may show "Windows protected your PC" for a program it has not seen often. Click More info, then Run anyway. The release page lists the file\'s SHA-256 so you can check your download.',
         },
       ],
     },

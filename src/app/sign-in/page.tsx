@@ -5,6 +5,7 @@ import AccessForm from "@/components/AccessForm";
 import StartTrialCard from "@/components/StartTrialCard";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
 import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
+import { WEB_APP_OPEN } from "@/lib/app-host";
 import { db } from "@/lib/db";
 import { inviterOf } from "@/lib/invites";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
@@ -115,6 +116,22 @@ export default async function SignInPage({
       </Link>
     </div>
   ) : null;
+
+  // The web version is switched off for now: the Web tab says so (the Desktop tab works as before)
+  if (isTenderConnect && !desktop && !WEB_APP_OPEN) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+        {tabs}
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Coming soon</p>
+        <h1 className="mt-2 text-2xl font-bold text-brand-navy sm:text-3xl">Tender Connect on the web is coming soon</h1>
+        <p className="mt-2 text-slate-600">We are finishing the web version, so sign-up and the free trial are not open yet. Tender Connect for Windows is available now.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/products/tender-connect" className="inline-block rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">Get Tender Connect for Windows</Link>
+          <Link href={switchHref("desktop")} className="inline-block rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-brand-navy hover:border-slate-400">Desktop options</Link>
+        </div>
+      </div>
+    );
+  }
 
   // Already signed in: no sign-up form. Tender Connect on the web: start the free trial on this account (or go straight to the workspace if it has started).
   if (isTenderConnect && !desktop) {

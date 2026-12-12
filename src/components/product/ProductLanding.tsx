@@ -82,7 +82,11 @@ function Hero({ page }: { page: ProductPage }) {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <CtaLink cta={primary} variant="solid" />
             {secondary && <CtaLink cta={secondary} variant="outline" />}
-            {tertiary && <CtaLink cta={tertiary} variant="outline" />}
+            {tertiary && (tertiary.disabled ? (
+              <span className="inline-flex w-full justify-center rounded-sm border border-white/30 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white/60 sm:w-auto">{tertiary.label}</span>
+            ) : (
+              <CtaLink cta={tertiary} variant="outline" />
+            ))}
           </div>
         </div>
 
@@ -163,6 +167,7 @@ function GetIt({ getIt }: { getIt: NonNullable<ProductPage["getIt"]> }) {
                 )}
                 {it.second && <CtaLink cta={it.second} variant="ghost-dark" />}
               </div>
+              {it.note && <p className="mt-3 text-xs leading-relaxed text-slate-500">{it.note}</p>}
             </div>
           ))}
         </div>

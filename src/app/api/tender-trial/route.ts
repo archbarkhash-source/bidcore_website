@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { WEB_APP_OPEN } from "@/lib/app-host";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 
 // Starts the free period for Tender Invite on the signed-in member, who must have added a company profile.
 // Calling it again never restarts an existing one.
 export async function POST() {
+  if (!WEB_APP_OPEN) return NextResponse.json({ error: "Tender Connect on the web is coming soon.", code: "COMING_SOON" }, { status: 503 });
   const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
   if (!userId) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
 
