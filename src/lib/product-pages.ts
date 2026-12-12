@@ -78,6 +78,16 @@ export interface ProductPage {
   /** A product illustration shown in the hero when there is no screenshot. */
   visual?: "tender-connect" | "tender-management" | "project-management" | "procurement-management" | "site-management";
   ctas: { primary: Cta; secondary?: Cta; tertiary?: Cta };
+  /** The problem the product solves, as pain and fix pairs, with a before-and-after picture (Tender Connect). */
+  problem?: { heading: string; lead: string; points: { title: string; pain: string; fix: string }[] };
+  /** A numbered "how to use it" guide; `graphic` picks the picture drawn beside each step. */
+  guide?: {
+    heading: string;
+    lead: string;
+    analogy?: string;
+    /** One track for each kind of reader; each has its own numbered steps and a picture beside each. */
+    tracks: { id: string; audience: string; headline: string; text: string; steps: { title: string; text: string; graphic: "find" | "package" | "invite" | "quote" | "compare" | "profile" | "inbox" | "review" | "submitted" }[]; note?: string }[];
+  };
   valueProps: { title: string; body: string }[];
   audiences: { title: string; points: string[] }[];
   capabilitiesHeading: string;
@@ -99,7 +109,7 @@ export const productHref = (slug: ProductSlug) => `/products/${slug}`;
 const explore = (label: string): Cta => ({ label, href: "#capabilities" });
 const pricing: Cta = { label: "View Pricing", href: "/pricing" };
 const demo: Cta = { label: "Request a Demo", href: "/request-demo" };
-/** Every product has a 30-day free trial; Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
+/** Every product has a free trial (30 days on the desktop, 14 days on the web); Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
 const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
   "tender-management": "Scale",
   "all-in-one": "Sync",
@@ -107,15 +117,15 @@ const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
 const demoFor = (key: ProductKey): Cta => ({ label: "Request a Demo", href: `/request-demo?product=${encodeURIComponent(DEMO_PRODUCT[key] ?? "")}` });
 const tenderConnectLive: Cta = { label: "See Tender Connect", href: productHref("tender-connect") };
 
-/** How the free allowance really works (backend/tender_entitlements.py: 30-day company-level trial, then the Tender Connect plan). One place to change if that rule changes. */
+/** The free trial: 30 days for the desktop application, 14 days for the web application, per company, then the Tender Connect plan. One place to change if that rule changes. */
 const TENDER_CONNECT_ACCESS: ProductPage["access"] = {
-  heading: "30-day free trial. No credit card.",
+  heading: "Free trial: 30 days desktop, 14 days web. No credit card.",
   body:
-    "Browsing tenders and companies is free. Each company gets a 30-day free trial of Tender Connect, with no credit card. After the trial, one yearly plan covers tender packages, invitations and quotation comparison.",
+    "Browsing tenders and companies is free. Each company gets a free trial of Tender Connect, with no credit card: 30 days on the desktop application, 14 days on the web application. After the trial, one yearly plan covers tender packages, invitations and quotation comparison.",
   rows: [
     ["Browse tenders and companies", "Free"],
     ["Answer an invitation and send your quotation", "Free, in your browser"],
-    ["Create your first tenders and invite contractors", "30-day free trial per company, no card"],
+    ["Create your first tenders and invite contractors", "Free trial per company: 30 days desktop, 14 days web, no card"],
     ["Keep inviting and comparing after the trial", "Yearly plan"],
     ["Your tenders, quotations and records", "Kept, whatever your plan"],
   ],
@@ -127,7 +137,7 @@ const TENDER_CONNECT_ACCESS: ProductPage["access"] = {
 
 const COMING_SOON_NOTE = (name: string, key: ProductKey): ProductPage["access"] => ({
   heading: "See it in a live demo",
-  body: `Request a demo and a Bidcore team member will show you ${name} and share the pricing. Every product starts with a 30-day free trial, no credit card required; request a demo to start yours.`,
+  body: `Request a demo and a Bidcore team member will show you ${name} and share the pricing. Every product starts with a free trial, no credit card required (30 days on the desktop, 14 days on the web); request a demo to start yours.`,
   rows: [
     ["Live demo", "Pick a date and time (IST)"],
     ["Pricing", "Shared in the demo"],
@@ -143,9 +153,9 @@ export const PRODUCT_PAGES: ProductPage[] = [
     name: "Tender Connect",
     availability: "available",
     visual: "tender-connect",
-    metaTitle: "BidcoreAI Tender Connect | Construction Tendering in India",
+    metaTitle: "BidcoreAI | Tender Connect | Find Contractors and Invite Bids",
     metaDescription:
-      "Find qualified contractors by location and trade, build your network, send your own bid form and compare quotations with BidcoreAI Tender Connect.",
+      "BidcoreAI Tender Connect: find qualified contractors by location and trade, build your contractor network, send your own bid form and compare quotations. For India.",
     headline: "Find Qualified Contractors, Build Your Network and Compare Bids",
     intro:
       "Search the Bidcore directory by location and trade, screen bidders with your own questions and invite them. Send a custom bid form, receive quotations online and compare them side by side.",
@@ -161,6 +171,50 @@ export const PRODUCT_PAGES: ProductPage[] = [
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
       ...(FREE_TRIAL_OPEN ? { tertiary: { label: "Start Free", href: signUpHref("tender-connect") } } : {}),
+    },
+    problem: {
+      heading: "The problem Tender Connect solves",
+      lead: "Getting bids for a package usually means the few contractors you already know, documents sent one email at a time, and replies in every format. It is slow, and it can hide a better price from you.",
+      points: [
+        { title: "Who to invite", pain: "You invite the contractors you already know and miss others who fit the work.", fix: "Search the Bidcore directory by trade and location, and keep your own list." },
+        { title: "Sending the documents", pain: "BOQs, drawings and forms go out one email at a time, and bidders chase you for the rest.", fix: "Put them in one tender package and invite everyone at once." },
+        { title: "Getting comparable quotes", pain: "Replies arrive as PDFs, sheets and messages, each laid out differently.", fix: "Bidders price your bid form item by item, online." },
+        { title: "Comparing the bids", pain: "Retyping rates into a spreadsheet takes time and invites mistakes.", fix: "See every rate side by side on the same BOQ, with the lowest highlighted." },
+      ],
+    },
+    guide: {
+      heading: "How Tender Connect works",
+      lead: "Tender Connect helps a contractor get quotations from subcontractors for a package of work, and compare them on one BOQ. Use it on your desktop or on the web.",
+      analogy: "It is the familiar way of collecting three quotes, but every subcontractor prices the same BOQ, so the rates line up item by item.",
+      tracks: [
+        {
+          id: "epc",
+          audience: "For EPC Contractors",
+          headline: "Create bid packages",
+          text: "Package the work trade by trade, invite subcontractors and compare their quotations.",
+          steps: [
+            { title: "Find subcontractors", text: "Search the Bidcore network by trade and location, and add the companies you trust to your directory.", graphic: "find" },
+            { title: "Create the bid package", text: "Make a tender package for one trade, for example Electrical. Add the BOQ (the list of items and quantities), the drawings and the specifications. A package belongs to a project.", graphic: "package" },
+            { title: "Invite tenderers", text: "Send the invitation to the subcontractors you chose. Each tenderer gets the same package by email, and you can see who has viewed it.", graphic: "invite" },
+            { title: "Receive quotations", text: "Each tenderer opens the link in a web browser, enters a rate against every BOQ item and submits. Nothing to install.", graphic: "quote" },
+            { title: "Compare the bids", text: "Tender Connect lines up every rate on the same BOQ, ranked by total, with the lowest rate (L1) for each item highlighted. Export to CSV, then choose your bidder.", graphic: "compare" },
+          ],
+        },
+        {
+          id: "subcontractor",
+          audience: "For Subcontractors and Small Contractors",
+          headline: "Get invited and send your quotation",
+          text: "Answer an invitation online. You do not need the software to quote.",
+          steps: [
+            { title: "Add your company", text: "List your company on Bidcore with your trades and city, so contractors can find you. You can also quote without a listing when you are invited.", graphic: "profile" },
+            { title: "Receive the invitation", text: "When a contractor invites you, the invitation arrives by email with a link to the package.", graphic: "inbox" },
+            { title: "Review the scope", text: "Open the link and read the BOQ, drawings and specifications. Check the quantities and the due date.", graphic: "review" },
+            { title: "Enter your rates", text: "Type a rate against every BOQ item, answer any questions and attach your documents.", graphic: "quote" },
+            { title: "Submit online", text: "Send the quotation from your browser. The contractor sees it next to the others, item by item.", graphic: "submitted" },
+          ],
+          note: "Looking for work? Browse live tenders on Bidcore.in for free, and use the eligibility check to see whether a tender fits your company before you spend time on a quotation.",
+        },
+      ],
     },
     valueProps: [
       {
@@ -277,35 +331,11 @@ export const PRODUCT_PAGES: ProductPage[] = [
         icon: BadgeCheck,
         title: "Free Trial and Subscription",
         problem: "Teams hesitate to commit before they have tried the workflow.",
-        body: "Try Tender Connect free for 30 days with no credit card, then continue on a yearly plan. Browsing and your past records never depend on a plan.",
+        body: "Try Tender Connect free with no credit card, for 30 days on the desktop or 14 days on the web, then continue on a yearly plan. Browsing and your past records never depend on a plan.",
         status: "live",
       },
     ],
-    workflows: [
-      {
-        audience: "For General Contractors",
-        steps: [
-          "Create Project",
-          "Prepare Tender Package",
-          "Set Up Your Bid Form",
-          "Attach BOQ and Documents",
-          "Invite Contractors",
-          "Receive Quotations",
-          "Compare Bids",
-        ],
-        note: "A tender package must belong to a project before it can be sent.",
-      },
-      {
-        audience: "For Subcontractors",
-        steps: [
-          "Add Your Company",
-          "Receive an Invitation",
-          "Review Scope and Documents",
-          "Price the Bid Form",
-          "Submit Online",
-        ],
-      },
-    ],
+    workflows: [],
     benefitsHeading: "Built for how Indian contractors source and win work",
     benefits: [
       "Item-wise BOQ quotations in rupees, ready to compare",
@@ -321,16 +351,20 @@ export const PRODUCT_PAGES: ProductPage[] = [
         a: "General Contractors and EPC companies that need to source subcontractors. Subcontractors answer their invitations online without the software.",
       },
       {
+        q: "Is Tender Connect a desktop or a web application?",
+        a: "Both. You can use Tender Connect as a desktop application or on the web, in your browser. Invited contractors always answer in their browser, without installing anything.",
+      },
+      {
         q: "How do I get started?",
         a: "Request a demo to get Tender Connect. To be invited to tenders, add your company to the Bidcore directory.",
       },
       {
         q: "What does it cost?",
-        a: "Browsing is free, and so is answering an invitation. Each company gets a 30-day free trial of Tender Connect, with no credit card. After that, a yearly plan applies. Contact us for pricing.",
+        a: "Browsing is free, and so is answering an invitation. Each company gets a free trial of Tender Connect, with no credit card: 30 days on the desktop application and 14 days on the web application. After that, a yearly plan applies. Contact us for pricing.",
       },
       {
         q: "Is the free trial per person?",
-        a: "No. It is per company, so colleagues share one trial and creating another login does not start another.",
+        a: "No. It is per company, so colleagues share one trial and creating another login does not start another. The desktop and the web application each have their own trial length: 30 and 14 days.",
       },
       {
         q: "How is Tender Connect related to Scale and Sync?",

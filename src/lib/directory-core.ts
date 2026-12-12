@@ -1,7 +1,10 @@
 // Bidcore company directory: the pure rules (no database, no network) so they can be unit-tested. Contractors listed from public business information, and
 // members' own companies of every category. The public pages only ever get the MASKED contact; the real values are released by src/lib/directory.ts to a signed-in member.
 
-export const DIRECTORY_TYPES = ["EPC Contractor", "Subcontractor", "Design-Build Contractor", "Consultant / PMC", "Architect", "Developer", "Supplier"] as const;
+export const DIRECTORY_TYPES = ["General Contractor", "EPC Contractor", "Works Subcontractor", "Subcontractor", "Design-Build Contractor", "Consultant / PMC", "Architect", "Developer", "Supplier"] as const;
+/** What people read for a directory type. Companies saved as "Subcontractor" are the Specialty Contractors; the stored value is not changed. */
+export const typeLabel = (type: string | null | undefined): string => (type === "Subcontractor" ? "Specialty Contractor" : type === "Works Subcontractor" ? "Subcontractor" : (type ?? ""));
+
 export const DIRECTORY_CITIES = ["Mumbai", "Delhi"] as const;
 
 /** Which directory type a member's company type belongs to, or null when it is blank or unknown. */
@@ -13,8 +16,12 @@ export function directoryTypeFor(companyType: string | null | undefined): (typeo
   if (t.includes("architect")) return "Architect";
   if (/consultant|pmc/.test(t)) return "Consultant / PMC";
   if (t.includes("developer")) return "Developer";
-  if (/subcontractor|specialty|mep|electrical|plumbing|interior|hvac|fire/.test(t)) return "Subcontractor";
-  if (/contractor|epc/.test(t)) return "EPC Contractor";
+  // a plain "Subcontractor" does works under a main contractor; the specialty trades are Specialty Contractors (stored as "Subcontractor", read as Specialty Contractor)
+  if (t === "subcontractor") return "Works Subcontractor";
+  if (/specialty|structural|mep|electrical|plumbing|interior|hvac|fire/.test(t)) return "Subcontractor";
+  // EPC (engineering, procurement and construction) is its own type; the other contractors (general, civil, building, infrastructure) build to a design and are General Contractors
+  if (/\bepc\b/.test(t)) return "EPC Contractor";
+  if (/contractor/.test(t)) return "General Contractor";
   return null;
 }
 

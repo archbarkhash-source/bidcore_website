@@ -224,7 +224,7 @@ export default function PricingPlans({ initial = "tender-connect" }: { initial?:
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 md:w-72 md:shrink-0">
-            <p className="text-lg font-bold text-brand-navy">30-day free trial</p>
+            <p className="text-lg font-bold text-brand-navy">{product.key === "tender-connect" ? "Free trial: 30 days desktop, 14 days web" : "30-day free trial"}</p>
             <ul className="mt-2 space-y-1 text-xs text-slate-600">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-600" /> No credit card required

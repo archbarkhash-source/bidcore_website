@@ -5,7 +5,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Toaster from "@/components/Toaster";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import FreeListingTab from "@/components/FreeListingTab";
 import { CONTRACTOR_CATEGORIES } from "@/lib/contractor-categories";
 import { PRODUCTS } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
@@ -32,12 +31,13 @@ const ORGANIZATION = [
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Bidcore",
+    alternateName: ["Bidcore.in", "BidcoreAI"],
     url: SITE_URL,
     logo: `${SITE_URL}/images/logo.png`,
     email: "info@bidcore.in",
     sameAs: ["https://www.youtube.com/@bidcoreai", "https://www.linkedin.com/company/bidcoreai", "https://x.com/BidcoreAI"],
   },
-  { "@context": "https://schema.org", "@type": "WebSite", name: "Bidcore", url: SITE_URL, inLanguage: "en-IN" },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Bidcore", alternateName: ["Bidcore.in", "BidcoreAI"], url: SITE_URL, inLanguage: "en-IN" },
 ];
 
 // Names for the path at the top of each page, where the address alone would read badly.
@@ -45,7 +45,7 @@ const PATH_LABELS: Record<string, string> = {
   "/about": "About Us",
   "/faq": "FAQ",
   "/help": "Help Center",
-  "/contractors": "Companies",
+  "/contractors": "Contractors & Professionals",
   "/add-company": "Add your company",
   "/free-listing": "Free Listing",
   "/my-company": "My Company",
@@ -69,7 +69,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Footer />
-        <FreeListingTab />
         <Toaster />
         {/* Vercel Web Analytics: page views and visitors, no cookies. Free on the Hobby plan up to 50,000 events a month; collection pauses at the limit, nothing is billed. */}
         <Analytics />

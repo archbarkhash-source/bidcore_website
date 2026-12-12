@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, X } from "lucide-react";
 import { BiddersBoardGraphic } from "@/components/graphics/TenderConnectGraphics";
+import { BeforeAfterGraphic, StepGraphic } from "@/components/graphics/TenderConnectSteps";
 import { ProcurementGraphic, ProjectGraphic, SiteGraphic, TenderManagementGraphic } from "@/components/graphics/ProductGraphics";
 import type { Capability, Cta, FeatureStatus, ProductPage, Workflow } from "@/lib/product-pages";
 
@@ -13,9 +14,11 @@ export default function ProductLanding({ page }: { page: ProductPage }) {
     <div className="bg-white">
       <Hero page={page} />
       <ValueProps items={page.valueProps} />
+      {page.problem && <Problem problem={page.problem} />}
+      {page.guide && <Guide guide={page.guide} />}
       <Audiences items={page.audiences} />
       <Capabilities page={page} showLegend={hasPlanned} />
-      <Workflows items={page.workflows} />
+      {page.workflows.length > 0 && <Workflows items={page.workflows} />}
       <Benefits heading={page.benefitsHeading} items={page.benefits} />
       <Access access={page.access} />
       <Faq items={page.faqs} />
@@ -113,6 +116,80 @@ function ValueProps({ items }: { items: ProductPage["valueProps"] }) {
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{v.body}</p>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function Problem({ problem }: { problem: NonNullable<ProductPage["problem"]> }) {
+  return (
+    <section className="bg-brand-navy text-white">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">The problem</p>
+        <h2 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">{problem.heading}</h2>
+        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-300">{problem.lead}</p>
+        <div className="mt-10 rounded-2xl bg-[#F6F7F9] p-4 sm:p-6">
+          <BeforeAfterGraphic />
+        </div>
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {problem.points.map((p) => (
+            <div key={p.title} className="rounded-lg border border-white/15 bg-white/5 p-5">
+              <h3 className="font-semibold text-white">{p.title}</h3>
+              <p className="mt-3 flex items-start gap-2 text-sm text-slate-400">
+                <X className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden />
+                {p.pain}
+              </p>
+              <p className="mt-2 flex items-start gap-2 text-sm text-slate-100">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                {p.fix}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Guide({ guide }: { guide: NonNullable<ProductPage["guide"]> }) {
+  return (
+    <section className="bg-white">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight text-brand-navy">{guide.heading}</h2>
+        <p className="mt-3 max-w-2xl text-lg text-slate-600">{guide.lead}</p>
+        {guide.analogy && <p className="mt-4 max-w-2xl rounded-lg border-l-4 border-orange-500 bg-orange-50 px-4 py-3 text-lg font-medium text-slate-800">{guide.analogy}</p>}
+
+        {/* jump to the track for your kind of company */}
+        <div className="mt-8 flex flex-wrap gap-3">
+          {guide.tracks.map((tr) => (
+            <a key={tr.id} href={`#guide-${tr.id}`} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-brand-navy hover:border-brand-navy">
+              {tr.audience}
+            </a>
+          ))}
+        </div>
+
+        {guide.tracks.map((tr, ti) => (
+          <div key={tr.id} id={`guide-${tr.id}`} className={`scroll-mt-32 ${ti === 0 ? "mt-12" : "mt-20 border-t border-slate-200 pt-16"}`}>
+            <p className="inline-block rounded-full bg-brand-navy px-4 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-amber-300">{tr.audience}</p>
+            <h3 className="mt-4 text-2xl font-bold text-brand-navy sm:text-3xl">{tr.headline}</h3>
+            <p className="mt-2 max-w-2xl text-lg text-slate-600">{tr.text}</p>
+            {/* one straight sequence: the number and the words on the left, the picture on the right, joined by a line */}
+            <ol className="relative mt-10 space-y-12 border-l-2 border-orange-200 pl-8 sm:pl-12">
+              {tr.steps.map((s, i) => (
+                <li key={s.title} className="relative grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+                  <span className="absolute -left-[3.15rem] -top-1 flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-lg font-bold text-white ring-4 ring-white sm:-left-[4.05rem]">{i + 1}</span>
+                  <div>
+                    <h4 className="text-2xl font-bold text-brand-navy">{s.title}</h4>
+                    <p className="mt-2 max-w-md text-lg leading-relaxed text-slate-600">{s.text}</p>
+                  </div>
+                  <StepGraphic kind={s.graphic} />
+                </li>
+              ))}
+            </ol>
+            {tr.note && <p className="mt-8 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">{tr.note}</p>}
+          </div>
+        ))}
+        <p className="mt-10 text-center text-xs text-slate-400">Pictures are illustrations of the screens, not screenshots.</p>
       </div>
     </section>
   );
@@ -271,7 +348,7 @@ function Access({ access }: { access: ProductPage["access"] }) {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 {a}
               </span>
-              <span className="shrink-0 text-right text-slate-400">{b}</span>
+              <span className="max-w-[48%] text-right text-slate-400">{b}</span>
             </li>
           ))}
         </ul>

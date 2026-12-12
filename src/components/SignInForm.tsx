@@ -27,7 +27,9 @@ export default function SignInForm({
   intent = "company",
   next,
   product,
+  initialEmail = "",
 }: {
+  initialEmail?: string;
   intent?: SignUpIntent;
   next?: string;
   /** A Bidcore product sign-up: the account is created on this website (saved in its database) and the person continues here, to `next` or to Add company info. */
@@ -40,7 +42,7 @@ export default function SignInForm({
   const [step, setStep] = useState<"details" | "code" | "done">("details");
   const [details, setDetails] = useState<Details | null>(null);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);

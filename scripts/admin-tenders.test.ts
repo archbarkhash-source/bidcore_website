@@ -148,3 +148,8 @@ test("tender type: government, private or empty, kept in the stored detail", () 
     assert.equal("tender_type" in mergeDetail({ tender_type: "private" }, none.value), false);
   }
 });
+
+test("Government/PSUs can be chosen as the tender type", () => {
+  const psu = parseTenderInput({ title: "Road works, Phase 2", tender_type: "psu" });
+  assert.equal(psu.ok && psu.value.tender_type, "psu");
+});

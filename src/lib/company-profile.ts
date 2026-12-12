@@ -4,15 +4,22 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { ensureTables } from "@/lib/directory";
-import { MAX_PRODUCTS, type BusinessDetails, type ImageFile, type ProductInput, type ProfileInput } from "@/lib/company-profile-core";
+import { MAX_PRODUCTS, MAX_PROJECTS, type BusinessDetails, type ImageFile, type ProductInput, type ProfileInput, type ProjectInput } from "@/lib/company-profile-core";
 
 export interface CompanyProduct extends ProductInput {
   id: number;
   image_id: string | null;
 }
 
+export interface CompanyProject extends ProjectInput {
+  id: number;
+  image_id: string | null;
+}
+
 export interface CompanyProfile {
   business: BusinessDetails;
+  cover_id: string | null;
+  projects: CompanyProject[];
   keywords: string[];
   radius_km: number | null;
   logo_id: string | null;
@@ -28,13 +35,16 @@ export class ProfileError extends Error {
 export async function readProfile(key: string): Promise<CompanyProfile> {
   await ensureTables();
   const e = (
-    await db.$queryRawUnsafe<(Partial<BusinessDetails> & { keywords: string[] | null; radius_km: number | null; logo_id: string | null })[]>(
-      `SELECT keywords, radius_km, logo_id, summary, established, employees, turnover, gstin, udyam, payment_modes, property_types FROM company_extras WHERE company_key = $1`,
+    await db.$queryRawUnsafe<(Partial<BusinessDetails> & { keywords: string[] | null; radius_km: number | null; logo_id: string | null; cover_id: string | null })[]>(
+      `SELECT keywords, radius_km, logo_id, cover_id, summary, project_min, project_max, office_address AS address, established, employees, turnover, gstin, udyam, payment_modes, property_types FROM company_extras WHERE company_key = $1`,
       key,
     )
   )[0];
   const business: BusinessDetails = {
     summary: e?.summary ?? null,
+    project_min: e?.project_min ?? null,
+    project_max: e?.project_max ?? null,
+    address: e?.address ?? null,
     established: e?.established ?? null,
     employees: e?.employees ?? null,
     turnover: e?.turnover ?? null,
@@ -44,15 +54,36 @@ export async function readProfile(key: string): Promise<CompanyProfile> {
     property_types: e?.property_types ?? [],
   };
   const products = await db.$queryRawUnsafe<CompanyProduct[]>(`SELECT id, kind, name, description, rate, unit, image_id FROM company_products WHERE company_key = $1 ORDER BY id`, key);
-  return { business, keywords: e?.keywords ?? [], radius_km: e?.radius_km ?? null, logo_id: e?.logo_id ?? null, products };
+  const projects = await db.$queryRawUnsafe<CompanyProject[]>(`SELECT id, title, location, year, description, image_id FROM company_projects WHERE company_key = $1 ORDER BY id`, key);
+  return { business, cover_id: e?.cover_id ?? null, projects, keywords: e?.keywords ?? [], radius_km: e?.radius_km ?? null, logo_id: e?.logo_id ?? null, products };
+}
+
+/** The company's street address, on its own: saving the company card must not touch the other business details. null or empty clears it. */
+export async function saveOfficeAddress(key: string, address: string | null): Promise<void> {
+  await ensureTables();
+  await db.$executeRawUnsafe(
+    `INSERT INTO company_extras (company_key, office_address) VALUES ($1, $2)
+     ON CONFLICT (company_key) DO UPDATE SET office_address = EXCLUDED.office_address, updated_at = now()`,
+    key,
+    address,
+  );
+}
+
+export async function readOfficeAddress(key: string): Promise<string | null> {
+  try {
+    await ensureTables();
+    return (await db.$queryRawUnsafe<{ a: string | null }[]>(`SELECT office_address AS a FROM company_extras WHERE company_key = $1`, key))[0]?.a ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveBusiness(key: string, b: BusinessDetails): Promise<void> {
   await ensureTables();
   await db.$executeRawUnsafe(
-    `INSERT INTO company_extras (company_key, summary, established, employees, turnover, gstin, udyam, payment_modes, property_types)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9::text[])
-     ON CONFLICT (company_key) DO UPDATE SET summary = EXCLUDED.summary, established = EXCLUDED.established, employees = EXCLUDED.employees, turnover = EXCLUDED.turnover,
+    `INSERT INTO company_extras (company_key, summary, established, employees, turnover, gstin, udyam, payment_modes, property_types, project_min, project_max, office_address)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9::text[], $10, $11, $12)
+     ON CONFLICT (company_key) DO UPDATE SET project_min = EXCLUDED.project_min, project_max = EXCLUDED.project_max, office_address = EXCLUDED.office_address, summary = EXCLUDED.summary, established = EXCLUDED.established, employees = EXCLUDED.employees, turnover = EXCLUDED.turnover,
        gstin = EXCLUDED.gstin, udyam = EXCLUDED.udyam, payment_modes = EXCLUDED.payment_modes, property_types = EXCLUDED.property_types, updated_at = now()`,
     key,
     b.summary,
@@ -63,6 +94,9 @@ export async function saveBusiness(key: string, b: BusinessDetails): Promise<voi
     b.udyam,
     b.payment_modes,
     b.property_types,
+    b.project_min,
+    b.project_max,
+    b.address,
   );
 }
 
@@ -94,6 +128,30 @@ export async function saveLogo(key: string, image: ImageFile | null): Promise<vo
   const id = image ? await storeImage(key, image) : null;
   await db.$executeRawUnsafe(`INSERT INTO company_extras (company_key, logo_id) VALUES ($1, $2) ON CONFLICT (company_key) DO UPDATE SET logo_id = EXCLUDED.logo_id, updated_at = now()`, key, id);
   await dropImage(key, old);
+}
+
+/** A new cover picture, or null to remove it. */
+export async function saveCover(key: string, image: ImageFile | null): Promise<void> {
+  await ensureTables();
+  const old = (await db.$queryRawUnsafe<{ cover_id: string | null }[]>(`SELECT cover_id FROM company_extras WHERE company_key = $1`, key))[0]?.cover_id;
+  const id = image ? await storeImage(key, image) : null;
+  await db.$executeRawUnsafe(`INSERT INTO company_extras (company_key, cover_id) VALUES ($1, $2) ON CONFLICT (company_key) DO UPDATE SET cover_id = EXCLUDED.cover_id, updated_at = now()`, key, id);
+  await dropImage(key, old);
+}
+
+export async function addProject(key: string, p: ProjectInput, image: ImageFile | null): Promise<void> {
+  await ensureTables();
+  const n = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM company_projects WHERE company_key = $1`, key))[0]?.n ?? 0);
+  if (n >= MAX_PROJECTS) throw new ProfileError(409, `A company can show up to ${MAX_PROJECTS} projects. Remove one first.`);
+  const imageId = image ? await storeImage(key, image) : null;
+  await db.$executeRawUnsafe(`INSERT INTO company_projects (company_key, title, location, year, description, image_id) VALUES ($1, $2, $3, $4, $5, $6)`, key, p.title, p.location, p.year, p.description, imageId);
+}
+
+export async function removeProject(key: string, id: number): Promise<void> {
+  await ensureTables();
+  const rows = await db.$queryRawUnsafe<{ image_id: string | null }[]>(`DELETE FROM company_projects WHERE id = $1 AND company_key = $2 RETURNING image_id`, id, key);
+  if (!rows.length) throw new ProfileError(404, "No such project.");
+  await dropImage(key, rows[0].image_id);
 }
 
 export async function addProduct(key: string, p: ProductInput, image: ImageFile | null): Promise<void> {

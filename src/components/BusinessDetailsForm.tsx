@@ -10,6 +10,9 @@ const label = "block text-sm font-medium text-slate-700";
 export default function BusinessDetailsForm({ initial, busy, save }: { initial: BusinessDetails; busy: boolean; save: (b: Record<string, unknown>) => void }) {
   const [d, setD] = useState({
     summary: initial.summary ?? "",
+    project_min_lakh: initial.project_min ? String(+(initial.project_min / 100_000).toFixed(2)) : "",
+    project_max_lakh: initial.project_max ? String(+(initial.project_max / 100_000).toFixed(2)) : "",
+    address: initial.address ?? "",
     established: initial.established ? String(initial.established) : "",
     employees: initial.employees ?? "",
     turnover: initial.turnover ?? "",
@@ -57,8 +60,21 @@ export default function BusinessDetailsForm({ initial, busy, save }: { initial: 
       <p className="text-xs text-slate-500">All optional. Only what you fill in is shown.</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
         <label className={`${label} sm:col-span-2`}>
-          Business summary
-          <textarea className={input} rows={2} maxLength={600} value={d.summary} onChange={(e) => set("summary", e.target.value)} placeholder="Flooring contractor for vinyl, wooden and epoxy flooring." />
+          About us <span className="font-normal text-slate-400">(shown at the top of your page)</span>
+          <textarea className={input} rows={4} maxLength={2000} value={d.summary} onChange={(e) => set("summary", e.target.value)} placeholder="Flooring contractor for vinyl, wooden and epoxy flooring." />
+        </label>
+        <div className="sm:col-span-2">
+          <p className="text-sm font-medium text-slate-700">
+            Project magnitude <span className="font-normal text-slate-400">(typical project size, in ₹ lakh; 100 lakh = ₹1 crore)</span>
+          </p>
+          <div className="mt-1 grid grid-cols-2 gap-3">
+            <input className={input.replace("mt-1 ", "")} inputMode="decimal" value={d.project_min_lakh} onChange={(e) => set("project_min_lakh", e.target.value)} placeholder="From, e.g. 20" aria-label="Smallest typical project, in lakh" />
+            <input className={input.replace("mt-1 ", "")} inputMode="decimal" value={d.project_max_lakh} onChange={(e) => set("project_max_lakh", e.target.value)} placeholder="To, e.g. 200" aria-label="Largest typical project, in lakh" />
+          </div>
+        </div>
+        <label className={`${label} sm:col-span-2`}>
+          Company address <span className="font-normal text-slate-400">(shown openly on your page, with your city, state and PIN code)</span>
+          <textarea className={input} rows={2} maxLength={300} value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Plot 12, MIDC Industrial Area" />
         </label>
         <label className={label}>
           Year of establishment

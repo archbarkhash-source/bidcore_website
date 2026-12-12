@@ -13,7 +13,7 @@ type Row = CompanyInput & { id: number; key: string; slug: string; listed: boole
 
 export type AdminCompany = Omit<Row, "key"> & { member: boolean };
 
-const COLS = "id, key, slug, name, type, city, state, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden";
+const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden";
 
 const toAdmin = ({ key, ...r }: Row): AdminCompany => ({ ...r, trades: r.trades ?? [], member: key.startsWith("member:") });
 
@@ -38,7 +38,7 @@ async function ownRecord(id: number): Promise<Row> {
   return r;
 }
 
-const values = (c: CompanyInput) => [c.name, c.type, c.city, c.state, c.country, c.trades, c.website, c.email, c.phone, c.address, c.contact_name, c.designation];
+const values = (c: CompanyInput) => [c.name, c.type, c.city, c.state, c.pincode, c.country, c.trades, c.website, c.email, c.phone, c.address, c.contact_name, c.designation];
 
 /** The company whose logo, keywords and products the admin may edit: any but a member's own. */
 export async function companyForProfile(id: number): Promise<{ id: number; key: string; slug: string; name: string }> {
@@ -56,8 +56,8 @@ export async function createCompany(c: CompanyInput, admin: string): Promise<Adm
   let slug = `${slugify(c.name)}-${slugify(c.city)}`;
   if ((await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM directory_companies WHERE slug = $1`, slug)).length) slug = `${slug}-${randomUUID().slice(0, 4)}`;
   const rows = await db.$queryRawUnsafe<Row[]>(
-    `INSERT INTO directory_companies (key, slug, name, type, city, state, country, trades, website, email, phone, address, contact_name, designation, verified_on)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11, $12, $13, $14, CURRENT_DATE) RETURNING ${COLS}`,
+    `INSERT INTO directory_companies (key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, verified_on)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13, $14, $15, CURRENT_DATE) RETURNING ${COLS}`,
     key,
     slug,
     ...values(c),
@@ -70,8 +70,8 @@ export async function updateCompany(id: number, c: CompanyInput, admin: string):
   await ensureTables();
   const before = await ownRecord(id);
   const rows = await db.$queryRawUnsafe<Row[]>(
-    `UPDATE directory_companies SET name = $2, type = $3, city = $4, state = $5, country = $6, trades = $7::text[], website = $8, email = $9, phone = $10, address = $11,
-       contact_name = $12, designation = $13, verified_on = CURRENT_DATE, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
+    `UPDATE directory_companies SET name = $2, type = $3, city = $4, state = $5, pincode = $6, country = $7, trades = $8::text[], website = $9, email = $10, phone = $11, address = $12,
+       contact_name = $13, designation = $14, verified_on = CURRENT_DATE, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
     id,
     ...values(c),
   );
@@ -85,6 +85,16 @@ export async function setCompanyListed(id: number, listed: boolean, admin: strin
   const rows = await db.$queryRawUnsafe<Row[]>(`UPDATE directory_companies SET listed = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, id, listed);
   await adminAudit(admin, listed ? "company_show" : "company_hide", null, null, { id, name: rows[0].name });
   return toAdmin(rows[0]);
+}
+
+/** Removes a company the admin added, with its logo, keywords, products and enquiries. The change log keeps what the company record said. A member's company cannot be deleted here. */
+export async function deleteCompany(id: number, admin: string): Promise<{ id: number; name: string; slug: string }> {
+  await ensureTables();
+  const before = await ownRecord(id);
+  for (const table of ["company_extras", "company_products", "company_projects", "company_images", "company_enquiries"]) await db.$executeRawUnsafe(`DELETE FROM ${table} WHERE company_key = $1`, before.key);
+  await db.$executeRawUnsafe(`DELETE FROM directory_companies WHERE id = $1`, id);
+  await adminAudit(admin, "company_delete", null, toAdmin(before), null);
+  return { id, name: before.name, slug: before.slug };
 }
 
 export async function setTenderHidden(id: number, hidden: boolean, admin: string): Promise<AdminCompany> {

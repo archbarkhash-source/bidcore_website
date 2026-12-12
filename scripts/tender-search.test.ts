@@ -35,5 +35,30 @@ test("each filter in use can be removed on its own", () => {
 
 test("government / private shows as a removable tag", () => {
   assert.deepEqual(activeFilters({ type: "government" }), [{ key: "type", label: "Government tenders", href: "/tenders" }]);
+  assert.deepEqual(activeFilters({ type: "psu" }), [{ key: "type", label: "Government/PSUs tenders", href: "/tenders" }]);
   assert.deepEqual(activeFilters({ type: "anything" }), []);
+});
+
+test("the path above the search follows the filters, and every step but the last is a search", async () => {
+  const { searchPath, tenderPath } = await import("../src/lib/tender-search");
+  assert.deepEqual(searchPath({}), [{ label: "Tenders" }]);
+  assert.deepEqual(searchPath({ category: "Roads & Highways", state: "Maharashtra", city: "Pune", q: "bridge" }), [
+    { label: "Tenders", href: "/tenders" },
+    { label: "Roads & Highways", href: "/tenders?category=Roads+%26+Highways" },
+    { label: "Maharashtra", href: "/tenders?category=Roads+%26+Highways&state=Maharashtra" },
+    { label: "Pune", href: "/tenders?category=Roads+%26+Highways&state=Maharashtra&city=Pune" },
+    { label: "“bridge”" },
+  ]);
+  assert.deepEqual(searchPath({ type: "government" }), [{ label: "Tenders", href: "/tenders" }, { label: "Government" }]);
+  const t = { category: "Ports / Maritime", state: "Karnataka", city: "Bengaluru", reference_no: "2026_Infrastr_94284_1", title: "A tender" };
+  assert.deepEqual(tenderPath(t), [
+    { label: "Ports / Maritime", href: "/tenders?category=Ports+%2F+Maritime" },
+    { label: "Bengaluru", href: "/tenders?category=Ports+%2F+Maritime&city=Bengaluru" },
+    { label: "2026_Infrastr_94284_1" },
+  ]);
+  assert.deepEqual(tenderPath({ ...t, category: null, city: null, reference_no: null }), [
+    { label: "Tenders", href: "/tenders" },
+    { label: "Karnataka", href: "/tenders?state=Karnataka" },
+    { label: "A tender" },
+  ]);
 });

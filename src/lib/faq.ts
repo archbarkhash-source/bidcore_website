@@ -45,7 +45,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "Is browsing free, and what does it cost to use the software?",
-    a: "Browsing tenders and companies is free. Every BidcoreAI product (Tender Connect, Scale and Sync) starts with a 30-day free trial and needs no credit card. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
+    a: "Browsing tenders and companies is free. Every BidcoreAI product (Tender Connect, Scale and Sync) starts with a free trial and needs no credit card: 30 days on the desktop, and 14 days for the web version of Tender Connect. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
     link: { label: "View plans", href: "/pricing" },
   },
   {

@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { ImagePlus } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { notifySessionChange, useSession } from "@/lib/use-session";
 import { showToast } from "@/components/Toaster";
-import { COMPANY_TYPES, STATES } from "@/lib/data";
+import { COMPANY_TYPES, STATES, normaliseCompanyType } from "@/lib/data";
+import TradePicker from "@/components/TradePicker";
 import { COUNTRIES, dialCodeFor, marketForCountry } from "@/lib/roles";
 import { startingChoice } from "@/lib/listing-start";
+import { shrinkImage } from "@/lib/shrink-image";
+import { imageUrl } from "@/lib/company-profile-core";
 
 // One page to add a company to the Bidcore directory: the company, and the person to contact for tender invites (name, designation, verified email, mobile).
 // There is no app account to create. Verifying the e-mail with a one-time code is what keeps the directory real (the mobile number is not verified); the saved company is copied to
@@ -18,6 +22,8 @@ interface Card {
   country: string; // ISO 3166-1 alpha-2, India by default
   state: string;
   city: string;
+  pincode: string;
+  address: string;
   trades: string;
   website: string;
   about: string;
@@ -26,7 +32,7 @@ interface Card {
   gstin: string;
 }
 
-const EMPTY: Card = { companyName: "", companyType: "", country: "IN", state: "", city: "", trades: "", website: "", about: "", listed: true, cin: "", gstin: "" };
+const EMPTY: Card = { companyName: "", companyType: "", country: "IN", state: "", city: "", pincode: "", address: "", trades: "", website: "", about: "", listed: true, cin: "", gstin: "" };
 
 /** The sign-up role (lib/roles) that best matches a company type, for the OTP request. */
 function roleForType(t: string): string {
@@ -57,7 +63,13 @@ export default function AddCompanyForm() {
   const [cooldown, setCooldown] = useState(0); // seconds until another code can be asked for
   const [error, setError] = useState("");
   const [field, setField] = useState("");
-  const [done, setDone] = useState<null | { listedInDirectory: boolean }>(null);
+  const [done, setDone] = useState<null | { listedInDirectory: boolean; logoFailed?: boolean; coverFailed?: boolean }>(null);
+  const [cover, setCover] = useState(""); // a newly chosen cover picture (the wide banner), sent after the company is saved
+  const [savedCover, setSavedCover] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState("");
+  const [logo, setLogo] = useState(""); // a newly chosen logo (shrunk), sent after the company is saved
+  const [savedLogo, setSavedLogo] = useState<string | null>(null); // the logo already on the company
+  const [logoError, setLogoError] = useState("");
   const verifiedHere = useRef(false); // signed in from this form: what was typed must not be replaced by what the server holds
   const sentTo = useRef(""); // email and mobile the last code was asked for
 
@@ -74,14 +86,20 @@ export default function AddCompanyForm() {
       .then((r) => r.json())
       .then((d) => {
         const c = d.company;
+        // A type that no longer exists (MEP, Electrical, Plumbing, Structural, Interior Contractor) is now a specialty of Specialty Contractor.
+        const kind = normaliseCompanyType(c?.companyType);
+        const savedTrades: string[] = c?.trades ?? [];
+        if (kind.specialty && !savedTrades.some((x) => x.toLowerCase() === kind.specialty!.toLowerCase())) savedTrades.unshift(kind.specialty);
         if (c)
           setCard({
             companyName: c.companyName ?? "",
-            companyType: c.companyType ?? "",
+            companyType: kind.type ?? "",
             country: "IN",
             state: c.state ?? "",
             city: c.city ?? "",
-            trades: (c.trades ?? []).join(", "),
+            pincode: d.pincode ?? "",
+            address: d.address ?? "",
+            trades: savedTrades.join(", "),
             website: c.website ?? "",
             about: c.about ?? "",
             listed: c.listed !== false,
@@ -91,6 +109,14 @@ export default function AddCompanyForm() {
         const idn = d.identifiers;
         if (idn) setCard((x) => ({ ...x, cin: idn.cin ?? "", gstin: idn.gstin ?? "" }));
         if (d.contactChoice) setShow(d.contactChoice);
+        if (c)
+          fetch("/api/company-profile", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((p) => {
+              setSavedLogo(imageUrl(p?.logo_id));
+              setSavedCover(imageUrl(p?.cover_id));
+            })
+            .catch(() => {});
         const k = d.contact;
         if (k) setContact((x) => ({ ...x, name: k.contactName ?? "", designation: k.designation ?? "" }));
         if (k?.country) {
@@ -134,7 +160,32 @@ export default function AddCompanyForm() {
       setStep("form");
       return;
     }
-    setDone({ listedInDirectory: !!json.listedInDirectory });
+    // The logo needs the saved company, so it goes now. A failure does not undo the company.
+    let logoFailed = false;
+    if (logo) {
+      try {
+        const up = await fetch("/api/company-profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logo", image: logo }) });
+        if (up.ok) {
+          setSavedLogo(logo);
+          setLogo("");
+        } else logoFailed = true;
+      } catch {
+        logoFailed = true;
+      }
+    }
+    let coverFailed = false;
+    if (cover) {
+      try {
+        const up = await fetch("/api/company-profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "cover", image: cover }) });
+        if (up.ok) {
+          setSavedCover(cover);
+          setCover("");
+        } else coverFailed = true;
+      } catch {
+        coverFailed = true;
+      }
+    }
+    setDone({ listedInDirectory: !!json.listedInDirectory, logoFailed, coverFailed });
     const saved = json.listedInDirectory ? "Company added to the Bidcore directory." : "Company details saved.";
     showToast(verifiedHere.current ? `Sign-up successful! ${saved}` : saved);
   }
@@ -217,13 +268,15 @@ export default function AddCompanyForm() {
 
   if (done) {
     return (
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-8">
+      <div className="mx-auto max-w-2xl rounded-lg border border-emerald-200 bg-emerald-50 p-8">
         <h2 className="text-lg font-semibold text-emerald-800">{done.listedInDirectory ? "Your company is added to the Bidcore directory." : "Your company details are saved."}</h2>
         <p className="mt-2 text-sm text-emerald-700">
           {done.listedInDirectory
             ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. ${show.showPhone && show.showEmail ? "Signed-in members can see your phone and email." : show.showPhone ? "Signed-in members can see your phone; your email is hidden." : show.showEmail ? "Signed-in members can see your email; your phone is hidden." : "Your phone and email are hidden."}`
             : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, either because you chose not to list it or because the directory could not be updated; save again to retry.`}
         </p>
+        {done.coverFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your cover picture could not be saved. Add it again on My Company.</p>}
+        {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company.</p>}
         <p className="mt-2 text-sm text-emerald-700">Next, on My Company: add your logo, search keywords, business details, and products or services with rates.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/my-company" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
@@ -242,7 +295,7 @@ export default function AddCompanyForm() {
 
   if (step === "codes") {
     return (
-      <form onSubmit={verify} className="space-y-5 rounded-lg border border-slate-200 bg-white p-6">
+      <form onSubmit={verify} className="mx-auto max-w-xl space-y-5 rounded-lg border border-slate-200 bg-white p-6">
         <div className="rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
           We emailed a 6-digit code to <span className="font-semibold">{contact.email}</span>
           {phoneRequired && (
@@ -325,6 +378,86 @@ export default function AddCompanyForm() {
     <form onSubmit={submit} className="space-y-6 rounded-lg border border-slate-200 bg-white p-6">
       <section className="space-y-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Company</h2>
+        <div>
+          <div className="relative h-32 overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-brand-navy to-slate-500 sm:h-40">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
+            {(cover || savedCover) && <img src={cover || savedCover!} alt="Cover picture" className="h-full w-full object-cover" />}
+            <div className="absolute bottom-3 right-3 flex items-center gap-2">
+              {cover && (
+                <button type="button" onClick={() => setCover("")} className="rounded-md bg-white/90 px-3 py-1.5 text-sm font-medium text-slate-700 shadow hover:bg-white">
+                  Remove
+                </button>
+              )}
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow hover:bg-slate-100 focus-within:ring-2 focus-within:ring-white">
+                <ImagePlus className="h-4 w-4" aria-hidden />
+                {cover || savedCover ? "Change cover picture" : "Add cover picture"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Upload a cover picture"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setCoverError("");
+                    try {
+                      setCover(await shrinkImage(file, [1600, 1280, 1000, 760]));
+                    } catch {
+                      setCoverError("This picture could not be used. Choose a JPG, PNG or WebP picture.");
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Cover picture <span className="text-slate-400">(optional)</span>: a wide picture of your work or your office, shown across the top of your company page.
+          </p>
+          {coverError && <p className="mt-1 text-xs text-red-700">{coverError}</p>}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
+        <aside aria-label="Company logo" className="lg:order-last">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
+            <p className="text-sm font-medium text-slate-700">
+              Company logo <span className="font-normal text-slate-400">(optional)</span>
+            </p>
+            <div className="mx-auto mt-3 flex h-36 w-36 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-xs text-slate-400">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
+              {logo || savedLogo ? <img src={logo || savedLogo!} alt="Company logo" className="h-full w-full object-contain" /> : "No logo"}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+              <label className="inline-block cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:border-brand-navy focus-within:ring-2 focus-within:ring-brand-navy/20">
+                {logo || savedLogo ? "Change logo" : "Upload logo"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Upload a company logo"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setLogoError("");
+                    try {
+                      setLogo(await shrinkImage(file));
+                    } catch {
+                      setLogoError("This picture could not be used. Choose a JPG, PNG or WebP picture.");
+                    }
+                  }}
+                />
+              </label>
+              {logo && (
+                <button type="button" onClick={() => setLogo("")} className="text-sm font-medium text-slate-600 hover:text-brand-accent hover:underline">
+                  Remove
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">JPG, PNG or WebP. It shows on your company page.</p>
+            {logoError && <p className="mt-1 text-xs text-red-700">{logoError}</p>}
+          </div>
+        </aside>
+        <div className="space-y-5">
         <label className="block text-sm font-medium text-slate-700">
           Company name *
           <input required className={input + bad("companyName")} value={card.companyName} onChange={(e) => set("companyName", e.target.value)} maxLength={300} />
@@ -369,8 +502,18 @@ export default function AddCompanyForm() {
             City *
             <input required className={input} value={card.city} onChange={(e) => set("city", e.target.value)} maxLength={120} />
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Website
+          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+            Company address * <span className="font-normal text-slate-400">(street and area; shown on your public page with your city and PIN code)</span>
+            <textarea required className={input + bad("address")} rows={2} maxLength={300} value={card.address} onChange={(e) => set("address", e.target.value)} placeholder="Plot 12, MIDC Industrial Area" />
+          </label>
+          {india && (
+            <label className="block text-sm font-medium text-slate-700">
+              PIN code *
+              <input required pattern="[0-9]{6}" title="The 6-digit PIN code, for example 400001" className={input + bad("pincode")} inputMode="numeric" maxLength={6} value={card.pincode} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} placeholder="400001" autoComplete="postal-code" />
+            </label>
+          )}
+          <label className={`block text-sm font-medium text-slate-700${india ? "" : " sm:col-span-2"}`}>
+            Website <span className="font-normal text-slate-400">(optional)</span>
             <input className={input + bad("website")} value={card.website} onChange={(e) => set("website", e.target.value)} placeholder="www.yourcompany.in" maxLength={300} />
           </label>
           {india && (
@@ -389,14 +532,13 @@ export default function AddCompanyForm() {
             </>
           )}
         </div>
+        <TradePicker value={card.trades} onChange={(v) => set("trades", v)} companyType={card.companyType} />
         <label className="block text-sm font-medium text-slate-700">
-          Trades / specializations <span className="font-normal text-slate-400">(separated by commas)</span>
-          <input className={input} value={card.trades} onChange={(e) => set("trades", e.target.value)} placeholder="Civil, MEP, Roads & Highways" />
+          About your company *
+          <textarea required className={input + bad("about")} rows={3} value={card.about} onChange={(e) => set("about", e.target.value)} maxLength={4000} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
-          About your company
-          <textarea className={input} rows={3} value={card.about} onChange={(e) => set("about", e.target.value)} maxLength={4000} />
-        </label>
+        </div>
+        </div>
       </section>
 
       <section className="space-y-5 border-t border-slate-200 pt-6">
@@ -442,7 +584,7 @@ export default function AddCompanyForm() {
                     className={`${input.replace("mt-1 ", "")} rounded-l-none${bad("phone")}`}
                     value={contact.phone}
                     onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-                    placeholder={dialOf === "IN" ? "10-digit mobile number" : "Phone number"}
+                    placeholder={dialOf === "IN" ? "10-digit number" : "Phone number"}
                     autoComplete="tel-national"
                   />
                 </div>

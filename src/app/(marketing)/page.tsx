@@ -241,6 +241,7 @@ function OpportunityCard({ t }: { t: HomeOpportunity }) {
       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
         {t.kind === "private" && <span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-700">Private requirement</span>}
         {t.kind === "government" && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">Government tender</span>}
+        {t.kind === "psu" && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">Government/PSU tender</span>}
         {t.category && <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-600">{t.category}</span>}
         {left !== null && left >= 0 && <span className="ml-auto text-emerald-700">{left === 0 ? "Closes today" : `${left} day${left === 1 ? "" : "s"} left`}</span>}
       </div>
@@ -273,7 +274,7 @@ function OpportunityCard({ t }: { t: HomeOpportunity }) {
 
 // What an installed copy of Tender Connect really does: it invites Bidcore directory companies, who bid online. It cannot put a tender on the public /tenders
 // list or give the publisher a link to share, so no step says either.
-const PUBLISH_STEPS = ["Sign up on Bidcore", "Create your tender in Tender Connect software", "Invite contractors from the Bidcore directory", "Receive quotes"];
+const PUBLISH_STEPS = ["Sign up on Bidcore", "Create your tender in Tender Connect", "Invite contractors from the Bidcore directory", "Receive quotes"];
 
 function PublishShare() {
   return (
@@ -387,7 +388,7 @@ function TenderConnectQuotes() {
             Request a Demo
           </Link>
         </div>
-        <p className="mt-3 text-center text-sm text-blue-100">30-day free trial per company, no card. Then a yearly plan.</p>
+        <p className="mt-3 text-center text-sm text-blue-100">Free trial per company, no card: 30 days on the desktop, 14 days on the web. Then a yearly plan.</p>
 
         <div className="mt-14 grid items-center gap-6 rounded-2xl bg-white p-6 text-brand-navy sm:p-10 lg:grid-cols-2">
           <div>

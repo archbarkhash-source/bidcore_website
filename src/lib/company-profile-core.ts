@@ -2,6 +2,7 @@
 
 export const MAX_KEYWORDS = 20;
 export const MAX_PRODUCTS = 40;
+export const MAX_PROJECTS = 30;
 export const MAX_IMAGE_BYTES = 300 * 1024; // the browser shrinks a picture before sending it
 export const MAX_RADIUS_KM = 3000;
 
@@ -63,6 +64,9 @@ export const PROPERTY_TYPES = ["Residential", "Commercial", "Industrial", "Insti
 
 export interface BusinessDetails {
   summary: string | null;
+  project_min: number | null; // rupees: the smallest typical project
+  project_max: number | null; // rupees: the largest typical project
+  address: string | null; // the office address as the company writes it; shown openly, unlike the contact address
   established: number | null;
   employees: string | null;
   turnover: string | null;
@@ -78,6 +82,17 @@ export function parseBusiness(b: Record<string, unknown>, thisYear = new Date().
     established = Number(b.established);
     if (!Number.isInteger(established) || established < 1850 || established > thisYear) return { ok: false, field: "established", message: `Enter the year the business started, from 1850 to ${thisYear}.` };
   }
+  // The typical project size is typed in lakh (1 lakh = 100,000 rupees) and kept in rupees.
+  const lakh = (v: unknown): number | null | "bad" => {
+    const raw = typeof v === "string" ? v.replace(/[,\s]/g, "") : v;
+    if (raw === undefined || raw === null || raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 && n <= 1_000_000 ? Math.round(n * 100_000) : "bad";
+  };
+  const pmin = lakh(b.project_min_lakh);
+  const pmax = lakh(b.project_max_lakh);
+  if (pmin === "bad" || pmax === "bad") return { ok: false, field: "project_min_lakh", message: "Enter the project size in lakh as a number, for example 20 or 2.5." };
+  if (pmin !== null && pmax !== null && pmin > pmax) return { ok: false, field: "project_min_lakh", message: "The smallest project cannot be bigger than the largest." };
   const gstin = text(b.gstin, 20)?.toUpperCase().replace(/\s/g, "") ?? null;
   if (gstin && !/^\d{2}[A-Z0-9]{13}$/.test(gstin)) return { ok: false, field: "gstin", message: "A GSTIN has 15 letters and digits and starts with the 2-digit state code." };
   const udyam = text(b.udyam, 30)?.toUpperCase().replace(/\s/g, "") ?? null;
@@ -87,7 +102,10 @@ export function parseBusiness(b: Record<string, unknown>, thisYear = new Date().
   return {
     ok: true,
     value: {
-      summary: text(b.summary, 600),
+      summary: text(b.summary, 2000),
+      project_min: pmin,
+      project_max: pmax,
+      address: text(b.address, 300),
       established,
       employees: oneOf(EMPLOYEE_RANGES, b.employees),
       turnover: oneOf(TURNOVER_RANGES, b.turnover),
@@ -99,6 +117,20 @@ export function parseBusiness(b: Record<string, unknown>, thisYear = new Date().
   };
 }
 
+/** Rupees as people write them: 2000000 -> "₹20 lakh", 20000000 -> "₹2 crore". */
+export function rupeeText(n: number): string {
+  if (n >= 10_000_000) return `₹${+(n / 10_000_000).toFixed(2)} crore`;
+  if (n >= 100_000) return `₹${+(n / 100_000).toFixed(2)} lakh`;
+  return `₹${n.toLocaleString("en-IN")}`;
+}
+
+/** "₹20 lakh – ₹2 crore"; one end alone reads "From ..." or "Up to ..."; null when neither is given. */
+export function projectRange(min: number | null, max: number | null): string | null {
+  if (min !== null && max !== null) return min === max ? rupeeText(min) : `${rupeeText(min)} – ${rupeeText(max)}`;
+  if (min !== null) return `From ${rupeeText(min)}`;
+  return max !== null ? `Up to ${rupeeText(max)}` : null;
+}
+
 /** "33ABCDE1234F1ZK" -> "33**********1ZK": the state code and the last three characters only. */
 export const maskGstin = (v: string | null | undefined): string | null => (v && v.length === 15 ? `${v.slice(0, 2)}${"*".repeat(10)}${v.slice(-3)}` : null);
 
@@ -107,6 +139,24 @@ export const maskUdyam = (v: string | null | undefined): string | null => {
   const m = /^UDYAM-([A-Z]{2})-\d{2}-\d{5}(\d{2})$/.exec(v ?? "");
   return m ? `UDYAM-${m[1]}-**-*****${m[2]}` : null;
 };
+
+export interface ProjectInput {
+  title: string;
+  location: string | null;
+  year: number | null;
+  description: string | null;
+}
+
+export function parseProject(b: Record<string, unknown>, thisYear = new Date().getFullYear()): Checked<ProjectInput> {
+  const title = text(b.title, 120);
+  if (!title) return { ok: false, field: "title", message: "Enter the name of the project." };
+  let year: number | null = null;
+  if (String(b.year ?? "").trim() !== "") {
+    year = Number(b.year);
+    if (!Number.isInteger(year) || year < 1950 || year > thisYear) return { ok: false, field: "year", message: `Enter the year the project was done, from 1950 to ${thisYear}.` };
+  }
+  return { ok: true, value: { title, location: text(b.location, 120), year, description: text(b.description, 600) } };
+}
 
 export interface ImageFile {
   mime: "image/jpeg" | "image/png" | "image/webp";

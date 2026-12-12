@@ -20,7 +20,7 @@ export default async function AdminCompaniesPage() {
         <>
           <AdminTabs current="/admin/companies" />
           <p className="mt-3 text-sm text-slate-600">
-            Add companies to the contractor directory and edit or hide them. A company that a member added can only be changed by that member. A listed company&apos;s contact shows to everyone on private tenders whose organisation is exactly its name; use &quot;Remove from tenders&quot; for a company that should not.
+            Add companies to the contractor directory and edit, hide or delete them. A company that a member added can only be changed by that member. A listed company&apos;s contact shows to everyone on private tenders whose organisation is exactly its name; use &quot;Remove from tenders&quot; for a company that should not.
           </p>
           <CompanyAdmin />
         </>

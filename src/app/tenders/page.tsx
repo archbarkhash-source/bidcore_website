@@ -3,7 +3,8 @@ import Link from "next/link";
 import TenderCard from "@/components/TenderCard";
 import TenderFilters from "@/components/TenderFilters";
 import { X } from "lucide-react";
-import { activeFilters, tendersHref } from "@/lib/tender-search";
+import PathTrail from "@/components/PathTrail";
+import { activeFilters, searchPath, tendersHref } from "@/lib/tender-search";
 import { getTenderFacets, getTenders } from "@/lib/site-tenders";
 import { STATES } from "@/lib/data";
 
@@ -59,10 +60,22 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
   const link = (p: number) => tendersHref(f, { page: String(p) });
   const tags = activeFilters(f);
 
+  // shown in a right-hand column on wide screens, under the results on smaller ones
+  const invite = (
+    <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white p-5 text-center xl:text-left">
+      <h2 className="text-lg font-semibold text-brand-navy">Get invited to bid</h2>
+      <p className="mt-1 text-sm text-slate-500">Add your company to the Bidcore directory, free. Contractors using Tender Connect can then invite you to bid online.</p>
+      <Link href="/add-company" className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+        Add Your Company
+      </Link>
+    </div>
+  );
+
   return (
     <div>
       <section className="bg-[#F6F7F9]">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:max-w-7xl">
+          <PathTrail steps={searchPath(f)} className="mb-4" />
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Tenders</p>
           <h1 className="mt-1 text-3xl font-bold text-brand-navy sm:text-4xl">Find Construction Tenders on Bidcore</h1>
           <p className="mt-2 max-w-3xl text-slate-600">
@@ -82,6 +95,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
           categoryCounts={facets.categoryCounts}
           stateCounts={facets.stateCounts}
           typeCounts={facets.typeCounts}
+          aside={invite}
         >
           {tags.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -132,20 +146,7 @@ export default async function TendersPage({ searchParams }: { searchParams: Prom
             </>
           )}
 
-          <div className="mt-10 flex justify-center">
-            <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white p-6 text-center">
-              <h2 className="text-lg font-semibold text-brand-navy">Get invited to bid</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Add your company to the Bidcore directory, free. Contractors using Tender Connect can then invite you to bid online.
-              </p>
-              <Link
-                href="/add-company"
-                className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
-              >
-                Add Your Company
-              </Link>
-            </div>
-          </div>
+          <div className="mt-10 flex justify-center xl:hidden">{invite}</div>
         </TenderFilters>
       </section>
     </div>

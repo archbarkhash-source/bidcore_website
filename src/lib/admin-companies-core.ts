@@ -1,11 +1,13 @@
 // The website's company admin: the pure rules (no database, no network), so they can be unit-tested. See admin-companies.ts for the storage.
 import { DIRECTORY_TYPES, cleanEmail, cleanPhone, normaliseWebsite } from "@/lib/directory-core";
+import { cleanPincode } from "@/lib/pincode-core";
 
 export interface CompanyInput {
   name: string;
   type: (typeof DIRECTORY_TYPES)[number];
   city: string;
   state: string | null;
+  pincode: string | null;
   country: string;
   trades: string[];
   website: string | null;
@@ -29,6 +31,9 @@ export function parseCompanyInput(b: Record<string, unknown>): ParsedCompany {
   if (!type) return bad("type", "Choose the company type.");
   const city = text(b.city, 120);
   if (!city) return bad("city", "Enter the city.");
+  const rawPin = text(b.pincode, 12);
+  const pincode = cleanPincode(rawPin);
+  if (rawPin && !pincode) return bad("pincode", "Enter the 6-digit PIN code, for example 400001.");
   const rawWebsite = text(b.website, 300);
   const website = normaliseWebsite(rawWebsite);
   if (rawWebsite && !website?.includes(".")) return bad("website", "Enter a valid website address.");
@@ -50,6 +55,7 @@ export function parseCompanyInput(b: Record<string, unknown>): ParsedCompany {
       type,
       city,
       state: text(b.state, 100),
+      pincode,
       country: text(b.country, 80) ?? "India",
       trades,
       website,

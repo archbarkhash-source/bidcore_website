@@ -1,13 +1,13 @@
 // The company admin API. Only the signed-in admin (the same sign-in as the tender admin) may use it; everyone else gets "not found".
 //   GET ?q=  -> directory companies matching the search
-//   POST     -> {action: create | update | show | hide | tender_off | tender_on, id?, ...fields}   (same-site requests only)
+//   POST     -> {action: create | update | show | hide | delete | tender_off | tender_on, id?, ...fields}   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError } from "@/lib/admin-tenders";
 import { parseCompanyInput } from "@/lib/admin-companies-core";
-import { createCompany, listCompanies, setCompanyListed, setTenderHidden, updateCompany } from "@/lib/admin-companies";
+import { createCompany, deleteCompany, listCompanies, setCompanyListed, setTenderHidden, updateCompany } from "@/lib/admin-companies";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +51,8 @@ export async function POST(req: NextRequest) {
       company = action === "create" ? await createCompany(p.value, admin) : await updateCompany(id(), p.value, admin);
     } else if (action === "show" || action === "hide") {
       company = await setCompanyListed(id(), action === "show", admin);
+    } else if (action === "delete") {
+      company = await deleteCompany(id(), admin);
     } else if (action === "tender_off" || action === "tender_on") {
       company = await setTenderHidden(id(), action === "tender_off", admin);
     } else {

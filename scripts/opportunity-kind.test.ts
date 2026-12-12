@@ -26,3 +26,13 @@ test("the type chosen in the tender admin wins over the evidence", () => {
   assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Acme", declared: "government" }), "government");
   assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Acme", declared: "other" }), null);
 });
+
+test("a government-owned company is a PSU, whatever its link says; a private firm with the same word is not", () => {
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "NTPC Limited" }), "psu");
+  assert.equal(opportunityKind({ sourceKey: "pkg:1", organization: "Rail Vikas Nigam Limited (RVNL)" }), "psu");
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Acme", declared: "psu" }), "psu");
+  assert.equal(opportunityKind({ sourceKey: "pkg:1", organization: "Gail Infra Pvt Ltd" }), "private");
+  assert.equal(opportunityKind({ sourceKey: "admin:1", organization: "Public Works Department" }), "government");
+  const list = [{ id: 1, kind: "psu" as const }, { id: 2, kind: "private" as const }];
+  assert.deepEqual(privateFirst(list).map((x) => x.id), [2, 1]);
+});

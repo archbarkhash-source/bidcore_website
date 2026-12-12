@@ -24,6 +24,8 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS contact_name TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS designation TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS tender_hidden BOOLEAN NOT NULL DEFAULT FALSE`,
+  // The PIN code of the company's address (optional). A search by code also reads one written in the address, see pincode-core.ts.
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS pincode TEXT`,
   `CREATE INDEX IF NOT EXISTS directory_companies_city_type ON directory_companies (city, type)`,
   // Profile extras, keyed like the directory ("member:<id>" for a member's own company), so they survive a company being hidden and shown again.
   `CREATE TABLE IF NOT EXISTS company_extras (
@@ -34,7 +36,11 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
   // Business details a company may add to its profile. The GSTIN and Udyam number are kept whole and shown only partly (company-profile-core.ts).
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS cover_id TEXT`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS summary TEXT`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS project_min DOUBLE PRECISION`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS project_max DOUBLE PRECISION`,
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS office_address TEXT`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS established INTEGER`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS employees TEXT`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS turnover TEXT`,
@@ -66,6 +72,18 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
   `CREATE INDEX IF NOT EXISTS company_products_key ON company_products (company_key)`,
+  // Past projects a company shows on its page, as the company describes them. The picture is in company_images.
+  `CREATE TABLE IF NOT EXISTS company_projects (
+     id          SERIAL PRIMARY KEY,
+     company_key TEXT NOT NULL,
+     title       TEXT NOT NULL,
+     location    TEXT,
+     year        INTEGER,
+     description TEXT,
+     image_id    TEXT,
+     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS company_projects_key ON company_projects (company_key)`,
   `CREATE TABLE IF NOT EXISTS company_images (
      id          TEXT PRIMARY KEY,
      company_key TEXT NOT NULL,

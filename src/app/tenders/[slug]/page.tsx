@@ -8,6 +8,8 @@ import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from
 import { getTender } from "@/lib/site-tenders";
 import { MOVED_TENDERS } from "@/lib/moved-tenders";
 import TenderContact from "@/components/TenderContact";
+import PathTrail from "@/components/PathTrail";
+import { tenderPath } from "@/lib/tender-search";
 import { getTenderContact } from "@/lib/tender-contact";
 
 export const revalidate = 60;
@@ -56,16 +58,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-brand-accent">
-          Home
-        </Link>{" "}
-        /{" "}
-        <Link href="/tenders" className="hover:text-brand-accent">
-          Tenders
-        </Link>{" "}
-        / <span>{t.reference_no ?? t.title}</span>
-      </nav>
+      <PathTrail steps={tenderPath(t)} />
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <h1 className={`max-w-3xl font-bold leading-snug text-brand-navy ${t.title.length > 160 ? "text-lg sm:text-xl" : "text-2xl sm:text-3xl"}`}>{t.title}</h1>
@@ -172,7 +165,11 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
                   href={t.official_url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-accent"
+                  className={
+                    t.etender_url
+                      ? "flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-accent"
+                      : "flex items-center justify-center gap-1.5 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"
+                  }
                 >
                   Open the official tender page <ExternalLink className="h-3.5 w-3.5" />
                 </a>

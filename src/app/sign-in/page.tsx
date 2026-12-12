@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccessForm from "@/components/AccessForm";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
 import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
 
@@ -40,7 +41,7 @@ const PUBLISH_COPY = {
   title: "Invite Contractors to Your Tender",
   body: (
     <>
-      Verify your email to create your free Bidcore account. You create the tender in the Tender Connect software, invite contractors from the Bidcore directory
+      Verify your email to create your free Bidcore account. You create the tender in Tender Connect, on the desktop or on the web, invite contractors from the Bidcore directory
       and receive their quotes there. To get Tender Connect,{" "}
       <Link href={TENDER_CONNECT_DEMO} className="font-medium text-brand-accent hover:underline">
         request a demo
@@ -65,6 +66,28 @@ export default async function SignInPage({
   const explicitNext = appNext?.startsWith("/") && !appNext.startsWith("//") ? appNext : undefined;
   // After verifying, the person stays on this website: an explicit page, the tender-invite page when they came for a named company, else Add company info.
   const next = explicitNext ?? (intent === "tender" && company ? `/send-tender-invite?company=${encodeURIComponent(company)}` : undefined);
+
+  // The plain "Join Free" visit (no product, no publishing, no contacts-only sign-up) is the same page as Sign In: the email first, the sign-up details only when it is new.
+  if (intent === "company" && !publish) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+        <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Sign In or Join Free</h1>
+        <p className="mt-2 text-slate-600">
+          Enter your email and we&apos;ll send you a one-time code. If you are new to Bidcore, we&apos;ll ask a few details to create your free account, then you can add your company to the
+          directory.
+        </p>
+        <div className="mt-8">
+          <AccessForm next={explicitNext ?? "/contractors"} joinNext={explicitNext} />
+        </div>
+        <p className="mt-6 text-sm text-slate-500">
+          Just here to browse?{" "}
+          <Link href="/sign-in?intent=contacts" className="font-medium text-brand-accent hover:underline">
+            Add your details to view contacts
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">

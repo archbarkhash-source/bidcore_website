@@ -8,7 +8,7 @@ import { showToast } from "@/components/Toaster";
 
 const RESEND_SECONDS = 30;
 
-export default function LoginForm({ next }: { next: string }) {
+export default function LoginForm({ next, onNoAccount }: { next: string; /** An email with no account: the page takes over (to ask for the sign-up details) instead of showing the error. */ onNoAccount?: (email: string) => void }) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -37,6 +37,10 @@ export default function LoginForm({ next }: { next: string }) {
       });
       const json = await res.json();
       if (!res.ok) {
+        if (json.noAccount && onNoAccount) {
+          onNoAccount(email);
+          return false;
+        }
         setError(json.error ?? "Something went wrong. Please try again.");
         setNoAccount(!!json.noAccount);
         return false;

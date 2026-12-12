@@ -159,8 +159,8 @@ export default function Header() {
             Publish Tender
           </Link>
           {session === null && (
-            <Link href="/sign-in" className="whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400">
-              Join Free
+            <Link href="/free-listing" className="whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400">
+              Free Listing
             </Link>
           )}
           <button
@@ -279,11 +279,11 @@ export default function Header() {
               )}
               {session === null && (
                 <Link
-                  href="/sign-in"
+                  href="/free-listing"
                   onClick={() => setMobileOpen(false)}
                   className="block rounded-md bg-orange-500 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-orange-400"
                 >
-                  Join Free
+                  Free Listing
                 </Link>
               )}
               <Link

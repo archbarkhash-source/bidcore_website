@@ -103,7 +103,7 @@ export default function PricingMatrix() {
                   <th key={c.key} scope="col" className={`p-2 text-center align-bottom sm:p-5 ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
                     <span className="block text-sm font-bold text-brand-navy sm:text-base">{c.name}</span>
                     <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">{c.sub}</span>
-                    <span className="mt-3 hidden rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:inline-block">30-day free trial</span>
+                    <span className="mt-3 hidden rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:inline-block">{trial ? "30 days desktop · 14 days web" : "30-day free trial"}</span>
                     <Link href={href} className="mt-2 block rounded-full bg-brand-accent px-2 py-2.5 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
                       {FREE_TRIAL_OPEN && trial ? "Start Free Trial" : "Request Free Trial"}
                     </Link>

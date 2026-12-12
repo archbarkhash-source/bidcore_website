@@ -16,8 +16,8 @@ export async function getTenderContact(slug: string): Promise<TenderContactInfo 
     if (!t) return null;
     const detail = t.detail ?? {};
     const str = (k: string) => (typeof detail[k] === "string" ? (detail[k] as string) : null);
-    const government =
-      opportunityKind({ sourceKey: t.source_key, organization: t.organization, etenderUrl: str("etender_url"), officialUrl: str("official_url"), declared: str("tender_type") }) === "government";
+    const kind = opportunityKind({ sourceKey: t.source_key, organization: t.organization, etenderUrl: str("etender_url"), officialUrl: str("official_url"), declared: str("tender_type") });
+    const government = kind === "government" || kind === "psu"; // a listed company is not matched by name to a government or PSU tender
     let candidates: CompanyCandidate[] = [];
     if (!government && t.organization) {
       try {

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { directoryTypeFor, normaliseWebsite, publicContact, slugify, type MaskedContact } from "@/lib/directory-core";
 import { DIRECTORY_SCHEMA_SQL } from "@/lib/directory-schema";
 import { COUNTRIES } from "@/lib/roles";
+import { PIN_SQL, citiesWithin, cleanRadius, pincodeSearch } from "@/lib/pincode-core";
 import { maskGstin, maskUdyam, type BusinessDetails } from "@/lib/company-profile-core";
 
 // The Bidcore contractor directory lives in this site's own Postgres (Neon) database, in `directory_companies`, and is read straight from the pages on Vercel:
@@ -21,6 +22,9 @@ export interface DirectoryCompany {
   keywords: string[];
   radius_km: number | null;
   logo_id: string | null;
+  cover_id: string | null;
+  summary: string | null;
+  pincode: string | null;
   can_enquire: boolean; // there is an e-mail an enquiry can be delivered to (it is not necessarily shown)
 }
 
@@ -50,6 +54,9 @@ type Row = {
   keywords: string[] | null;
   radius_km: number | null;
   logo_id: string | null;
+  cover_id: string | null;
+  summary: string | null;
+  pincode: string | null;
   can_enquire: boolean;
 };
 
@@ -66,18 +73,21 @@ const toPublic = (r: Row): DirectoryCompany => {
     keywords: r.keywords ?? [],
     radius_km: r.radius_km ?? null,
     logo_id: r.logo_id ?? null,
+    cover_id: r.cover_id ?? null,
+    summary: r.summary ?? null,
+    pincode: r.pincode ?? null,
     can_enquire: Boolean(r.can_enquire),
     ...(contact ? { contact, verified_on: r.verified_on ? r.verified_on.toISOString().slice(0, 10) : null } : {}),
   };
 };
 
 const extra = (column: string) => `(SELECT e.${column} FROM company_extras e WHERE e.company_key = directory_companies.key) AS ${column}`;
-const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}`;
+const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("summary")}`;
 
-/** `member`: the caller has checked that a signed-in member is asking, so the cards carry the real contact instead of the masked one. */
-export async function listDirectory(f: { q?: string; city?: string; state?: string; type?: string; page?: number; page_size?: number }, member = false): Promise<{ ok: true; data: DirectoryPage } | { ok: false; status: number }> {
-  const page = Math.max(1, f.page ?? 1);
-  const size = Math.min(60, Math.max(1, f.page_size ?? 24));
+type Filters = { q?: string; city?: string; radius?: string; state?: string; types?: string[]; trades?: string[] };
+
+/** The WHERE clause (and the order) of a search, shared by the list and by the counts beside it. `skip` leaves one filter out, so the counts of a filter show what each of its values would give. */
+function searchClause(f: Filters, skip?: keyof Filters) {
   const where: string[] = ["listed = TRUE"];
   const params: unknown[] = [];
   const add = (sql: string, value: unknown) => {
@@ -94,15 +104,62 @@ export async function listDirectory(f: { q?: string; city?: string; state?: stri
         OR EXISTS (SELECT 1 FROM company_products p WHERE p.company_key = directory_companies.key AND p.name ILIKE ${n}))`,
     );
   }
-  if (f.city?.trim()) add("city ILIKE ?", `%${f.city.trim().slice(0, 60)}%`); // part of a name is enough: "Mumbai" finds "Navi Mumbai"
-  if (f.state?.trim()) add("LOWER(state) = LOWER(?)", f.state.trim());
-  if (f.type?.trim()) add("type ILIKE ?", `%${f.type.trim().slice(0, 60)}%`);
-  const clause = where.join(" AND ");
+  // The location box takes a 6-digit PIN code or a place name. A code finds the companies with that code, then the others in its postal area (same first 3 digits),
+  // and, for a large city's code, a company that has only that city on file. A place name may be part of a name: "Mumbai" finds "Navi Mumbai".
+  const pin = skip === "city" ? null : pincodeSearch(f.city);
+  let order = "name ASC";
+  // with a radius, the companies of every known city whose centre is that near also count (see pincode-core)
+  const km = cleanRadius(f.radius);
+  const near = skip === "city" || !km ? [] : citiesWithin(f.city, km);
+  const nearSql = () => {
+    params.push(near);
+    return `LOWER(city) = ANY($${params.length}::text[])`;
+  };
+  if (pin) {
+    params.push(pin.pin, pin.area);
+    const [p, a] = [`$${params.length - 1}`, `$${params.length}`];
+    let match = `${PIN_SQL} = ${p} OR LEFT(${PIN_SQL}, 3) = ${a}`;
+    if (pin.city) {
+      params.push(pin.city);
+      match += ` OR (${PIN_SQL} IS NULL AND LOWER(city) = LOWER($${params.length}))`;
+    }
+    if (near.length) match += ` OR ${nearSql()}`;
+    where.push(`(${match})`);
+    order = `CASE WHEN ${PIN_SQL} = ${p} THEN 0 WHEN LEFT(${PIN_SQL}, 3) = ${a} THEN 1 ELSE 2 END, name ASC`;
+  } else if (f.city?.trim() && skip !== "city") {
+    params.push(`%${f.city.trim().slice(0, 60)}%`);
+    where.push(near.length ? `(city ILIKE $${params.length} OR ${nearSql()})` : `city ILIKE $${params.length}`);
+  }
+  if (f.state?.trim() && skip !== "state") add("LOWER(state) = LOWER(?)", f.state.trim());
+  // company types: a company is found when it is of ANY of those chosen (the names are the stored directory types)
+  const types = (f.types ?? []).map((t) => t.trim().slice(0, 60).toLowerCase()).filter(Boolean).slice(0, 10);
+  if (types.length && skip !== "types") {
+    params.push(types);
+    where.push(`LOWER(type) = ANY($${params.length}::text[])`);
+  }
+  // trades / specializations: a company is found when it lists ANY of those chosen, as a trade or as a search keyword
+  const chosen = (f.trades ?? []).map((t) => t.trim().slice(0, 60).toLowerCase()).filter(Boolean).slice(0, 15);
+  if (chosen.length && skip !== "trades") {
+    params.push(chosen);
+    const t = `$${params.length}::text[]`;
+    where.push(
+      `(EXISTS (SELECT 1 FROM unnest(trades) x WHERE LOWER(x) = ANY(${t}))
+        OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND EXISTS (SELECT 1 FROM unnest(e.keywords) x WHERE LOWER(x) = ANY(${t}))))`,
+    );
+  }
+  return { clause: where.join(" AND "), params, order };
+}
+
+/** `member`: the caller has checked that a signed-in member is asking, so the cards carry the real contact instead of the masked one. */
+export async function listDirectory(f: Filters & { page?: number; page_size?: number }, member = false): Promise<{ ok: true; data: DirectoryPage } | { ok: false; status: number }> {
+  const page = Math.max(1, f.page ?? 1);
+  const size = Math.min(60, Math.max(1, f.page_size ?? 24));
+  const { clause, params, order } = searchClause(f);
   try {
     await ensureTables(); // the columns read below may be newer than the table
     const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${clause}`, ...params))[0]?.n ?? 0);
     const rows = await db.$queryRawUnsafe<Row[]>(
-      `SELECT ${COLUMNS} FROM directory_companies WHERE ${clause} ORDER BY name ASC LIMIT ${size} OFFSET ${(page - 1) * size}`,
+      `SELECT ${COLUMNS} FROM directory_companies WHERE ${clause} ORDER BY ${order} LIMIT ${size} OFFSET ${(page - 1) * size}`,
       ...params,
     );
     const items = rows.map((r) => {
@@ -157,12 +214,34 @@ export async function getDirectoryProducts(slug: string): Promise<DirectoryProdu
   }
 }
 
+export interface DirectoryProject {
+  id: number;
+  title: string;
+  location: string | null;
+  year: number | null;
+  description: string | null;
+  image_id: string | null;
+}
+
+/** The projects a listed company shows; empty when it has none or they cannot be read. */
+export async function getDirectoryProjects(slug: string): Promise<DirectoryProject[]> {
+  try {
+    return await db.$queryRawUnsafe<DirectoryProject[]>(
+      `SELECT p.id, p.title, p.location, p.year, p.description, p.image_id FROM company_projects p JOIN directory_companies c ON c.key = p.company_key
+        WHERE c.slug = $1 AND c.listed = TRUE ORDER BY p.id`,
+      slug,
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The business details of a listed company, with the GSTIN and Udyam number already partly hidden; null when it has none or they cannot be read. */
 export async function getDirectoryBusiness(slug: string): Promise<BusinessDetails | null> {
   try {
     const r = (
       await db.$queryRawUnsafe<BusinessDetails[]>(
-        `SELECT e.summary, e.established, e.employees, e.turnover, e.gstin, e.udyam, e.payment_modes, e.property_types
+        `SELECT e.summary, e.project_min, e.project_max, e.office_address AS address, e.established, e.employees, e.turnover, e.gstin, e.udyam, e.payment_modes, e.property_types
            FROM company_extras e JOIN directory_companies c ON c.key = e.company_key WHERE c.slug = $1 AND c.listed = TRUE`,
         slug,
       )
@@ -172,6 +251,29 @@ export async function getDirectoryBusiness(slug: string): Promise<BusinessDetail
     return Object.values(b).some((v) => (Array.isArray(v) ? v.length : v)) ? b : null;
   } catch {
     return null;
+  }
+}
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+/** The trades / specializations (trades and search keywords) of the companies the other filters leave, most common first, with how many companies list each. */
+export async function directoryTrades(f: Filters, limit = 30): Promise<FacetValue[]> {
+  const { clause, params } = searchClause(f, "trades");
+  try {
+    const rows = await db.$queryRawUnsafe<{ k: string; n: bigint }[]>(
+      `SELECT MIN(TRIM(k)) AS k, COUNT(DISTINCT directory_companies.key) AS n
+         FROM directory_companies
+         CROSS JOIN LATERAL unnest(trades || COALESCE((SELECT e.keywords FROM company_extras e WHERE e.company_key = directory_companies.key), '{}')) AS k
+        WHERE ${clause} AND TRIM(k) <> ''
+        GROUP BY LOWER(TRIM(k)) ORDER BY n DESC, MIN(TRIM(k)) LIMIT ${Math.min(60, Math.max(1, limit))}`,
+      ...params,
+    );
+    return rows.map((r) => ({ value: r.k, count: Number(r.n) }));
+  } catch {
+    return [];
   }
 }
 
@@ -246,6 +348,16 @@ export async function memberDirectorySlug(userId: string): Promise<string | null
   }
 }
 
+/** The PIN code a member entered for their own company (not one read from an address), or null. */
+export async function memberPincode(userId: string): Promise<string | null> {
+  try {
+    await ensureTables();
+    return (await db.$queryRawUnsafe<{ pincode: string | null }[]>(`SELECT pincode FROM directory_companies WHERE key = $1`, `member:${userId}`))[0]?.pincode ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Change only the contact of a member's listing (the member showed or hid parts of it). `slug` is null when the company is not listed. */
 export async function setMemberDirectoryContact(userId: string, c: { phone: string | null; email: string | null; contactName: string | null; designation: string | null }): Promise<{ ok: boolean; slug: string | null }> {
   try {
@@ -268,7 +380,7 @@ export async function setMemberDirectoryContact(userId: string, c: { phone: stri
  *  listing is switched off. The contact fields are only the ones the member lets the directory show (see shownContact); no address is stored. Returns whether it is listed. */
 export async function syncMemberDirectory(
   userId: string,
-  c: { companyName: string; companyType: string | null; city: string | null; state: string | null; trades: string[]; website: string | null; listed: boolean; country?: string; phone: string | null; email: string | null; contactName: string | null; designation: string | null },
+  c: { companyName: string; companyType: string | null; city: string | null; state: string | null; trades: string[]; website: string | null; listed: boolean; country?: string; pincode?: string | null; phone: string | null; email: string | null; contactName: string | null; designation: string | null },
 ): Promise<boolean> {
   const type = directoryTypeFor(c.companyType);
   const key = `member:${userId}`;
@@ -282,11 +394,11 @@ export async function syncMemberDirectory(
     const city = c.city || c.state || countryName;
     const slug = `${slugify(c.companyName)}-${slugify(city)}-m${userId.slice(-6).toLowerCase()}`;
     await db.$executeRawUnsafe(
-      `INSERT INTO directory_companies (key, slug, name, type, city, state, trades, website, country, phone, email, contact_name, designation, verified_on)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::text[], $8, $9, $10, $11, $12, $13, CURRENT_DATE)
+      `INSERT INTO directory_companies (key, slug, name, type, city, state, trades, website, country, phone, email, contact_name, designation, pincode, verified_on)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::text[], $8, $9, $10, $11, $12, $13, $15, CURRENT_DATE)
        ON CONFLICT (key) DO UPDATE SET name = EXCLUDED.name, type = EXCLUDED.type, city = EXCLUDED.city, state = EXCLUDED.state, trades = EXCLUDED.trades,
          website = EXCLUDED.website, country = EXCLUDED.country, phone = EXCLUDED.phone, email = EXCLUDED.email, contact_name = EXCLUDED.contact_name, designation = EXCLUDED.designation,
-         listed = TRUE, updated_at = now()`,
+         pincode = CASE WHEN $14::boolean THEN EXCLUDED.pincode ELSE directory_companies.pincode END, listed = TRUE, updated_at = now()`,
       key,
       slug,
       c.companyName,
@@ -300,6 +412,8 @@ export async function syncMemberDirectory(
       c.email,
       c.contactName,
       c.designation,
+      c.pincode !== undefined, // the form was saved: its code, even an empty one, replaces the old; a listing switch leaves it alone
+      c.pincode ?? null,
     );
     return true;
   } catch {

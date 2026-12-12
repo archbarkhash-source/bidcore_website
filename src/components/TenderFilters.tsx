@@ -107,6 +107,7 @@ export default function TenderFilters({
   categoryCounts = {},
   stateCounts = {},
   typeCounts = {},
+  aside,
   children,
 }: {
   values: FilterValues;
@@ -117,6 +118,7 @@ export default function TenderFilters({
   categoryCounts?: Record<string, number>;
   stateCounts?: Record<string, number>;
   typeCounts?: Record<string, number>;
+  aside?: ReactNode; // a right-hand column on wide screens (the page shows it under the results on smaller ones)
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -150,10 +152,10 @@ export default function TenderFilters({
   };
 
   return (
-    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6">
+    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_15rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
     <form method="get" action="/tenders" onSubmit={onSubmit} role="search" className="contents">
       <input type="hidden" name="sort" value={sort} />
-      <div className="flex gap-2 lg:col-start-2 lg:row-start-1">
+      <div className="flex gap-2 lg:col-start-1 lg:row-start-1">
         <div className="flex min-w-0 flex-1 items-center rounded-lg border border-slate-200 bg-white focus-within:border-brand-navy focus-within:ring-2 focus-within:ring-brand-navy/10">
           <button type="submit" aria-label="Search" className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-brand-accent">
             <Search className="h-5 w-5" />
@@ -181,7 +183,7 @@ export default function TenderFilters({
         </button>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3 border-b border-slate-200 lg:col-start-2 lg:row-start-2">
+      <div className="mt-2 flex items-center justify-between gap-3 border-b border-slate-200 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:self-end">
         <div role="radiogroup" aria-label="Tender status" className="flex">
           {STATUSES.map(([v, text]) => (
             <label key={v} className="cursor-pointer">
@@ -195,7 +197,7 @@ export default function TenderFilters({
         <SortMenu choices={choices} current={sort} />
       </div>
 
-      <div id="tender-filter-panel" className={`${open ? "block" : "hidden"} mt-3 rounded-lg border border-slate-200 bg-white p-4 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:block lg:rounded-xl`}>
+      <div id="tender-filter-panel" className={`${open ? "block" : "hidden"} mt-3 rounded-lg border border-slate-200 bg-white p-4 lg:col-start-1 lg:row-start-2 lg:mt-4 lg:block lg:rounded-xl`}>
         <div className="hidden border-b border-slate-100 pb-4 lg:block">
           <p className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-navy">
             <ArrowUpDown className="h-4 w-4 text-orange-500" aria-hidden /> Sort by
@@ -301,7 +303,8 @@ export default function TenderFilters({
         </div>
       </div>
     </form>
-      <div className="mt-4 min-w-0 lg:col-start-2 lg:row-start-3">{children}</div>
+      <div className="mt-4 min-w-0 lg:col-start-2 lg:row-start-2">{children}</div>
+      {aside && <aside className="hidden xl:sticky xl:top-28 xl:col-start-3 xl:row-start-2 xl:mt-4 xl:block">{aside}</aside>}
     </div>
   );
 }

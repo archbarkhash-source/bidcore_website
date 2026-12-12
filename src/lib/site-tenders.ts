@@ -152,7 +152,7 @@ export async function getTenders(params?: Record<string, string | undefined>): P
   };
   const order = orders[effectiveSort(p)];
   try {
-    if (p.type === "government" || p.type === "private") {
+    if (p.type === "government" || p.type === "psu" || p.type === "private") {
       const ids = [...(await getTenderKinds())].filter(([, kind]) => kind === p.type).map(([id]) => Number(id)).filter(Number.isInteger);
       where.push(ids.length ? `id IN (${ids.join(",")})` : "FALSE");
     }

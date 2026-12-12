@@ -224,6 +224,7 @@ export default function TenderAdmin() {
             <select className={input + bad("tender_type")} value={form.tender_type} onChange={(e) => set("tender_type", e.target.value)}>
               <option value="">Not set (judged from issuer and links)</option>
               <option value="government">Government</option>
+              <option value="psu">Government/PSUs</option>
               <option value="private">Private</option>
             </select>
           </label>

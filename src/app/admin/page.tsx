@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { Building2, ExternalLink, FileText } from "lucide-react";
+import { Building2, ExternalLink, FileText, Plus } from "lucide-react";
 import { ADMIN_COOKIE_NAME, adminConfigured, isAdminCookie } from "@/lib/admin-auth";
 import AdminLogin from "@/components/admin/AdminLogin";
 import AdminTabs from "@/components/admin/AdminTabs";
@@ -13,6 +13,12 @@ export const metadata: Metadata = { title: "Website admin", robots: { index: fal
 const SECTIONS = [
   { href: "/admin/companies", icon: Building2, title: "Companies and suppliers", text: "Add companies, their logo, keywords, business details, products and rates. Hide a listing." },
   { href: "/admin/tenders", icon: FileText, title: "Tenders", text: "Add, edit, withdraw, restore or delete tenders and set whom to contact." },
+];
+
+// the two things the admin adds most often, one click from the front door
+const QUICK = [
+  { href: "/admin/companies#add", label: "Add a company profile" },
+  { href: "/admin/tenders", label: "Add a tender" },
 ];
 
 const SITE = [
@@ -40,6 +46,16 @@ export default async function AdminHomePage() {
       ) : signedIn ? (
         <>
           <AdminTabs current="/admin" />
+          <ul className="mt-6 flex flex-wrap gap-3">
+            {QUICK.map((q) => (
+              <li key={q.href}>
+                <Link href={q.href} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+                  <Plus className="h-4 w-4" aria-hidden />
+                  {q.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {SECTIONS.map(({ href, icon: Icon, title, text }) => (
               <li key={href}>

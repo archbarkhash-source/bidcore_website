@@ -27,7 +27,7 @@ export interface TenderInput {
   reference_no: string | null;
   organization: string | null;
   category: string | null;
-  tender_type?: "government" | "private" | null; // chosen by the admin; empty = worked out from the issuer and links (opportunity-kind.ts)
+  tender_type?: "government" | "psu" | "private" | null; // chosen by the admin; empty = worked out from the issuer and links (opportunity-kind.ts)
   state: string | null;
   city: string | null;
   value_inr: number | null;
@@ -73,7 +73,7 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
   const title = text(b.title, 600); // a government notice can name several projects in its title
   if (!title || title.length < 5) return { ok: false, field: "title", message: "Enter the tender's title (at least 5 characters)." };
   const type = text(b.tender_type, 20);
-  if (type && type !== "government" && type !== "private") return { ok: false, field: "tender_type", message: "Choose Government or Private as the tender type, or leave it empty." };
+  if (type && type !== "government" && type !== "psu" && type !== "private") return { ok: false, field: "tender_type", message: "Choose Government, Government/PSUs or Private as the tender type, or leave it empty." };
   const closing = isoDate(b.closing_date);
   if (closing === "bad") return { ok: false, field: "closing_date", message: "Enter the closing date as year-month-day, for example 2026-12-31." };
   const published = isoDate(b.published_date);

@@ -23,6 +23,7 @@ export function rupees(raw: string | undefined): number | undefined {
 
 export const TENDER_TYPES: [string, string][] = [
   ["government", "Government"],
+  ["psu", "Government/PSUs"],
   ["private", "Private"],
 ];
 
@@ -77,4 +78,40 @@ export function activeFilters(p: SearchParams): { key: string; label: string; hr
   }
   if (p.closing_within_days) add("closing", `Closing within ${p.closing_within_days} days`, { closing_within_days: undefined });
   return out;
+}
+
+export interface PathStep {
+  label: string;
+  href?: string; // the last step is where the person is, so it has no address
+}
+
+/** The path above the tender search: Tenders > Government > Roads > Maharashtra > Pune, each step a search that stops there. Keywords and other filters are not part of the path. */
+export function searchPath(p: SearchParams): PathStep[] {
+  const steps: PathStep[] = [];
+  const so_far: SearchParams = {};
+  const add = (label: string, changes: SearchParams) => {
+    Object.assign(so_far, changes);
+    steps.push({ label, href: tendersHref({}, so_far) });
+  };
+  add("Tenders", {});
+  const type = TENDER_TYPES.find(([v]) => v === p.type);
+  if (type) add(type[1], { type: type[0] });
+  if (p.category) add(p.category, { category: p.category });
+  if (p.state) add(p.state, { state: p.state });
+  if (p.city) add(p.city, { city: p.city });
+  const words = [p.q, p.keywords].map((x) => x?.trim()).filter(Boolean).join(", ");
+  if (words) steps.push({ label: `“${words.length > 40 ? `${words.slice(0, 40)}…` : words}”` });
+  steps[steps.length - 1] = { label: steps[steps.length - 1].label }; // the current step is not a link
+  return steps;
+}
+
+/** The path above one tender: its category, then its city (or state), then its reference number. Each is a search for that. */
+export function tenderPath(t: { category: string | null; state: string | null; city: string | null; reference_no: string | null; title: string }): PathStep[] {
+  const steps: PathStep[] = [];
+  if (t.category) steps.push({ label: t.category, href: tendersHref({}, { category: t.category }) });
+  else steps.push({ label: "Tenders", href: "/tenders" });
+  const where = t.city ?? t.state;
+  if (where) steps.push({ label: where, href: tendersHref({}, { category: t.category ?? undefined, ...(t.city ? { city: t.city } : { state: t.state ?? undefined }) }) });
+  steps.push({ label: t.reference_no ?? t.title });
+  return steps;
 }

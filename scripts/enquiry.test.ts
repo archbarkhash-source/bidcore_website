@@ -6,7 +6,7 @@ import { enquiryMail, parseEnquiry } from "../src/lib/enquiry-core";
 
 test("business details keep only listed choices and well-formed numbers", () => {
   const ok = parseBusiness({ established: "2020", employees: "Up to 10 people", turnover: "a lot", gstin: " 33abcde1234f1zk ", udyam: "udyam-tn-02-0012329", payment_modes: ["UPI", "Barter"], property_types: ["Commercial"] }, 2026);
-  assert.deepEqual(ok.ok && ok.value, { summary: null, established: 2020, employees: "Up to 10 people", turnover: null, gstin: "33ABCDE1234F1ZK", udyam: "UDYAM-TN-02-0012329", payment_modes: ["UPI"], property_types: ["Commercial"] });
+  assert.deepEqual(ok.ok && ok.value, { summary: null, project_min: null, project_max: null, address: null, established: 2020, employees: "Up to 10 people", turnover: null, gstin: "33ABCDE1234F1ZK", udyam: "UDYAM-TN-02-0012329", payment_modes: ["UPI"], property_types: ["Commercial"] });
   assert.equal(parseBusiness({}, 2026).ok, true);
   for (const bad of [{ established: "1700" }, { established: "2027" }, { gstin: "33ABC" }, { udyam: "12345" }]) assert.equal(parseBusiness(bad, 2026).ok, false, JSON.stringify(bad));
 });

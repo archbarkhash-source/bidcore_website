@@ -7,8 +7,10 @@ export interface ContractorCategory {
 }
 
 export const CONTRACTOR_CATEGORIES: ContractorCategory[] = [
-  { slug: "epc-contractors", title: "EPC Contractors", description: "EPC contractors listed on Bidcore: engineering, procurement and construction companies for buildings and infrastructure.", filter: { type: "EPC Contractor" } },
-  { slug: "subcontractors", title: "Subcontractors", description: "Subcontractors and specialty contractors listed on Bidcore: steel, MEP, formwork, waterproofing, piling and more.", filter: { type: "Subcontractor" } },
+  { slug: "general-contractors", title: "General Contractors", description: "General, civil, building and infrastructure contractors listed on Bidcore: companies that build to a design and manage the trade subcontractors.", filter: { type: "General Contractor" } },
+  { slug: "epc-contractors", title: "EPC Contractors", description: "EPC contractors listed on Bidcore: companies that take on the engineering design, the procurement and the construction of a project.", filter: { type: "EPC Contractor" } },
+  { slug: "works-subcontractors", title: "Subcontractors", description: "Subcontractors listed on Bidcore: companies that carry out part of the work under a main contractor.", filter: { type: "Works Subcontractor" } },
+  { slug: "subcontractors", title: "Specialty Contractors", description: "Specialty contractors and subcontractors listed on Bidcore: MEP, electrical, plumbing, HVAC, interiors, steel, formwork, waterproofing, piling and more.", filter: { type: "Subcontractor" } },
   { slug: "design-build-contractors", title: "Design-Build Contractors", description: "Design-build and turnkey contractors listed on Bidcore.", filter: { type: "Design-Build Contractor" } },
   { slug: "consultants-pmc", title: "Consultants and PMC", description: "Construction consultants and project management consultants listed on Bidcore.", filter: { type: "Consultant / PMC" } },
   { slug: "architects", title: "Architects", description: "Architects and architecture firms listed on Bidcore.", filter: { type: "Architect" } },

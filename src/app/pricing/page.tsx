@@ -5,13 +5,13 @@ import PricingMatrix from "@/components/PricingMatrix";
 export const metadata: Metadata = {
   title: "BidcoreAI Pricing: Tender Connect, Scale and Sync | Bidcore",
   description:
-    "Pricing for BidcoreAI Tender Connect, BidcoreAI Scale (takeoff and cost estimating) and BidcoreAI Sync (the whole lifecycle). Every product starts with a 30-day free trial, no credit card required.",
+    "Pricing for BidcoreAI Tender Connect, BidcoreAI Scale (takeoff and cost estimating) and BidcoreAI Sync (the whole lifecycle). Every product starts with a free trial, no credit card required: 30 days on the desktop, 14 days on the web.",
   alternates: { canonical: "/pricing" },
 };
 
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "info@bidcore.in";
 
-// No price is shown on the website. One tab per product; every product starts with a 30-day free trial, and a visitor requests a demo to see the pricing.
+// No price is shown on the website. One tab per product; every product starts with a free trial (30 days on the desktop, 14 days on the web version of Tender Connect), and a visitor requests a demo to see the pricing.
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
   const { product } = await searchParams;
   const initial = product === "scale" || product === "sync" || product === "tender-connect" ? product : "tender-connect";
@@ -25,7 +25,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           On One Integrated Platform
         </p>
         <p className="mx-auto mt-3 max-w-xl text-slate-600">
-          Browsing tenders and companies is free. Tender Connect, Scale and Sync each start with a 30-day free trial, no credit card required. Request a demo, or contact us, to see pricing.
+          Browsing tenders and companies is free. Tender Connect, Scale and Sync each start with a free trial, no credit card required: 30 days on the desktop and 14 days on the web. Request a demo, or contact us, to see pricing.
         </p>
       </div>
       <div className="mt-10">

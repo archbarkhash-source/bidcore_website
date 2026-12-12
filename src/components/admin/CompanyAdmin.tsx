@@ -2,9 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import CompanyProfileEditor from "@/components/CompanyProfileEditor";
-import { DIRECTORY_TYPES } from "@/lib/directory-core";
+import { DIRECTORY_TYPES, typeLabel } from "@/lib/directory-core";
 
-// The owner's company list on www.bidcore.in: add, edit, hide, and keep off tenders. Talks only to /api/admin/companies.
+// The owner's company list on www.bidcore.in: add, edit, hide, delete, and keep off tenders. Talks only to /api/admin/companies.
 interface Company {
   id: number;
   slug: string;
@@ -12,6 +12,7 @@ interface Company {
   type: string;
   city: string;
   state: string | null;
+  pincode: string | null;
   country: string;
   trades: string[];
   website: string | null;
@@ -25,12 +26,13 @@ interface Company {
   tender_hidden: boolean;
 }
 
-const EMPTY = { name: "", type: "", city: "", state: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "" };
+const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "" };
 type Form = typeof EMPTY;
 
 const FIELDS: [keyof Form, string, number, string?][] = [
   ["city", "City *", 120],
   ["state", "State", 100],
+  ["pincode", "PIN code", 6, "400001"],
   ["country", "Country", 80],
   ["website", "Website", 300, "www.company.in"],
   ["contact_name", "Contact person", 120],
@@ -56,6 +58,7 @@ export default function CompanyAdmin() {
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [profileOf, setProfileOf] = useState<{ id: number; name: string } | null>(null); // whose logo, keywords and products are open
 
   const load = useCallback(
@@ -113,6 +116,7 @@ export default function CompanyAdmin() {
       type: c.type,
       city: c.city,
       state: c.state ?? "",
+      pincode: c.pincode ?? "",
       country: c.country,
       trades: c.trades.join(", "),
       website: c.website ?? "",
@@ -130,7 +134,7 @@ export default function CompanyAdmin() {
 
   return (
     <div className="mt-6 space-y-8">
-      <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4">
+      <form id="add" onSubmit={submit} className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit company" : "Add a company"}</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
@@ -143,7 +147,7 @@ export default function CompanyAdmin() {
               <option value="">Choose</option>
               {DIRECTORY_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {typeLabel(t)}
                 </option>
               ))}
             </select>
@@ -244,6 +248,25 @@ export default function CompanyAdmin() {
                             {c.listed ? "Hide" : "Show"}
                           </button>
                         )}
+                        {!c.member &&
+                          (confirmDelete === c.id ? (
+                            <>
+                              <button
+                                className={btn + " border-red-400 text-red-700"}
+                                disabled={busy}
+                                title="Deletes this company, its logo, products and enquiries completely. The change log keeps what the company record said."
+                                onClick={() => {
+                                  setConfirmDelete(null);
+                                  void send({ action: "delete", id: c.id }, "Company deleted completely.");
+                                }}
+                              >
+                                Confirm delete
+                              </button>
+                              <button className={btn} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                            </>
+                          ) : (
+                            <button className={btn} disabled={busy} onClick={() => setConfirmDelete(c.id)}>Delete</button>
+                          ))}
                         <button className={btn} disabled={busy} onClick={() => send({ action: c.tender_hidden ? "tender_on" : "tender_off", id: c.id }, c.tender_hidden ? "Its contact shows on its tenders again." : "Its contact no longer shows on tenders.")}>
                           {c.tender_hidden ? "Allow on tenders" : "Remove from tenders"}
                         </button>
