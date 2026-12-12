@@ -38,16 +38,13 @@ const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
   },
 };
 
+// New members come to Tender Connect on the web: no desktop software and no demo request here.
 const PUBLISH_COPY = {
   title: "Invite Contractors to Your Tender",
   body: (
     <>
-      Verify your email to create your free Bidcore account. You create the tender in Tender Connect, on the desktop or on the web, invite contractors from the Bidcore directory
-      and receive their quotes there. To get Tender Connect,{" "}
-      <Link href={TENDER_CONNECT_DEMO} className="font-medium text-brand-accent hover:underline">
-        request a demo
-      </Link>
-      .
+      Verify your email to create your free Bidcore account. Then create your tender in Tender Connect on the web, invite contractors from the Bidcore directory and receive their
+      quotes there.
     </>
   ),
 };
@@ -55,9 +52,9 @@ const PUBLISH_COPY = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; company?: string; product?: string; next?: string; ref?: string }>;
+  searchParams: Promise<{ intent?: string; company?: string; product?: string; next?: string; ref?: string; platform?: string }>;
 }) {
-  const { intent: rawIntent, company, product: rawProduct, next: appNext, ref } = await searchParams;
+  const { intent: rawIntent, company, product: rawProduct, next: appNext, ref, platform: rawPlatform } = await searchParams;
   const inviter = await inviterOf(ref); // a link from a member's invitation: say who invited, and remember it when the person joins
   const PRODUCT_KEYS: ProductKey[] = ["tender-connect", "tender-management", "project-management", "procurement", "site-management", "all-in-one"];
   // Every product's Sign Up lands here first; an old ?intent=tender link means Tender Connect.
@@ -91,8 +88,49 @@ export default async function SignInPage({
     );
   }
 
+  // Tender Connect comes in two separate ways: on the web (sign up here) and as desktop software. Each is shown on its own, never mixed.
+  const isTenderConnect = product === "tender-connect";
+  const desktop = isTenderConnect && rawPlatform === "desktop";
+  const switchHref = (platform: "web" | "desktop") => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries({ intent: rawIntent, company, product: rawProduct, next: appNext, ref })) if (v) q.set(k, v);
+    if (platform === "desktop") q.set("platform", "desktop");
+    return `/sign-in${q.size ? `?${q}` : ""}`;
+  };
+  const tab = (active: boolean) =>
+    `rounded-md px-4 py-1.5 text-sm font-medium ${active ? "bg-white text-brand-navy shadow-sm" : "text-slate-600 hover:text-brand-navy"}`;
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+      {isTenderConnect && (
+        <div className="mb-6 inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Tender Connect on the web or on the desktop">
+          <Link href={switchHref("web")} role="tab" aria-selected={!desktop} className={tab(!desktop)}>
+            Web
+          </Link>
+          <Link href={switchHref("desktop")} role="tab" aria-selected={desktop} className={tab(desktop)}>
+            Desktop
+          </Link>
+        </div>
+      )}
+      {desktop ? (
+        <>
+          <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Tender Connect for Desktop</h1>
+          <p className="mt-2 text-slate-600">Tender Connect Desktop is installed software for your computer. Request a demo to get it.</p>
+          <div className="mt-6">
+            <Link href={TENDER_CONNECT_DEMO} className="inline-block rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+              Request a demo
+            </Link>
+          </div>
+          <p className="mt-6 text-sm text-slate-500">
+            Already use Tender Connect Desktop?{" "}
+            <Link href="/login?next=%2Fworkspace" className="font-medium text-brand-accent hover:underline">
+              Sign in
+            </Link>{" "}
+            to connect it to your account.
+          </p>
+        </>
+      ) : (
+        <>
       <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">{title}</h1>
       {inviter && (
         <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -126,6 +164,8 @@ export default async function SignInPage({
             Add your company details
           </Link>
         </p>
+      )}
+        </>
       )}
     </div>
   );

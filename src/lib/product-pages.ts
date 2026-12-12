@@ -28,6 +28,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { TENDER_CONNECT_URL } from "@/lib/app-host";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
 // Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff with Scale+ = takeoff and cost estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
@@ -178,7 +179,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     ctas: {
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-      tertiary: { label: "Sign Up Free", href: signUpHref("tender-connect") }, // creates the account and starts the Tender Connect free trial
+      tertiary: { label: "Sign Up Free", href: TENDER_CONNECT_URL }, // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
     },
     problem: {
       heading: "The problem Tender Connect solves",

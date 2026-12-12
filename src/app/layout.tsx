@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Toaster from "@/components/Toaster";
+import { Suspense } from "react";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { CONTRACTOR_CATEGORIES } from "@/lib/contractor-categories";
 import { PRODUCTS } from "@/lib/app-links";
@@ -68,7 +69,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={ORGANIZATION} />
         <Header />
         <main className="flex-1">
-          <Breadcrumbs labels={PATH_LABELS} />
+          <Suspense fallback={null}>
+            <Breadcrumbs labels={PATH_LABELS} />
+          </Suspense>
           {children}
         </main>
         <Footer />
