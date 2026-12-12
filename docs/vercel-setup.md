@@ -80,13 +80,32 @@ Note on the last two: nothing in the app calls them on a timer. They need a sche
 5. **Database tables, once:** the Prisma tables (members, member companies, sign-up codes) are created by running `npm run db:push` on your computer with `DATABASE_URL` pointing at the new database. All other tables (tenders, invitations, awards, reviews and so on) create themselves on first use.
 6. Run the checks in section 6.
 
-## 5. The separate address for the Tender Connect app (not built yet)
+## 5. The separate address for the Tender Connect app: `app.tender-connect-bidcore.in` (chosen, not built yet)
 
-The plan in `docs/tender-connect-unified-platform-plan.md` (section 7) proposes serving the workspace from its own address. Recommended: `app.bidcore.in`, because the sign-in cookie then works on both addresses and nothing needs buying.
+Decision (12 December 2026): the Tender Connect web app gets its own address, **`app.tender-connect-bidcore.in`**, for branding. The plan in `docs/tender-connect-unified-platform-plan.md` (section 7) describes it.
 
-- **Owner steps:** in the Vercel project add the domain `app.bidcore.in`, then add the DNS record Vercel shows (normally a CNAME for `app`).
-- **Development still needed:** a rule so that address serves only `/workspace/*` and the public pages stay on `www`, and the session cookie set for the shared domain. Today `/workspace` works on `www.bidcore.in`, so nothing is broken without this.
-- **Decision needed first:** `app.bidcore.in` or `app.tender-connect-bidcore.in` (a different domain means signing in again, because cookies do not cross domains).
+**One consequence to accept.** `tender-connect-bidcore.in` is a different registered domain from `bidcore.in`, and a browser does not send a sign-in cookie across domains. A member who is signed in on `www.bidcore.in` is therefore **not** signed in on the app address and signs in once there (the same e-mail code). Nothing is shared between the two by accident, which is also safer.
+
+**Owner steps (account actions, I cannot do these):**
+1. Own the domain `tender-connect-bidcore.in` (register it if it is not yet yours).
+2. In the Vercel project, Settings, Domains, add `app.tender-connect-bidcore.in`.
+3. At the domain's DNS provider add the record Vercel shows for that name (normally a CNAME for `app`). Wait until Vercel shows the domain as valid. Vercel issues the HTTPS certificate by itself.
+4. Optional: add `tender-connect-bidcore.in` itself and redirect it to the app address.
+
+**Development still needed (a small change in this project):**
+- A host rule: on `app.tender-connect-bidcore.in` serve the Tender Connect pages (`/workspace`, sign-in, the invitation portal `/invite/*` and the `/api/*` routes they use). Send the marketing pages (home, directory, tenders, pricing and so on) to `www.bidcore.in`, so the same content never lives at two addresses.
+- Make the e-mail links for Tender Connect (invitations, sign-in) use the app address, through one setting, and keep `SITE_URL` as it is for the website.
+- Tell search engines which address is the real one (canonical and a sitemap per address) and keep the app address out of the website's sitemap.
+- Test on a Vercel preview address before the domain is pointed at production. Today `/workspace` works on `www.bidcore.in`, so nothing is broken while this waits.
+
+### Also: `app.bidcore.in/tender-connect` (the app address with a path)
+
+Added on 12 December 2026 as a second address for the same app: **`https://app.bidcore.in/tender-connect`**, with the Tender Connect pages under the path `/tender-connect` (for example `/tender-connect/workspace`, `/tender-connect/invite/...`).
+
+- It sits on the `bidcore.in` domain, so the sign-in cookie of `www.bidcore.in` (set for `.bidcore.in`) reaches it. Members stay signed in, with no second sign-in, and there is no new domain to buy.
+- Owner steps are only in Vercel and the existing DNS: add `app.bidcore.in` in Settings, Domains, and add the CNAME Vercel shows for `app` in the `bidcore.in` DNS.
+- Development: the same host rule as above, plus a path rule that maps `/tender-connect/*` on `app.bidcore.in` to the Tender Connect pages. `app.bidcore.in/` itself can send to `/tender-connect`.
+- Open choice: use it **beside** `app.tender-connect-bidcore.in` (the brand address redirects to it, or the other way round), or **instead of** it. Pick one address as the real one, so search engines and e-mail links point at one place, and redirect the other to it.
 
 ## 6. Checks after a deployment
 

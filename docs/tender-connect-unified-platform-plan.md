@@ -101,7 +101,7 @@ Biggest variables: database size (documents), e-mail volume, function time on co
 
 ## 10. Decisions needed before any build
 
-1. Web address: `app.bidcore.in` or `app.tender-connect-bidcore.in`.
+1. Web address: **decided, `app.tender-connect-bidcore.in`** (12 December 2026). The sign-in is separate on that domain; see `docs/vercel-setup.md` section 5. Also added as a second address: `app.bidcore.in/tender-connect` (path on the `bidcore.in` domain, keeps the same sign-in). One of the two is to be the real address; the other redirects to it.
 2. Approve architecture B (new web pages on the existing gateway).
 3. Document storage: Vercel Blob or Cloudflare R2.
 4. Whether web and desktop share one subscription from day one.
