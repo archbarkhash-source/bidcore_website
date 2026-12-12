@@ -3,6 +3,7 @@
 //   POST   {slug, stars: 1-5, comment?}    -> adds the member's review, or replaces the one they gave before
 //   DELETE {slug}                          -> removes the member's own review
 import { cookies } from "next/headers";
+import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { allow } from "@/lib/rate-limit";
@@ -17,8 +18,12 @@ const userOf = async () => readSessionUserId((await cookies()).get(SESSION_COOKI
 
 export async function GET(req: NextRequest) {
   try {
-    const found = await reviewsFor(new URL(req.url).searchParams.get("slug") ?? "", (await userOf()) ?? null);
-    return found ? json(200, found) : json(404, { error: "This company was not found." });
+    const userId = (await userOf()) ?? null;
+    const found = await reviewsFor(new URL(req.url).searchParams.get("slug") ?? "", userId);
+    if (!found) return json(404, { error: "This company was not found." });
+    // The admin sign-in is separate from a member account, and a review belongs to a member: say so, and point to moderation.
+    const admin = !userId && isAdminCookie((await cookies()).get(ADMIN_COOKIE_NAME)?.value);
+    return json(200, admin ? { ...found, admin: true, why: "You are signed in as the website admin. Reviews are written from a member account." } : found);
   } catch {
     return json(503, { error: "Reviews are not available right now." });
   }

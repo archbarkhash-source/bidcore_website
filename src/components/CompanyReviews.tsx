@@ -14,6 +14,7 @@ interface Data {
   mineHidden: boolean;
   canReview: boolean;
   why: string | null;
+  admin?: boolean; // the website admin is signed in (not a member)
 }
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
@@ -203,6 +204,11 @@ export default function CompanyReviews({ slug, company }: { slug: string; compan
       ) : (
         <p className="mt-4 rounded-md bg-slate-50 px-3 py-3 text-sm text-slate-700">
           {data.why}{" "}
+          {data.admin && (
+            <Link href="/admin/reviews" className="font-medium text-brand-accent hover:underline">
+              Moderate reviews
+            </Link>
+          )}
           {data.why?.startsWith("Sign in") && (
             <Link href={`/sign-in?intent=contacts&next=${next}`} className="font-medium text-brand-accent hover:underline">
               Sign in or join free
