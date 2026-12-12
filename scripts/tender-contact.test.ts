@@ -42,13 +42,13 @@ test("the tender form checks the contact email and phone", () => {
 });
 
 test("the admin's company form needs a name, type and city and refuses a bad email, phone or website", () => {
-  const base = { name: "Acme Builders", type: "Developer", city: "Pune" };
+  const base = { name: "Acme Builders", type: "Developer", city: "Pune", address: "Plot 12, MIDC", phone: "+91 98765 43210", email: "info@acme.in" };
   const ok = parseCompanyInput({ ...base, website: "www.acme.in/about", trades: "Civil, MEP,", designation: "Manager" });
   assert.equal(ok.ok && ok.value.website, "https://acme.in");
   assert.deepEqual(ok.ok && ok.value.trades, ["Civil", "MEP"]);
   assert.equal(ok.ok && ok.value.designation, null); // a designation with nobody's name says nothing
   assert.equal(ok.ok && ok.value.country, "India");
-  for (const [field, value] of [["name", ""], ["type", "Bank"], ["city", " "], ["email", "x@"], ["phone", "12"], ["website", "javascript:alert(1)"]]) {
+  for (const [field, value] of [["name", ""], ["type", "Bank"], ["city", " "], ["email", "x@"], ["email", ""], ["phone", "12"], ["phone", ""], ["address", " "], ["website", "javascript:alert(1)"]]) {
     const bad = parseCompanyInput({ ...base, [field]: value });
     assert.equal(bad.ok === false && bad.field, field, `${field}=${value}`);
   }

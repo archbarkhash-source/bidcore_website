@@ -150,4 +150,26 @@ export const TC_SCHEMA_SQL: string[] = [
   `ALTER TABLE tc_tenders ADD COLUMN IF NOT EXISTS package_key TEXT`,
   `ALTER TABLE tc_tenders ADD COLUMN IF NOT EXISTS origin_activation INTEGER`,
   `CREATE INDEX IF NOT EXISTS tc_tenders_account ON tc_tenders (account_id, local_ref)`,
+  // website members linked to a company account (src/lib/tc-link.ts): a one-time code from the installed program joins them. Additive
+  `CREATE TABLE IF NOT EXISTS tc_account_users (
+     user_id    TEXT NOT NULL,
+     account_id UUID NOT NULL REFERENCES tc_accounts(id),
+     role       TEXT NOT NULL DEFAULT 'member',
+     linked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+     PRIMARY KEY (user_id, account_id)
+   )`,
+  `CREATE TABLE IF NOT EXISTS tc_link_codes (
+     code_hash  TEXT PRIMARY KEY,
+     account_id UUID NOT NULL REFERENCES tc_accounts(id),
+     created_by TEXT NOT NULL,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     expires_at TIMESTAMPTZ NOT NULL,
+     used_at    TIMESTAMPTZ,
+     used_by    TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS tc_link_attempts (
+     user_id TEXT NOT NULL,
+     at      TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS tc_link_attempts_user ON tc_link_attempts (user_id, at)`,
 ];

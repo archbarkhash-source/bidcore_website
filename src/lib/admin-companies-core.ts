@@ -39,10 +39,14 @@ export function parseCompanyInput(b: Record<string, unknown>): ParsedCompany {
   if (rawWebsite && !website?.includes(".")) return bad("website", "Enter a valid website address.");
   const rawEmail = text(b.email, 200);
   const email = cleanEmail(rawEmail);
-  if (rawEmail && !email) return bad("email", "Enter a valid email address.");
+  if (!rawEmail) return bad("email", "Enter the contact email.");
+  if (!email) return bad("email", "Enter a valid email address.");
   const rawPhone = text(b.phone, 40);
   const phone = cleanPhone(rawPhone);
-  if (rawPhone && !phone) return bad("phone", "Enter a valid phone number.");
+  if (!rawPhone) return bad("phone", "Enter the contact phone number.");
+  if (!phone) return bad("phone", "Enter a valid phone number.");
+  const address = text(b.address, 400);
+  if (!address) return bad("address", "Enter the company address.");
   const trades = (typeof b.trades === "string" ? b.trades.split(",") : Array.isArray(b.trades) ? b.trades : [])
     .map((t) => text(t, 60))
     .filter((t): t is string => !!t)
@@ -61,7 +65,7 @@ export function parseCompanyInput(b: Record<string, unknown>): ParsedCompany {
       website,
       email,
       phone,
-      address: text(b.address, 400),
+      address,
       contact_name: contactName,
       designation: contactName ? text(b.designation, 100) : null,
     },

@@ -41,8 +41,8 @@ const FIELDS: [keyof Form, string, number, string?][] = [
   ["website", "Website", 300, "www.company.in"],
   ["contact_name", "Contact person", 120],
   ["designation", "Designation", 100, "Managing Partner, Estimator"],
-  ["email", "Contact email", 200],
-  ["phone", "Contact phone", 40, "+91"],
+  ["email", "Contact email *", 200],
+  ["phone", "Contact phone *", 40, "+91"],
 ];
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -275,15 +275,15 @@ export default function CompanyAdmin() {
           {FIELDS.map(([key, label, max, placeholder]) => (
             <label key={key} className="block text-sm font-medium text-slate-700">
               {label}
-              <input className={input + bad(key)} value={form[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} placeholder={placeholder} required={key === "city"} />
+              <input className={input + bad(key)} value={form[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} placeholder={placeholder} required={key === "city" || key === "email" || key === "phone"} />
             </label>
           ))}
           <div className="sm:col-span-2">
             <TradePicker value={form.trades} onChange={(v) => set("trades", v)} companyType={typeLabel(form.type)} />
           </div>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Address
-            <textarea className={input} rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={400} />
+            Address *
+            <textarea className={input + bad("address")} required rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={400} />
           </label>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             About the company <span className="font-normal text-slate-400">(shown on the company page)</span>
