@@ -6,6 +6,7 @@ import "server-only";
 // - Every call (accepted or refused) is written to software_api_log; the rate limits count those rows, so they hold across Vercel's many instances.
 // Tables are created on first use (like the directory tables) and are not in prisma/schema.prisma on purpose.
 import { db } from "@/lib/db";
+import { ensureTables as ensureDirectoryTables } from "@/lib/directory";
 import {
   DIRECTORY_PAGE_MAX,
   DIRECTORY_PRODUCTS,
@@ -256,10 +257,12 @@ export async function directoryPage(cursor: string | null, limit: number): Promi
   // the directory tables are created by the directory itself; until then there is nothing to send
   const exists = await db.$queryRawUnsafe<{ t: string | null }[]>(`SELECT to_regclass('directory_companies')::text AS t`);
   if (!exists[0]?.t) return { items: [], cursor: cursor, more: false };
+  await ensureDirectoryTables(); // adds the badge columns and the account-company table if this database does not have them yet
   const rows = await db.$queryRawUnsafe<
-    { id: number; listed: boolean; slug: string; name: string; type: string; city: string; state: string | null; trades: string[] | null; website: string | null; updated_at: string }[]
+    { id: number; listed: boolean; slug: string; name: string; type: string; city: string; state: string | null; trades: string[] | null; website: string | null; verified: boolean; tc_user: boolean; updated_at: string }[]
   >(
     `SELECT id, (listed AND NOT EXISTS (SELECT 1 FROM ni_card_suppression s WHERE s.directory_id = directory_companies.id)) AS listed, slug, name, type, city, state, trades, website,
+            (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user,
             to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
        FROM directory_companies
       WHERE $1::timestamptz IS NULL OR (updated_at, id) > ($1::timestamptz, $2::int)

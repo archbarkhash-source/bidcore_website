@@ -6,6 +6,7 @@ const TABS = [
   { href: "/admin/tenders", label: "Tenders" },
   { href: "/admin/companies", label: "Companies" },
   { href: "/admin/verification", label: "Company verification" },
+  { href: "/admin/tender-connect-users", label: "Tender Connect users" },
 ];
 
 export default function AdminTabs({ current }: { current: string }) {

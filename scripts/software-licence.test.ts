@@ -51,9 +51,16 @@ test("a directory card carries only the approved fields", () => {
   const row = { id: 7, listed: true, updated_at: "2026-10-31T10:00:00.123456Z", slug: "acme", name: "Acme", type: "EPC Contractor", city: "Mumbai", state: "Maharashtra", trades: ["Civil"], website: "https://acme.example" };
   const withSecrets = { ...row, email: "info@acme.example", phone: "+91 22 2575 1000", address: "14 Marine Drive", source_url: "https://acme.example/contact" };
   const card = toCard(withSecrets);
-  assert.deepEqual(Object.keys(card).sort(), ["city", "id", "listed", "name", "slug", "state", "trades", "type", "updatedAt", "website"]);
+  assert.deepEqual(Object.keys(card).sort(), ["city", "id", "listed", "name", "slug", "state", "tcUser", "trades", "type", "updatedAt", "verified", "website"]);
   assert.ok(!JSON.stringify(card).includes("acme.example/contact") && !JSON.stringify(card).includes("2575") && !JSON.stringify(card).includes("info@"));
   assert.deepEqual(toCard({ ...withSecrets, listed: false }), { id: "dc-7", listed: false, updatedAt: row.updated_at });
+});
+
+test("a directory card says whether the company is Verified and a Tender Connect user", () => {
+  const row = { id: 8, listed: true, updated_at: "2026-10-31T10:00:00.123456Z", slug: "abci", name: "ABCI", type: "EPC Contractor", city: "Pune", state: null, trades: null, website: null };
+  assert.deepEqual([toCard(row).verified, toCard(row).tcUser], [false, false]);
+  const both = toCard({ ...row, verified: true, tc_user: true });
+  assert.deepEqual([both.verified, both.tcUser], [true, true]);
 });
 
 test("cursors round-trip and junk is refused", () => {

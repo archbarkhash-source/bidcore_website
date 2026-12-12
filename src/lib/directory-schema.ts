@@ -27,6 +27,16 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
   // The Verified badge: set only by the website admin after checking the company (admin-companies.ts). A company is verified while admin_verified_at is set.
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_at TIMESTAMPTZ`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_note TEXT`,
+  // Which Tender Connect company accounts belong to which directory company (set when a member links, or by the admin). No foreign key on purpose: the directory must keep working
+  // when the Tender Connect tables do not exist yet. A company with a row here shows the "Tender Connect user" badge, a free trial included.
+  `CREATE TABLE IF NOT EXISTS tc_account_company (
+     account_id  UUID NOT NULL,
+     company_key TEXT NOT NULL,
+     linked_by   TEXT NOT NULL DEFAULT 'member',
+     linked_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+     PRIMARY KEY (account_id, company_key)
+   )`,
+  `CREATE INDEX IF NOT EXISTS tc_account_company_key ON tc_account_company (company_key)`,
   // The PIN code of the company's address (optional). A search by code also reads one written in the address, see pincode-core.ts.
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS pincode TEXT`,
   `CREATE INDEX IF NOT EXISTS directory_companies_city_type ON directory_companies (city, type)`,

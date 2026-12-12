@@ -7,6 +7,7 @@ import BusinessDetailsSection from "@/components/BusinessDetailsSection";
 import EnquireButton from "@/components/EnquireButton";
 import OpenInTenderConnect from "@/components/OpenInTenderConnect";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import TenderConnectBadge from "@/components/TenderConnectBadge";
 import ShareTender from "@/components/ShareTender";
 import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
@@ -112,6 +113,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">
                 {c.name}
                 {c.verified && <VerifiedBadge className="ml-2 align-middle" />}
+                {c.tcUser && <TenderConnectBadge className="ml-1.5 align-middle" />}
               </h1>
               {c.type && <p className="mt-1 text-slate-600">{[kind, ...c.trades.slice(0, 3)].join(" · ")}</p>}
               {where && (

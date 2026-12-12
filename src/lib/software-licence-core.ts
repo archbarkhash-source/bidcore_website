@@ -148,6 +148,8 @@ export interface DirectoryCard {
   state?: string | null;
   trades?: string[];
   website?: string | null;
+  verified?: boolean; // the website admin gave the company the Verified badge
+  tcUser?: boolean; // the company has a Tender Connect account (a free trial counts): show the "bi" badge
 }
 
 export function toCard(r: {
@@ -161,10 +163,12 @@ export function toCard(r: {
   state: string | null;
   trades: string[] | null;
   website: string | null;
+  verified?: boolean;
+  tc_user?: boolean;
 }): DirectoryCard {
   const id = `dc-${r.id}`;
   if (!r.listed) return { id, listed: false, updatedAt: r.updated_at }; // taken off the directory: the program removes it, nothing else is sent
-  return { id, listed: true, updatedAt: r.updated_at, slug: r.slug, name: r.name, type: r.type, city: r.city, state: r.state, trades: r.trades ?? [], website: r.website };
+  return { id, listed: true, updatedAt: r.updated_at, slug: r.slug, name: r.name, type: r.type, city: r.city, state: r.state, trades: r.trades ?? [], website: r.website, verified: Boolean(r.verified), tcUser: Boolean(r.tc_user) };
 }
 
 // updated_at as UTC text with microseconds (to_char ... 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), so the position survives the round trip exactly.

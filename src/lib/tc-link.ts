@@ -5,6 +5,7 @@ import type { CompanyCaller } from "@/lib/tc-account";
 import { randomUUID } from "node:crypto";
 import { LINK_ATTEMPTS_PER_HOUR, LINK_CODE_MINUTES, canManageUsers, hashLinkCode, newLinkCode, normaliseLinkCode, type Role } from "@/lib/tc-link-core";
 import { TcError, event } from "@/lib/tc-gateway";
+import { linkMemberCompany } from "@/lib/tc-company";
 
 // Connects a signed-in website member to the company account the installed Tender Connect uses (see tc-link-core.ts for the idea).
 
@@ -50,6 +51,7 @@ export async function redeemLinkCode(userId: string, input: unknown): Promise<{ 
   const hasOwner = (await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM tc_account_users WHERE account_id = $1::uuid AND role = 'owner' LIMIT 1`, accountId)).length > 0;
   await db.$executeRawUnsafe(`INSERT INTO tc_account_users (user_id, account_id, role) VALUES ($1, $2::uuid, $3) ON CONFLICT (user_id, account_id) DO NOTHING`, userId, accountId, hasOwner ? "member" : "owner");
   await event({ actor: `member:${userId}`, event: "account_linked", detail: accountId });
+  await linkMemberCompany(userId, accountId);
   const name = (await db.$queryRawUnsafe<{ name: string | null }[]>(`SELECT name FROM tc_accounts WHERE id = $1::uuid`, accountId))[0]?.name ?? null;
   return { accountId, name };
 }
@@ -63,6 +65,7 @@ export async function startWebAccount(userId: string, name: string | null): Prom
   await db.$executeRawUnsafe(`INSERT INTO tc_accounts (id, name) VALUES ($1::uuid, $2)`, id, name);
   await db.$executeRawUnsafe(`INSERT INTO tc_account_users (user_id, account_id, role) VALUES ($1, $2::uuid, 'owner')`, userId, id);
   await event({ actor: `member:${userId}`, event: "web_account_started", detail: id });
+  await linkMemberCompany(userId, id);
   return id;
 }
 
