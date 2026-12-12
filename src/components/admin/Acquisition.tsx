@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Mail, MessageCircle } from "lucide-react";
-import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_TARGETS, adminShare, shareMessage, shareSignOff, type Channel, type Period } from "@/lib/acquisition-core";
+import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_TARGETS, adminShare, shareMessage, sharePost, shareSignOff, SHARE_COMMENT, type Channel, type Period } from "@/lib/acquisition-core";
 
 // The admin's acquisition dashboard: how many joined and added a profile, through which channel, and the links to share the free listing. Talks only to /api/admin/acquisition.
 interface Top {
@@ -236,7 +236,7 @@ export default function Acquisition({ site }: { site: string }) {
   const [phone, setPhone] = useState("");
   const [mailTo, setMailTo] = useState("");
   // The messages the admin has edited by hand. They are kept until the page changes, and then written again for the new page.
-  const [edits, setEdits] = useState<{ sig: string; v: Partial<Record<"whatsapp" | "linkedin" | "email" | "subject", string>> }>({ sig: "", v: {} });
+  const [edits, setEdits] = useState<{ sig: string; v: Partial<Record<"whatsapp" | "linkedin" | "email" | "subject" | "post" | "comment", string>> }>({ sig: "", v: {} });
   const [copied, setCopied] = useState("");
 
   const load = useCallback(
@@ -264,11 +264,13 @@ export default function Acquisition({ site }: { site: string }) {
     linkedin: shareMessage("linkedin", target, who).body,
     email: shareMessage("email", target, who).body,
     subject: shareMessage("email", target, who).subject,
+    post: sharePost(target),
+    comment: SHARE_COMMENT,
   };
   const mine = edits.sig === sig ? edits.v : {};
   const text = { ...written, ...mine };
   const edit = (k: keyof typeof written, v: string) => setEdits({ sig, v: { ...mine, [k]: v } });
-  const share = adminShare(site, target, text, { phone, email: mailTo, subject: text.subject, signOff: shareSignOff(who) });
+  const share = adminShare(site, target, text, { phone, email: mailTo, subject: text.subject, signOff: shareSignOff(who), post: text.post, comment: text.comment });
   async function copy(what: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -347,6 +349,21 @@ export default function Acquisition({ site }: { site: string }) {
               </button>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">LinkedIn cannot open a message with text in it. The message and its link are copied: open the person&apos;s chat and paste.</p>
+            <div className="mt-3 border-t border-slate-200 pt-3">
+              <p className="text-xs font-semibold text-slate-700">Or share it as a LinkedIn post</p>
+              <textarea aria-label="LinkedIn post" rows={4} maxLength={600} className={input} value={text.post} onChange={(e) => edit("post", e.target.value)} />
+              <button
+                type="button"
+                className={`${tile} mt-2 w-full`}
+                onClick={() => {
+                  void copy("post", share.postText);
+                  window.open(share.linkedinPost, "_blank", "noopener,noreferrer");
+                }}
+              >
+                {copied === "post" ? "Copied, paste it in the post" : "Copy and open LinkedIn post"}
+              </button>
+              <p className="mt-1 text-[11px] text-slate-500">Opens a new LinkedIn post with the link. The quick line is copied: paste it above the link.</p>
+            </div>
           </div>
 
           <div className="flex flex-col rounded-lg border border-slate-200 p-3">
@@ -368,6 +385,20 @@ export default function Acquisition({ site }: { site: string }) {
             </div>
             <p className="mt-1 text-[11px] text-slate-500">Opens your e-mail program with the subject and message filled in.</p>
           </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-slate-200 p-3">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+            <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] bg-sky-700 text-[9px] font-bold leading-none text-white">in</span> One line to comment under someone else&apos;s post
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">One line for every kind of reader. Open the other person&apos;s post, paste this as a comment, and the link follows on the same line.</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
+            <input aria-label="One-line comment" className={input.replace("mt-1 ", "")} value={text.comment} maxLength={300} onChange={(e) => edit("comment", e.target.value)} />
+            <button type="button" className={`${tile} sm:px-5`} onClick={() => copy("comment", share.commentText)}>
+              {copied === "comment" ? <Check className="h-4 w-4 text-emerald-600" aria-hidden /> : <Copy className="h-4 w-4 text-slate-600" aria-hidden />} {copied === "comment" ? "Copied, paste it as a comment" : "Copy comment with link"}
+            </button>
+          </div>
+          <p className="mt-1 break-all text-xs text-slate-500">{share.commentText}</p>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">

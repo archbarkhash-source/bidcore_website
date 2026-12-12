@@ -183,6 +183,10 @@ export const seriesFor = (p: Period): { unit: "day" | "month"; count: number } =
 export const SHARE_TARGETS = [
   { value: "/free-listing", label: "Free listing (explains the free company profile)" },
   { value: "/add-company", label: "Add your company (the form)" },
+  { value: "/products/tender-connect", label: "Tender Connect for developers, EPC and general contractors (find subcontractors)" },
+  { value: "/add-company?for=builders", label: "Builders (get found, and find subcontractors and suppliers)" },
+  { value: "/add-company?for=architects", label: "Architects and engineers (list their practice)" },
+  { value: "/add-company?for=suppliers", label: "Suppliers (list their products)" },
   { value: "/sign-in?product=tender-connect", label: "Tender Connect sign-up" },
   { value: "/contractors", label: "Find contractors (the directory)" },
 ] as const;
@@ -220,6 +224,89 @@ const OFFERS: Record<string, { offer: (company: string) => string; ask: string; 
 };
 const DEFAULT_TARGET = "/free-listing";
 
+// Outreach for one kind of reader, each with its own page to land on. Every message is meant to be read in about 20 seconds: up to 75 words (WhatsApp 60, a post 40), a short list, one ask.
+// The benefits are only what the site does: the directory (search by trade, profession and city, a profile with projects, products and contact details, enquiries),
+// and Tender Connect (invite from your network or the directory, quotations compared side by side, a supplier or contractor answers and quotes free in the browser).
+interface Audience {
+  subject: string;
+  intro: string; // on its own in LinkedIn, after "I am reaching out from Bidcore." in the e-mail
+  lead: string; // the line before the list
+  benefits: string[];
+  short: string; // the WhatsApp text, one paragraph
+  ask: string; // the line before the link
+  post: string; // the quick LinkedIn post
+}
+const AUDIENCES: Record<string, Audience> = {
+  // companies to list: contractors and subcontractors
+  "/free-listing": {
+    subject: "Free company profile on Bidcore: get found by builders and developers",
+    intro: "We are connecting contractors across India with the builders and developers looking for them, and would love to have your company in our network.",
+    lead: "A free Bidcore profile lets you:",
+    benefits: ["get found in our directory by trade and city", "show your contact details and best projects", "receive tender invitations and send quotations"],
+    short: "We are connecting contractors across India with the builders and developers looking for them. A free Bidcore profile gets you found by trade and city and brings you tender invitations. Reply with your details and we will set it up, or create it yourself",
+    ask: "Create it here, or reply with your details and we will set it up",
+    post: "Contractor, consultant or supplier in India? Create a free company profile on Bidcore: get found by builders and developers, and receive tender invitations. #construction #contractors #tenders",
+  },
+  "/add-company": {
+    subject: "Add your company to the Bidcore directory, free",
+    intro: "We are connecting contractors across India with the builders and developers looking for them, and would love to have your company in our network.",
+    lead: "A free Bidcore profile lets you:",
+    benefits: ["get found in our directory by trade and city", "show your contact details and best projects", "receive tender invitations and send quotations"],
+    short: "We are connecting contractors across India with the builders and developers looking for them. A free Bidcore profile gets you found by trade and city and brings you tender invitations. Reply with your details and we will set it up, or create it yourself",
+    ask: "Create it here, or reply with your details and we will set it up",
+    post: "Is your company in the Bidcore contractor directory yet? List it for free and get found by builders, developers and contractors across India. #construction #contractors #India",
+  },
+  // developers, EPC contractors and general contractors: they hire subcontractors
+  "/products/tender-connect": {
+    subject: "Find subcontractors and compare their bids with Tender Connect",
+    intro: "Tender Connect by Bidcore helps developers, EPC and general contractors find subcontractors and compare their bids in one place.",
+    lead: "With Tender Connect you can:",
+    benefits: [
+      "find subcontractors by trade and specialization",
+      "request quotes and compare bids side by side",
+      "build your own network of trusted contractors",
+      "invite contractors from the Bidcore directory across India",
+    ],
+    short: "Tender Connect by Bidcore helps you find subcontractors by trade and specialization, request quotes, compare bids side by side and invite contractors from the Bidcore directory across India",
+    ask: "Take a look and get started here",
+    post: "Developer, EPC or general contractor? Find subcontractors by trade and specialization, compare their bids side by side with Tender Connect, and invite contractors from the Bidcore directory across India. #construction #EPC #tenders",
+  },
+  "/add-company?for=suppliers": {
+    subject: "Get your products in front of contractors and builders on Bidcore",
+    intro: "Bidcore is a construction network for India where contractors and builders search for suppliers by what they supply and by city.",
+    lead: "A free supplier profile lets you:",
+    benefits: ["get found by contractors and builders", "list your products, projects and contact details", "receive enquiries and requests for quotations"],
+    short: "Bidcore is a construction network for India. A free supplier profile gets your company found by contractors and builders, and brings you enquiries and requests for quotations",
+    ask: "Create your free supplier profile here",
+    post: "Supplier of construction materials or equipment in India? List your company on Bidcore for free: get found by contractors and builders, show your products and receive enquiries. #construction #suppliers #India",
+  },
+  "/add-company?for=architects": {
+    subject: "A free practice profile for architects and engineers on Bidcore",
+    intro: "Bidcore is a construction network for India where developers, builders and contractors search for architects, engineers and consultants.",
+    lead: "A free practice profile lets you:",
+    benefits: ["get found by profession and city", "show your projects and contact details", "receive enquiries from people who want to work with you"],
+    short: "Bidcore is a construction network for India. A free profile for your practice gets you found by developers, builders and contractors searching for architects, engineers and consultants, and lets you show your projects",
+    ask: "Create your free profile here",
+    post: "Architect, engineer or consultant in India? Create a free practice profile on Bidcore: get found by developers, builders and contractors and show your projects. #architecture #engineering #construction",
+  },
+  "/add-company?for=builders": {
+    subject: "Get found as a builder, and find subcontractors and suppliers on Bidcore",
+    intro: "Bidcore is a construction network for India. For builders it works both ways: get found by owners and developers, and find the subcontractors and suppliers you need.",
+    lead: "A free profile lets you:",
+    benefits: ["show your projects and contact details", "get found by owners, developers and contractors", "find subcontractors and suppliers by trade", "compare their quotations through Tender Connect"],
+    short: "Bidcore is a construction network for India. For builders it works both ways: a free profile gets you found by owners and developers, and Tender Connect helps you find subcontractors and suppliers and compare their quotes",
+    ask: "Create your free profile and see how it works here",
+    post: "Builder in India? List your company on Bidcore for free to get found by owners and developers, and find subcontractors and suppliers to quote your work. #construction #builders #India",
+  },
+};
+
+/** The WhatsApp text, or the e-mail and LinkedIn message, of an audience. */
+function audienceBody(a: Audience, hello: string, channel: ShareChannel): string {
+  if (channel === "whatsapp") return `${hello}\n\n${a.short}.\n\n${a.ask.startsWith("Create it here") ? "Create it here:" : `${a.ask}:`}`;
+  const lead = channel === "email" ? "I am reaching out from Bidcore. " : "";
+  return `${hello}\n\n${lead}${a.intro}\n\n${a.lead}\n${a.benefits.map((b) => `- ${b}`).join("\n")}\n\n${a.ask}:`;
+}
+
 const cleanText = (v: string | undefined) => (v ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -230,23 +317,8 @@ export function shareMessage(channel: ShareChannel, target: string, who: ShareWh
   const co = cleanText(who.company) || "your company";
   const hello = first ? `Hi ${first},` : "Hi,";
   const subject = o.subject(co);
-  // The main line for listing a company is "we are connecting contractors": what the profile gives, the free link, and the easy way out for someone who would rather reply.
-  if (target === "/free-listing" || target === "/add-company") {
-    const connecting = `We are connecting contractors across India with the builders, developers and property owners who are looking for them, and we would love to have ${co} in our network.`;
-    if (channel === "whatsapp") {
-      return {
-        subject,
-        body: `${hello}\n\n${connecting}\n\nA free Bidcore profile gets you found in our contractor directory and lets you receive tender invitations. Reply with your contact details and a few of your projects and we will help you set it up, or create it yourself here:`,
-      };
-    }
-    return {
-      subject,
-      body:
-        `${hello}\n\nI am reaching out from Bidcore. ${connecting}\n\n` +
-        `A free Bidcore company profile lets you:\n- be found in our contractor directory, by trade and city\n- show your contact details and your best projects\n- receive tender invitations and send quotations\n\n` +
-        `It is completely free. Create it here, or simply reply with your contact details and a few of your projects and we will help you set it up:`,
-    };
-  }
+  const aud = AUDIENCES[target];
+  if (aud) return { subject: aud.subject, body: audienceBody(aud, hello, channel) };
   if (channel === "whatsapp") return { subject, body: `${hello}\n\nQuick note from Bidcore, the construction network for India: ${o.offer(co)}.\n\n${o.ask}, it is free:` };
   if (channel === "linkedin") {
     return {
@@ -259,6 +331,19 @@ export function shareMessage(channel: ShareChannel, target: string, who: ShareWh
     body: `${hello}\n\nBidcore is a platform that connects construction companies in India with builders, developers and contractors who are looking for trusted partners.\n\n${upFirst(o.offer(co))}. It is free, and it takes only a few minutes.\n\n${o.ask}:`,
   };
 }
+
+// A quick line for a LinkedIn post (the feed, not a private message), one for each page. LinkedIn takes only the link from a share, so the line is copied to paste above it.
+const POSTS: Record<string, string> = {
+  "/free-listing": "Contractor, consultant or supplier in India? Create a free company profile on Bidcore: get found by builders and developers, and receive tender invitations. #construction #contractors #tenders",
+  "/add-company": "Is your company in the Bidcore contractor directory yet? List it for free and get found by builders, developers and contractors across India. #construction #contractors #India",
+  "/sign-in?product=tender-connect": "Find contractors, invite them to a tender and compare their quotations side by side with Tender Connect. Sign up free. #construction #tenders #procurement",
+  "/contractors": "Looking for a contractor or a specialty trade? Search the Bidcore directory by trade and city. #construction #contractors #India",
+};
+/** The quick line for a LinkedIn post about a page, without the link. */
+export const sharePost = (target: string): string => AUDIENCES[target]?.post ?? POSTS[target] ?? POSTS[DEFAULT_TARGET];
+
+/** One line for a comment under someone else's LinkedIn post. It covers every kind of reader (contractors, suppliers, architects, engineers, builders and developers), so it is the same for every page. */
+export const SHARE_COMMENT = "Contractors, suppliers, architects, engineers and builders: get found, and find each other, on Bidcore, a free construction network for India. Join free:";
 
 /** The sign-off of the e-mail, which goes after the link. */
 export const shareSignOff = (who: ShareWho = {}): string => {
@@ -283,7 +368,7 @@ export function adminShare(
   site: string,
   path: string,
   message: string | Partial<Record<ShareChannel, string>>,
-  to: { phone?: string; email?: string; subject?: string; signOff?: string } = {},
+  to: { phone?: string; email?: string; subject?: string; signOff?: string; post?: string; comment?: string } = {},
 ) {
   const base = `${site.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
   const at = (src: Channel) => withSrc(base, src, "admin");
@@ -298,6 +383,12 @@ export function adminShare(
     // LinkedIn cannot open a message with text in it, so the message is copied and LinkedIn messaging is opened
     linkedin: "https://www.linkedin.com/messaging/",
     linkedinMessage: text("linkedin"),
+    // a post in the feed: LinkedIn's share page takes only the link, so the quick line is copied to paste above it
+    linkedinPost: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(at("linkedin"))}`,
+    // a comment under someone else's post: one line, then the tagged link, on the same line
+    commentText: `${(to.comment ?? "").trim()} ${at("linkedin")}`.trim(),
+    postText: `${(to.post ?? "").trim()}
+${at("linkedin")}`.trim(),
     email: `mailto:${who}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`,
     emailText,
     link: at("link"),

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { awardValueText, againstEstimate, OUTCOME_LABEL, OUTCOMES, TENDER_TYPE_LABEL, TENDER_TYPES, type AwardStatus, type PublicAward } from "@/lib/awards-core";
 
@@ -40,6 +40,7 @@ export default function AwardAdmin() {
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<BidRow[]>(EMPTY_ROWS);
   const [winnerChoice, setWinnerChoice] = useState("");
+  const publishNext = useRef(false); // set by "Save and publish": the next submit of the form also publishes
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(
@@ -81,15 +82,31 @@ export default function AwardAdmin() {
     set("awarded_to", v === OTHER || v === "" ? (v === OTHER ? form.awarded_to : "") : v);
   }
 
-  async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
+  async function send(body: Record<string, unknown>, done: string, publishAfter = false): Promise<boolean> {
     setBusy(true);
     setMsg(null);
+    const post = (b: Record<string, unknown>) => fetch("/api/admin/awards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
     try {
-      const r = await fetch("/api/admin/awards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = (await r.json().catch(() => ({}))) as { error?: string };
-      setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: j.error ?? "That did not work." });
-      if (r.ok) await load(status, q);
-      return r.ok;
+      const r = await post(body);
+      const j = (await r.json().catch(() => ({}))) as { error?: string; award?: { id?: number } };
+      if (!r.ok) {
+        setMsg({ ok: false, text: j.error ?? "That did not work." });
+        return false;
+      }
+      if (publishAfter) {
+        // saved: now publish it (a new award has its id in the answer, an edited one already has it)
+        const id = j.award?.id ?? (typeof body.id === "number" ? body.id : null);
+        const p = id === null ? null : await post({ action: "publish", id });
+        if (!p || !p.ok) {
+          const pj = p ? ((await p.json().catch(() => ({}))) as { error?: string }) : {};
+          setMsg({ ok: false, text: `Saved as a draft, but it could not be published: ${pj.error ?? "try Publish in the list below."}` });
+          await load(status, q);
+          return true;
+        }
+      }
+      setMsg({ ok: true, text: done });
+      await load(status, q);
+      return true;
     } catch {
       setMsg({ ok: false, text: "That did not work. Check your connection and try again." });
       return false;
@@ -101,7 +118,13 @@ export default function AwardAdmin() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const bids = rows.filter((r) => r.company.trim() || r.amount.trim()).map((r) => ({ company: r.company.trim(), amount: r.amount.trim() }));
-    const ok = await send(editing ? { action: "update", id: editing, ...form, bids } : { action: "create", ...form, bids }, editing ? "Award saved." : "Award saved as a draft. Publish it when it is checked.");
+    const publish = publishNext.current;
+    publishNext.current = false;
+    const ok = await send(
+      editing ? { action: "update", id: editing, ...form, bids } : { action: "create", ...form, bids },
+      publish ? "Saved and published. It is on the Tender Award Results page now." : editing ? "Award saved." : "Award saved as a draft. Publish it when it is checked.",
+      publish,
+    );
     if (ok) {
       setForm(EMPTY);
       setRows(EMPTY_ROWS);
@@ -236,8 +259,18 @@ export default function AwardAdmin() {
           </label>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
+          <button type="submit" disabled={busy} onClick={() => { publishNext.current = false; }} className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
             {busy ? "Saving..." : editing ? "Save changes" : "Save as draft"}
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            onClick={() => {
+              publishNext.current = true; // the form checks its required fields, then submits and publishes
+            }}
+            className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {busy ? "Saving..." : "Save and publish"}
           </button>
           {editing && (
             <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); setRows(EMPTY_ROWS); setWinnerChoice(""); }}>

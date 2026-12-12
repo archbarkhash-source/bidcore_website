@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_ATTRIBUTION, adminShare, shareMessage, shareSignOff, waNumber, channelOf, describeClient, mergeAttribution, parseAttribution, readAttribution, signupPage, withSrc } from "../src/lib/acquisition-core";
+import { NO_ATTRIBUTION, SHARE_COMMENT, SHARE_TARGETS, adminShare, sharePost, shareMessage, shareSignOff, waNumber, channelOf, describeClient, mergeAttribution, parseAttribution, readAttribution, signupPage, withSrc } from "../src/lib/acquisition-core";
 
 const OWN = "www.bidcore.in";
 
@@ -59,21 +59,58 @@ test("admin share links carry a different channel each", () => {
   assert.equal(withSrc("https://www.bidcore.in/sign-in?product=tender-connect", "whatsapp", "member"), "https://www.bidcore.in/sign-in?product=tender-connect&src=whatsapp&via=member");
 });
 
+const words = (t: string) => t.trim().split(/\s+/).length;
+
 test("share messages are a plain outreach note for each channel, with no name or company", () => {
   const wa = shareMessage("whatsapp", "/free-listing").body;
   const li = shareMessage("linkedin", "/free-listing").body;
   const em = shareMessage("email", "/free-listing");
   for (const m of [wa, li, em.body]) {
     assert.ok(m.startsWith("Hi,\n"), "a plain Hi");
-    assert.ok(m.includes("your company") && m.includes("connecting contractors"));
+    assert.ok(m.includes("connecting contractors"));
   }
   assert.ok(wa.length < li.length, "WhatsApp is the shortest");
-  assert.ok(li.includes("reply with your contact details") && li.includes("be found in our contractor directory"));
+  assert.ok(li.includes("reply with your details") && li.includes("get found in our directory"));
   assert.ok(!em.subject.includes("your company"), "the subject needs no company name");
   assert.ok(shareSignOff().includes("The Bidcore team"));
   // every other page has its own wording
   assert.ok(shareMessage("email", "/sign-in?product=tender-connect").body.includes("Tender Connect"));
   assert.notEqual(shareMessage("email", "/contractors").body, em.body);
+});
+
+test("every message can be read in about 20 seconds", () => {
+  for (const t of SHARE_TARGETS) {
+    assert.ok(words(shareMessage("whatsapp", t.value).body) <= 60, `${t.value} WhatsApp`);
+    assert.ok(words(shareMessage("linkedin", t.value).body) <= 80, `${t.value} LinkedIn`);
+    assert.ok(words(shareMessage("email", t.value).body) <= 80, `${t.value} e-mail`);
+    assert.ok(words(sharePost(t.value)) <= 40, `${t.value} post`);
+  }
+  assert.ok(words(SHARE_COMMENT) <= 30, "the comment is one short line");
+});
+
+test("suppliers, architects and engineers, and builders each get their own outreach", () => {
+  const cases: [string, string[]][] = [
+    ["/add-company?for=suppliers", ["supplier", "products", "enquiries"]],
+    ["/add-company?for=architects", ["architects, engineers and consultants", "projects"]],
+    ["/add-company?for=builders", ["builders", "subcontractors and suppliers", "Tender Connect"]],
+  ];
+  const seen = new Set<string>();
+  for (const [target, must] of cases) {
+    const li = shareMessage("linkedin", target).body;
+    assert.ok(li.startsWith("Hi,\n"));
+    for (const m of must) assert.ok(li.includes(m), `${target} says "${m}"`);
+    assert.ok(!li.includes("tender invitations"), "no promise the site does not make for this reader");
+    assert.ok(sharePost(target).length > 0 && !seen.has(sharePost(target)));
+    seen.add(sharePost(target));
+    assert.ok(SHARE_TARGETS.some((x) => x.value === target));
+  }
+});
+
+test("one line to comment under someone else's post carries the tagged link", () => {
+  assert.ok(!SHARE_COMMENT.includes("\n"));
+  const s = adminShare("https://www.bidcore.in", "/free-listing", "x", { comment: SHARE_COMMENT });
+  assert.ok(!s.commentText.includes("\n"), "a single line");
+  assert.ok(s.commentText.startsWith(SHARE_COMMENT) && s.commentText.endsWith("/free-listing?src=linkedin&via=admin"));
 });
 
 test("share links: a WhatsApp number and an e-mail address address the message", () => {
@@ -90,4 +127,27 @@ test("share links: a WhatsApp number and an e-mail address address the message",
   // no number and a bad e-mail address: the apps ask whom to send it to
   const t = adminShare("https://www.bidcore.in", "/free-listing", "x", { phone: "1", email: "not an email" });
   assert.ok(t.whatsapp.startsWith("https://wa.me/?text=") && t.email.startsWith("mailto:?subject="));
+});
+
+test("a LinkedIn post: the share page carries the tagged link, the quick line is copied", () => {
+  const post = sharePost("/free-listing");
+  assert.ok(post.length < 300 && post.includes("free company profile") && post.includes("#construction"));
+  assert.notEqual(sharePost("/contractors"), post);
+  const s = adminShare("https://www.bidcore.in", "/free-listing", "x", { post });
+  assert.ok(s.linkedinPost.startsWith("https://www.linkedin.com/sharing/share-offsite/?url="));
+  assert.ok(decodeURIComponent(s.linkedinPost).includes("/free-listing?src=linkedin&via=admin"));
+  assert.ok(s.postText.startsWith(post) && s.postText.endsWith("src=linkedin&via=admin"));
+});
+
+test("outreach for developers, EPC and general contractors is about finding subcontractors and comparing bids", () => {
+  const t = "/products/tender-connect";
+  for (const ch of ["whatsapp", "linkedin", "email"] as const) {
+    const m = shareMessage(ch, t).body;
+    assert.ok(m.startsWith("Hi,\n") && m.includes("subcontractors") && m.includes("Tender Connect") && m.includes("Bidcore directory across India"), ch);
+  }
+  const li = shareMessage("linkedin", t).body;
+  assert.ok(li.includes("trade and specialization") && li.includes("compare bids") && li.includes("own network"));
+  assert.ok(!li.includes("free company profile"), "not the listing pitch");
+  assert.ok(sharePost(t).includes("Tender Connect") && sharePost(t) !== sharePost("/free-listing"));
+  assert.ok(shareMessage("email", t).subject.includes("subcontractors"));
 });
