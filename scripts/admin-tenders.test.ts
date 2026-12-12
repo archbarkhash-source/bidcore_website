@@ -153,3 +153,37 @@ test("Government/PSUs can be chosen as the tender type", () => {
   const psu = parseTenderInput({ title: "Road works, Phase 2", tender_type: "psu" });
   assert.equal(psu.ok && psu.value.tender_type, "psu");
 });
+
+test("the Tamil Nadu / NHAI style fields are read: rupee amounts, dates with times, counts and choices; a wrong one names its field", () => {
+  const ok = parseTenderInput({
+    title: "Construction of road, Phase 2",
+    tender_id: "2026_WRD_123456_1",
+    procurement_type: "Open Tender",
+    contract_type: "Item rate",
+    emd_amount: "₹ 2,50,000",
+    tender_fee: "Rs. 11,800",
+    bid_validity_days: "90",
+    number_of_covers: 2,
+    doc_download_start: "2026-12-01",
+    doc_download_start_time: "10:00",
+    pincode: "600001",
+  });
+  assert.equal(ok.ok, true);
+  if (ok.ok) {
+    assert.deepEqual(ok.value.extra, { tender_id: "2026_WRD_123456_1", procurement_type: "Open Tender", contract_type: "Item rate", pincode: "600001", doc_download_start: "2026-12-01", doc_download_start_time: "10:00", tender_fee: 11800, emd_amount: 250000, bid_validity_days: 90, number_of_covers: 2 });
+  }
+  const field = (b: Record<string, unknown>) => { const r = parseTenderInput({ title: "Construction of road", ...b }); return r.ok ? null : r.field; };
+  assert.equal(field({ emd_amount: "abc" }), "emd_amount");
+  assert.equal(field({ doc_download_end: "2026-02-30" }), "doc_download_end");
+  assert.equal(field({ site_visit_time: "25:00" }), "site_visit_time");
+  assert.equal(field({ pincode: "60001" }), "pincode");
+  assert.equal(field({ number_of_covers: "0" }), "number_of_covers");
+  assert.equal(field({ emd_exemption: "maybe" }), "emd_exemption");
+});
+
+test("saving the form keeps unknown detail keys, replaces the form's extra fields and removes the ones left empty", () => {
+  const base = { ...NO_CONTACT, official_url: null, eligibility: null, issuer_published_date: null, clarification_deadline: null, site_visit_date: null, online_bid_date: null, offline_bid_date: null, opening_time: null, closing_time: null, etender_url: null, bid_security: null, required_documents: [], tender_type: null };
+  const merged = mergeDetail({ documents: [{ name: "a.pdf" }], department: "Old", emd_amount: 5 }, { ...base, extra: { tender_id: "T1", emd_amount: 250000 } });
+  assert.deepEqual(merged, { documents: [{ name: "a.pdf" }], tender_id: "T1", emd_amount: 250000 });
+  assert.equal(mergeDetail({ department: "Keep" }, base).department, "Keep"); // no extra given: left alone
+});

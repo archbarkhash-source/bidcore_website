@@ -105,11 +105,10 @@ export function searchPath(p: SearchParams): PathStep[] {
   return steps;
 }
 
-/** The path above one tender: its category, then its city (or state), then its reference number. Each is a search for that. */
+/** The path above one tender: Home > Tenders, then its category, then its city (or state), then its reference number. Each is a search for that. */
 export function tenderPath(t: { category: string | null; state: string | null; city: string | null; reference_no: string | null; title: string }): PathStep[] {
-  const steps: PathStep[] = [];
+  const steps: PathStep[] = [{ label: "Tenders", href: "/tenders" }];
   if (t.category) steps.push({ label: t.category, href: tendersHref({}, { category: t.category }) });
-  else steps.push({ label: "Tenders", href: "/tenders" });
   const where = t.city ?? t.state;
   if (where) steps.push({ label: where, href: tendersHref({}, { category: t.category ?? undefined, ...(t.city ? { city: t.city } : { state: t.state ?? undefined }) }) });
   steps.push({ label: t.reference_no ?? t.title });

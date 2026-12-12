@@ -318,13 +318,14 @@ export interface RevealedContact {
 export type RevealResult = { ok: true; contact: RevealedContact } | { ok: false; status: 404 | 503; message: string };
 
 /** The real contact of one company, for a signed-in member. Every opening is recorded (member, company, day). */
-export async function revealDirectoryContact(slug: string, memberId: string): Promise<RevealResult> {
+export async function revealDirectoryContact(slug: string, memberId: string | null): Promise<RevealResult> {
   try {
     await ensureTables();
     const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM directory_companies WHERE slug = $1 AND listed = TRUE LIMIT 1`, slug);
     const row = rows[0];
     if (!row || !(row.phone || row.email || row.address || row.contact_name)) return { ok: false, status: 404, message: "No contact details are listed for this company." };
-    await db.$executeRawUnsafe(`INSERT INTO directory_contact_views (member_id, company_id, day) VALUES ($1, $2, CURRENT_DATE) ON CONFLICT DO NOTHING`, memberId, row.id);
+    // The website admin (no member id) sees the contact like a signed-in member, but it is not counted as a member's opening.
+    if (memberId) await db.$executeRawUnsafe(`INSERT INTO directory_contact_views (member_id, company_id, day) VALUES ($1, $2, CURRENT_DATE) ON CONFLICT DO NOTHING`, memberId, row.id);
     return { ok: true, contact: { phone: row.phone, email: row.email, address: row.address, website: row.website, contactName: row.contact_name, designation: row.designation } };
   } catch {
     return { ok: false, status: 503, message: "Contact details are temporarily unavailable. Please try again in a few minutes." };

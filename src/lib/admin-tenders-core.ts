@@ -22,6 +22,39 @@ export function slugify(s: string): string {
     .slice(0, 80);
 }
 
+/**
+ * The fields beyond the original form, named as NHAI, the central portal (CPPP) and the state e-procurement notices name them. They are stored in the tender's `detail`
+ * under these keys and travel in `TenderInput.extra`: only the ones filled in are present. Rupee amounts are numbers; the rest are text (dates as YYYY-MM-DD, times as HH:MM).
+ */
+export const EXTRA_TEXT = {
+  tender_id: 120, // the portal's own tender ID (the reference number is the department's file number)
+  opportunity_type: 60, // Direct Bid, Pre-qualification, ...
+  procurement_type: 60, // Tender type: Open Tender, Limited Tender, Single Tender, EOI, RFP, ...
+  tender_category: 60, // Works, Goods, Services, Consultancy
+  contract_type: 80, // Type / form of contract: Item rate, Lump sum, EPC, HAM, ...
+  organisation_chain: 300, // Ministry > Department > Division, as the portal prints it
+  department: 200,
+  inviting_authority_name: 200,
+  inviting_authority_address: 400,
+  country: 60,
+  district: 100,
+  work_location: 300, // where the work is done (site / village / stretch)
+  pincode: 10,
+  cover_type: 100, // what the covers hold: Technical / Financial, Fee / PQQ / Technical / Financial, ...
+  completion_period: 100, // period of work, as printed ("18 months")
+  payment_mode: 40, // Online / Offline / Both
+  emd_exemption: 10, // "yes" / "no": is exemption from EMD allowed
+  bid_security_form: 200, // the instrument for the bid security / EMD (Bank Guarantee, DD, ...)
+  pre_bid_venue: 300,
+} as const;
+export const EXTRA_DATES = ["doc_download_start", "doc_download_end", "clarification_start", "bid_submission_start"] as const;
+export const EXTRA_TIMES = ["doc_download_start_time", "doc_download_end_time", "clarification_start_time", "bid_submission_start_time", "site_visit_time"] as const;
+export const EXTRA_MONEY = ["tender_fee", "emd_amount", "bid_security_amount", "performance_security"] as const;
+export const EXTRA_COUNTS = { bid_validity_days: 3650, number_of_covers: 9 } as const;
+export const EXTRA_KEYS: readonly string[] = [...Object.keys(EXTRA_TEXT), ...EXTRA_DATES, ...EXTRA_TIMES, ...EXTRA_MONEY, ...Object.keys(EXTRA_COUNTS)];
+export type ExtraKey = keyof typeof EXTRA_TEXT | (typeof EXTRA_DATES)[number] | (typeof EXTRA_TIMES)[number] | (typeof EXTRA_MONEY)[number] | keyof typeof EXTRA_COUNTS;
+export type Extra = Partial<Record<ExtraKey, string | number>>;
+
 export interface TenderInput {
   title: string;
   reference_no: string | null;
@@ -50,6 +83,7 @@ export interface TenderInput {
   contact_designation: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  extra?: Extra; // the fields above (EXTRA_*), only those filled in
 }
 
 export type Parsed = { ok: true; value: TenderInput } | { ok: false; field: string; message: string };
@@ -66,6 +100,51 @@ function isoDate(v: unknown): string | null | "bad" {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return "bad";
   const d = new Date(`${t}T00:00:00Z`);
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== t ? "bad" : t;
+}
+
+/** A rupee amount as typed: "₹ 2,88,119.50", "Rs. 12,50,000" or a plain number. null = empty; "bad" = not an amount. */
+function rupeeAmount(v: unknown): number | null | "bad" {
+  const raw = typeof v === "string" ? v.replace(/[,\s₹]|rs\.?/gi, "") : v;
+  if (raw === undefined || raw === null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 1e13 ? n : "bad";
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const FIELD_NAME = (k: string) => k.replace(/_/g, " ");
+
+/** The fields in EXTRA_*: each checked by its kind; an empty one is left out, a wrong one is refused with its name. */
+function parseExtra(b: Record<string, unknown>): { ok: true; extra: Extra } | { ok: false; field: string; message: string } {
+  const extra: Record<string, string | number> = {};
+  for (const [k, max] of Object.entries(EXTRA_TEXT)) {
+    const v = text(b[k], max);
+    if (v) extra[k] = v;
+  }
+  if (extra.emd_exemption && extra.emd_exemption !== "yes" && extra.emd_exemption !== "no") return { ok: false, field: "emd_exemption", message: "Choose Yes or No for EMD exemption, or leave it empty." };
+  if (extra.pincode && !/^\d{6}$/.test(String(extra.pincode))) return { ok: false, field: "pincode", message: "Enter the PIN code as 6 digits." };
+  for (const k of EXTRA_DATES) {
+    const v = isoDate(b[k]);
+    if (v === "bad") return { ok: false, field: k, message: `Enter the ${FIELD_NAME(k)} as year-month-day, for example 2026-12-31.` };
+    if (v) extra[k] = v;
+  }
+  for (const k of EXTRA_TIMES) {
+    const v = text(b[k], 10);
+    if (v && !HHMM.test(v)) return { ok: false, field: k, message: `Enter the ${FIELD_NAME(k)} as hours:minutes in 24-hour format, for example 15:00.` };
+    if (v) extra[k] = v;
+  }
+  for (const k of EXTRA_MONEY) {
+    const v = rupeeAmount(b[k]);
+    if (v === "bad") return { ok: false, field: k, message: `Enter the ${FIELD_NAME(k)} in rupees as a number.` };
+    if (v !== null) extra[k] = v;
+  }
+  for (const [k, max] of Object.entries(EXTRA_COUNTS)) {
+    const raw = typeof b[k] === "string" ? (b[k] as string).trim() : b[k];
+    if (raw === undefined || raw === null || raw === "") continue;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > max) return { ok: false, field: k, message: `Enter the ${FIELD_NAME(k)} as a whole number from 1 to ${max}.` };
+    extra[k] = n;
+  }
+  return { ok: true, extra };
 }
 
 /** Validates what the admin typed. Nothing is invented: an empty optional field stays empty; a value in the wrong shape is refused with the field's name. */
@@ -101,12 +180,10 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
   }
   const offline = isoDate(b.offline_bid_date);
   if (offline === "bad") return { ok: false, field: "offline_bid_date", message: "Enter the offline bid submission date as year-month-day." };
-  let value: number | null = null;
-  const rawValue = typeof b.value_inr === "string" ? b.value_inr.replace(/[,\s₹]|rs\.?/gi, "") : b.value_inr;
-  if (rawValue !== undefined && rawValue !== null && rawValue !== "") {
-    value = Number(rawValue);
-    if (!Number.isFinite(value) || value < 0 || value > 1e13) return { ok: false, field: "value_inr", message: "Enter the estimated value in rupees as a number." };
-  }
+  const value = rupeeAmount(b.value_inr);
+  if (value === "bad") return { ok: false, field: "value_inr", message: "Enter the estimated value in rupees as a number." };
+  const more = parseExtra(b);
+  if (!more.ok) return more;
   let officialUrl = text(b.official_url, 500);
   if (officialUrl) {
     if (!/^https:\/\//i.test(officialUrl)) officialUrl = `https://${officialUrl.replace(/^http:\/\//i, "")}`;
@@ -152,6 +229,7 @@ export function parseTenderInput(b: Record<string, unknown>): Parsed {
       contact_designation: text(b.contact_designation, 100),
       contact_email: contactEmail,
       contact_phone: contactPhone,
+      extra: more.extra,
     },
   };
 }
@@ -174,7 +252,7 @@ export function allowedActions(_origin: Origin): ("update" | "withdraw" | "resto
 }
 
 /** The form's fields written over a tender's stored `detail`: a field left empty is removed, every other key of the stored detail is kept as it is. */
-export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents" | "tender_type" | "contact_name" | "contact_designation" | "contact_email" | "contact_phone">): Record<string, unknown> {
+export function mergeDetail(existing: Record<string, unknown> | null | undefined, t: Pick<TenderInput, "official_url" | "eligibility" | "issuer_published_date" | "clarification_deadline" | "site_visit_date" | "online_bid_date" | "offline_bid_date" | "opening_time" | "closing_time" | "etender_url" | "bid_security" | "required_documents" | "tender_type" | "contact_name" | "contact_designation" | "contact_email" | "contact_phone"> & { extra?: Extra }): Record<string, unknown> {
   const d: Record<string, unknown> = { ...(existing ?? {}) };
   const put = (k: string, v: unknown, has: boolean) => {
     if (has) d[k] = v;
@@ -197,5 +275,6 @@ export function mergeDetail(existing: Record<string, unknown> | null | undefined
   put("contact_designation", t.contact_designation, !!t.contact_designation);
   put("contact_email", t.contact_email, !!t.contact_email);
   put("contact_phone", t.contact_phone, !!t.contact_phone);
+  if (t.extra) for (const k of EXTRA_KEYS) put(k, t.extra[k as ExtraKey], t.extra[k as ExtraKey] !== undefined);
   return d;
 }

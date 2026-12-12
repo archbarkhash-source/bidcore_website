@@ -8,7 +8,7 @@ import { Company, CompanyType } from "@/lib/types";
 import { CITIES, COMPANY_TYPES, STATES, getState } from "@/lib/data";
 import SaveButton from "@/components/SaveButton";
 import StatusBadge from "@/components/StatusBadge";
-import { useSession } from "@/lib/use-session";
+import { useSessionInfo } from "@/lib/use-session";
 
 export default function CompanyDirectory({
   companies,
@@ -33,7 +33,8 @@ export default function CompanyDirectory({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const session = useSession();
+  const { user, admin } = useSessionInfo();
+  const session = user || admin;
 
   const type = searchParams.get("type") ?? "";
   const city = searchParams.get("city") ?? "";

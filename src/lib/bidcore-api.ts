@@ -7,6 +7,8 @@ const API = (process.env.BIDCORE_API_URL ?? process.env.NEXT_PUBLIC_BIDCORE_API_
 export const PUBLIC_API_URL = (process.env.NEXT_PUBLIC_BIDCORE_API_URL ?? process.env.BIDCORE_API_URL ?? "").replace(/\/$/, "");
 export const SITE_URL = (process.env.SITE_URL ?? "https://www.bidcore.in").replace(/\/$/, "");
 
+import type { Extra } from "@/lib/admin-tenders-core";
+
 export interface TenderDoc {
   id: number;
   name: string;
@@ -57,6 +59,7 @@ export interface Tender {
   required_documents?: string[];
   documents?: TenderDoc[];
   bid_form?: TenderBidForm | null;
+  more?: Extra; // Tender ID, tender type, EMD, fee, extra dates ... (admin-tenders-core.ts EXTRA_*)
 }
 
 export interface Page<T> {

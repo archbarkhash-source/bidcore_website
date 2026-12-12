@@ -5,6 +5,7 @@ import { Globe, MapPin } from "lucide-react";
 import DirectoryContact from "@/components/DirectoryContact";
 import BusinessDetailsSection from "@/components/BusinessDetailsSection";
 import EnquireButton from "@/components/EnquireButton";
+import OpenInTenderConnect from "@/components/OpenInTenderConnect";
 import ShareTender from "@/components/ShareTender";
 import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
@@ -22,7 +23,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 const card = "scroll-mt-44 rounded-lg border border-slate-200 bg-white p-5";
-const primaryBtn = "rounded-full bg-brand-accent px-7 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light";
 
 // A Bidcore directory company, laid out as a profile: cover picture, logo and name, then About, Projects, Business, Services and Areas, with the contact beside it.
 // The public page never carries real contact details: the contact arrives masked and is opened by a signed-in member (DirectoryContact).
@@ -120,8 +120,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {c.can_enquire && <EnquireButton slug={slug} company={c.name} className={primaryBtn} />}
+          <div className="mt-5 flex flex-wrap items-start gap-3">
+            <OpenInTenderConnect target={{ kind: "company", slug, name: c.name }} />
             {c.website && (
               <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-navy">
                 <Globe className="h-4 w-4" aria-hidden />

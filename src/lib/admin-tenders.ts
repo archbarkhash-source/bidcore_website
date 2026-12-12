@@ -3,7 +3,7 @@
 // touches. Every change is written to `site_admin_audit`. Rules that need no database are in admin-tenders-core.ts.
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { allowedActions, mergeDetail, originOf, publishedAtOf, slugify, type TenderInput } from "@/lib/admin-tenders-core";
+import { allowedActions, mergeDetail, originOf, publishedAtOf, slugify, type Extra, type TenderInput } from "@/lib/admin-tenders-core";
 
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS site_tenders (
@@ -81,7 +81,7 @@ export interface AdminTender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string } & Extra;
 }
 
 const toAdmin = (r: Row): AdminTender => {
@@ -149,6 +149,7 @@ const detailOf = (t: TenderInput) => {
   if (t.contact_designation) d.contact_designation = t.contact_designation;
   if (t.contact_email) d.contact_email = t.contact_email;
   if (t.contact_phone) d.contact_phone = t.contact_phone;
+  Object.assign(d, t.extra ?? {});
   return d;
 };
 

@@ -52,6 +52,7 @@ test("the path above the search follows the filters, and every step but the last
   assert.deepEqual(searchPath({ type: "government" }), [{ label: "Tenders", href: "/tenders" }, { label: "Government" }]);
   const t = { category: "Ports / Maritime", state: "Karnataka", city: "Bengaluru", reference_no: "2026_Infrastr_94284_1", title: "A tender" };
   assert.deepEqual(tenderPath(t), [
+    { label: "Tenders", href: "/tenders" },
     { label: "Ports / Maritime", href: "/tenders?category=Ports+%2F+Maritime" },
     { label: "Bengaluru", href: "/tenders?category=Ports+%2F+Maritime&city=Bengaluru" },
     { label: "2026_Infrastr_94284_1" },

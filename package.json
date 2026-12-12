@@ -17,7 +17,7 @@
     "software": "tsx scripts/software-admin.ts",
     "test:software": "tsx --test scripts/software-licence.test.ts",
     "test:ni": "tsx --test scripts/ni.test.ts scripts/ni-identity.test.ts",
-    "test:admin": "tsx --test scripts/admin-tenders.test.ts scripts/admin-password.test.ts scripts/tender-days.test.ts",
+    "test:admin": "tsx --test scripts/admin-tenders.test.ts scripts/admin-password.test.ts scripts/tender-days.test.ts scripts/tender-facts.test.ts",
     "admin:password": "tsx scripts/admin-password.ts"
   },
   "dependencies": {

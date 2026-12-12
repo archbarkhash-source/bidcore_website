@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { ApiResult, Page, Tender } from "@/lib/bidcore-api";
 import { effectiveSort, rupees, type Sort } from "@/lib/tender-search";
+import { EXTRA_KEYS, type Extra } from "@/lib/admin-tenders-core";
 import { opportunityKind, type OpportunityKind } from "@/lib/opportunity-kind";
 
 // Public tenders shown on bidcore.in. They are published from the BidcoreAI software running on a local machine, which writes each one straight into this site's
@@ -69,6 +70,7 @@ function toTender(r: Row, detail: boolean): Tender {
     required_documents: Array.isArray(d.required_documents) ? (d.required_documents as string[]) : [],
     documents: [], // files are not hosted by the website; see backend/website_publish.py
     bid_form: (d.bid_form as Tender["bid_form"]) ?? null,
+    more: Object.fromEntries(EXTRA_KEYS.filter((k) => typeof d[k] === "string" || typeof d[k] === "number").map((k) => [k, d[k]])) as Extra,
   };
 }
 

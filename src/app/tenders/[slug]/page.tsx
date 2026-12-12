@@ -4,7 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink, FileText } from "lucide-react";
 import { StatusBadge } from "@/components/TenderCard";
 import ShareTender from "@/components/ShareTender";
-import { SITE_URL, formatDate, formatValue, timeLabel, type TenderBidForm } from "@/lib/bidcore-api";
+import { SITE_URL, formatDate, type TenderBidForm } from "@/lib/bidcore-api";
+import TenderFacts from "@/components/TenderFacts";
+import OpenInTenderConnect from "@/components/OpenInTenderConnect";
+import { tenderFacts } from "@/lib/tender-facts";
 import { getTender } from "@/lib/site-tenders";
 import { MOVED_TENDERS } from "@/lib/moved-tenders";
 import TenderContact from "@/components/TenderContact";
@@ -41,7 +44,6 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
   }
   const t = res.data;
   if (t.canonical_slug !== slug) permanentRedirect(`/tenders/${t.canonical_slug}`);
-  const value = formatValue(t.value_inr);
   const next = `/tenders/${t.canonical_slug}`;
   const contact = await getTenderContact(t.canonical_slug);
 
@@ -122,23 +124,7 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
         </div>
 
         <aside className="space-y-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <dl className="space-y-3 text-sm">
-              <Fact label="Issued by" value={t.organization} />
-              <Fact label="Reference" value={t.reference_no} />
-              <Fact label="Location" value={t.location} />
-              <Fact label="Work category" value={t.category} />
-              <Fact label="Estimated value" value={value} />
-              <Fact label="Published by issuer" value={t.issuer_published_date ? formatDate(t.issuer_published_date) : null} />
-              <Fact label={t.issuer_published_date ? "Published on Bidcore" : "Published"} value={formatDate(t.published_at)} />
-              <Fact label="Clarifications by" value={t.clarification_deadline ? formatDate(t.clarification_deadline) : null} />
-              <Fact label="Site visit" value={t.site_visit_date ? formatDate(t.site_visit_date) : null} />
-              <Fact label="Bid security" value={t.bid_security ?? null} />
-              <Fact label="Bid opening" value={t.online_bid_date ? `${formatDate(t.online_bid_date)}${t.opening_time ? `, ${timeLabel(t.opening_time)} IST` : ""}` : null} />
-              <Fact label="Offline bid submission" value={t.offline_bid_date ? formatDate(t.offline_bid_date) : null} />
-              <Fact label={t.etender_url || t.official_url ? "Bid submission deadline" : "Quotation deadline"} value={`${formatDate(t.closing_date)}${t.closing_time ? `, ${timeLabel(t.closing_time)} IST` : ""}`} strong />
-            </dl>
-          </div>
+          <TenderFacts groups={tenderFacts(t)} />
 
           {contact && <TenderContact contact={contact} />}
 
@@ -174,6 +160,9 @@ export default async function TenderPage({ params }: { params: Promise<{ slug: s
                   Open the official tender page <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
+              <div className="flex justify-center">
+                <OpenInTenderConnect target={{ kind: "tender", slug: t.canonical_slug }} />
+              </div>
               <div className="border-t border-slate-100 pt-3 text-center text-sm text-slate-500">
                 Want to be invited to tenders?{" "}
                 <Link href="/add-company" className="font-medium text-brand-accent hover:underline">
@@ -219,15 +208,5 @@ function BidFormSection({ form }: { form: TenderBidForm }) {
         The publisher asks bidders for {parts.join(", ")}.
       </p>
     </section>
-  );
-}
-
-function Fact({ label, value, strong }: { label: string; value?: string | null; strong?: boolean }) {
-  if (!value) return null;
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className={`text-right ${strong ? "font-semibold text-slate-900" : "text-slate-700"}`}>{value}</dd>
-    </div>
   );
 }

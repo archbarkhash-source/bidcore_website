@@ -1,6 +1,15 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Eye, X } from "lucide-react";
+import { EXTRA_KEYS, type ExtraKey } from "@/lib/admin-tenders-core";
+import type { Tender as PublicTender } from "@/lib/bidcore-api";
+import { tenderPath } from "@/lib/tender-search";
+import { tenderFacts } from "@/lib/tender-facts";
+import PathTrail from "@/components/PathTrail";
+import TenderFacts from "@/components/TenderFacts";
+import TenderContact from "@/components/TenderContact";
+import { StatusBadge } from "@/components/TenderCard";
 
 // The owner's tender list on www.bidcore.in: add, edit and delete the tenders typed here; withdraw / restore any tender. Talks only to /api/admin/tenders.
 interface Tender {
@@ -19,7 +28,7 @@ interface Tender {
   status: "published" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
-  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string };
+  detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string } & Partial<Record<ExtraKey, string | number>>;
 }
 interface AuditRow {
   id: number;
@@ -29,10 +38,30 @@ interface AuditRow {
   tender_id: number | null;
 }
 
-const EMPTY = { title: "", reference_no: "", organization: "", category: "", tender_type: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "", contact_name: "", contact_designation: "", contact_email: "", contact_phone: "" };
+const BASE = { title: "", reference_no: "", organization: "", category: "", tender_type: "", state: "", city: "", value_inr: "", closing_date: "", published_date: "", issuer_published_date: "", clarification_deadline: "", site_visit_date: "", online_bid_date: "", offline_bid_date: "", opening_time: "", closing_time: "", etender_url: "", bid_security: "", official_url: "", summary: "", eligibility: "", required_documents: "", contact_name: "", contact_designation: "", contact_email: "", contact_phone: "" };
+const EMPTY = { ...BASE, ...(Object.fromEntries(EXTRA_KEYS.map((k) => [k, ""])) as Record<ExtraKey, string>) };
 type Form = typeof EMPTY;
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
+
+// The choices, named as NHAI and the state e-procurement portals name them.
+const TENDER_TYPES = ["Open Tender", "Limited Tender", "Single Tender", "Global Tender", "Expression of Interest (EOI)", "Request for Proposal (RFP)", "Request for Quotation (RFQ)", "Rate Contract"];
+const TENDER_CATEGORIES = ["Works", "Goods", "Services", "Consultancy"];
+const CONTRACT_TYPES = ["Item rate", "Percentage rate", "Lump sum", "Item rate / Percentage rate", "EPC", "Turnkey", "HAM (Hybrid Annuity)", "BOT (Toll)", "BOT (Annuity)", "Rate contract", "Supply", "Annual maintenance (AMC)", "Other"];
+const PAYMENT_MODES = ["Online", "Offline", "Online or offline"];
+
+/** The sections of the form, as the portals group them. `fields` is what an error message can name, so the section holding a wrong field opens by itself. */
+const SECTIONS: { id: string; title: string; hint: string; fields: string[] }[] = [
+  { id: "basic", title: "Basic Details", hint: "Title, reference, tender ID, type and category", fields: ["title", "tender_type"] },
+  { id: "org", title: "Organisation Details", hint: "Who invites the tender", fields: [] },
+  { id: "work", title: "Work Item Details", hint: "Scope, estimated value, period of work", fields: ["value_inr", "bid_validity_days"] },
+  { id: "location", title: "Location Details", hint: "Country, state, district, city, PIN code", fields: ["pincode"] },
+  { id: "dates", title: "Critical Dates", hint: "Document sale, clarifications, pre-bid meeting, bid submission and opening", fields: ["issuer_published_date", "published_date", "clarification_deadline", "site_visit_date", "online_bid_date", "offline_bid_date", "opening_time", "closing_date", "closing_time", "doc_download_start", "doc_download_end", "clarification_start", "bid_submission_start", "doc_download_start_time", "doc_download_end_time", "clarification_start_time", "bid_submission_start_time", "site_visit_time"] },
+  { id: "fees", title: "Tender Fee, EMD and Bid Security", hint: "Amounts in rupees, payment mode, exemption", fields: ["tender_fee", "emd_amount", "emd_exemption", "bid_security_amount", "performance_security"] },
+  { id: "docs", title: "Covers, Eligibility and Documents", hint: "Number of covers, eligibility, documents to submit", fields: ["number_of_covers"] },
+  { id: "links", title: "Tender Links", hint: "Official notice and the e-tender portal", fields: ["official_url", "etender_url"] },
+  { id: "contact", title: "Contact Details", hint: "Whom to contact about the tender", fields: ["contact_email", "contact_phone"] },
+];
 
 /** The estimated value as the Indian reader writes it: the rupee sign and lakh / crore commas (2,88,119). The form keeps only the digits; the commas and the sign are for the eye. */
 function rupeesShown(raw: string): string {
@@ -40,6 +69,67 @@ function rupeesShown(raw: string): string {
   const [whole, frac] = raw.split(".");
   const grouped = whole ? Number(whole).toLocaleString("en-IN", { maximumFractionDigits: 0 }) : "0";
   return `₹ ${grouped}${frac !== undefined ? `.${frac}` : ""}`;
+}
+const digitsOnly = (v: string) => v.replace(/[^\d.]/g, "").replace(/^(\d*\.\d*).*$/, "$1");
+
+/** What the public tender page would receive for what is typed in the form (nothing is saved). */
+function previewOf(f: Form): PublicTender {
+  const more: Record<string, string | number> = {};
+  for (const k of EXTRA_KEYS) if (f[k as ExtraKey]) more[k] = f[k as ExtraKey];
+  const n = (v: string) => (v ? Number(v) : null);
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    id: 0,
+    slug: "preview",
+    title: f.title.trim() || "(No title yet)",
+    reference_no: f.reference_no || null,
+    organization: f.organization || null,
+    category: f.category || null,
+    state: f.state || null,
+    city: f.city || null,
+    location: [f.city, f.state].filter(Boolean).join(", ") || null,
+    value_inr: n(f.value_inr),
+    summary: f.summary || null,
+    published_at: `${f.published_date || today}T12:00:00Z`,
+    issuer_published_date: f.issuer_published_date || null,
+    closing_date: f.closing_date || null,
+    status: "open",
+    submission_mode: "external",
+    amended_at: null,
+    amendment_count: 0,
+    eligibility: f.eligibility || null,
+    clarification_deadline: f.clarification_deadline || null,
+    site_visit_date: f.site_visit_date || null,
+    online_bid_date: f.online_bid_date || null,
+    offline_bid_date: f.offline_bid_date || null,
+    opening_time: f.opening_time || null,
+    closing_time: f.closing_time || null,
+    etender_url: f.etender_url || null,
+    bid_security: f.bid_security || null,
+    official_url: f.official_url || null,
+    required_documents: f.required_documents.split(/\r?\n/).map((d) => d.trim()).filter(Boolean),
+    more,
+  };
+}
+
+/** One collapsible section of the form: a header with a chevron; the fields show when it is open. */
+function Section({ title, hint, open, onToggle, children, id }: { title: string; hint: string; open: boolean; onToggle: () => void; children: ReactNode; id: string }) {
+  return (
+    <section className="rounded-md border border-slate-200">
+      <button type="button" id={`tender-section-${id}`} aria-expanded={open} aria-controls={`tender-panel-${id}`} onClick={onToggle} className="flex w-full items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2.5 text-left hover:bg-slate-100">
+        <span>
+          <span className="block text-sm font-semibold text-slate-900">{title}</span>
+          <span className="block text-xs text-slate-500">{hint}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div id={`tender-panel-${id}`} role="region" aria-labelledby={`tender-section-${id}`} className="grid gap-3 border-t border-slate-200 p-3 sm:grid-cols-2">
+          {children}
+        </div>
+      )}
+    </section>
+  );
 }
 
 /**
@@ -82,6 +172,8 @@ export default function TenderAdmin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [open, setOpen] = useState<string[]>(["basic", "dates"]); // the sections shown open
+  const [preview, setPreview] = useState(false);
   // Filters of the list below (applied on this page, to the tenders already loaded).
   const [search, setSearch] = useState("");
   const [fCategory, setFCategory] = useState("");
@@ -95,7 +187,7 @@ export default function TenderAdmin() {
       if (fCategory && t.category !== fCategory) return false;
       if (fOrganization && t.organization !== fOrganization) return false;
       if (!terms.length) return true;
-      const hay = [t.title, t.reference_no, t.organization, t.category, t.city, t.state, t.summary].filter(Boolean).join(" ").toLowerCase();
+      const hay = [t.title, t.reference_no, t.organization, t.category, t.city, t.state, t.summary, t.detail.tender_id].filter(Boolean).join(" ").toLowerCase();
       return terms.every((w) => hay.includes(w));
     });
   }, [tenders, search, fCategory, fOrganization]);
@@ -115,6 +207,14 @@ export default function TenderAdmin() {
     return () => clearTimeout(t);
   }, [msg]);
 
+  // Escape closes the preview.
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPreview(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [preview]);
+
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
     setMsg(null);
@@ -123,6 +223,8 @@ export default function TenderAdmin() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         setMsg({ ok: false, text: j.error ?? "That did not work.", field: j.field });
+        const section = SECTIONS.find((s) => s.fields.includes(j.field));
+        if (section) setOpen((o) => (o.includes(section.id) ? o : [...o, section.id])); // show the section holding the wrong field
         return false;
       }
       setMsg({ ok: true, text: done });
@@ -144,7 +246,9 @@ export default function TenderAdmin() {
 
   function edit(t: Tender) {
     setEditing(t.id);
+    const extra = Object.fromEntries(EXTRA_KEYS.map((k) => [k, t.detail[k as ExtraKey] != null ? String(t.detail[k as ExtraKey]) : ""])) as Record<ExtraKey, string>;
     setForm({
+      ...extra,
       title: t.title,
       reference_no: t.reference_no ?? "",
       organization: t.organization ?? "",
@@ -178,6 +282,61 @@ export default function TenderAdmin() {
 
   const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const bad = (f: string) => (msg && !msg.ok && msg.field === f ? " border-red-400" : "");
+  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  const sec = (id: string, children: ReactNode) => {
+    const s = SECTIONS.find((x) => x.id === id)!;
+    return <Section id={id} title={s.title} hint={s.hint} open={open.includes(id)} onToggle={() => toggle(id)}>{children}</Section>;
+  };
+
+  // Field helpers: the label, the box and the red border of a refused field.
+  const label = "block text-sm font-medium text-slate-700";
+  const hint = (t: string) => <span className="font-normal text-slate-400"> ({t})</span>;
+  const text = (k: keyof Form, name: string, o: { note?: string; max?: number; placeholder?: string; wide?: boolean; type?: string } = {}) => (
+    <label className={`${label}${o.wide ? " sm:col-span-2" : ""}`}>
+      {name}{o.note && hint(o.note)}
+      <input className={input + bad(k)} type={o.type} value={form[k]} onChange={(e) => set(k, e.target.value)} maxLength={o.max ?? 200} placeholder={o.placeholder} />
+    </label>
+  );
+  const area = (k: keyof Form, name: string, o: { note?: string; max?: number; rows?: number; wide?: boolean } = {}) => (
+    <label className={`${label}${o.wide ? " sm:col-span-2" : ""}`}>
+      {name}{o.note && hint(o.note)}
+      <textarea className={input + bad(k)} rows={o.rows ?? 3} value={form[k]} onChange={(e) => set(k, e.target.value)} maxLength={o.max} />
+    </label>
+  );
+  const money = (k: keyof Form, name: string, note?: string) => (
+    <label className={label}>
+      {name}{note && hint(note)}
+      <input className={input + bad(k)} inputMode="decimal" value={rupeesShown(form[k])} onChange={(e) => set(k, digitsOnly(e.target.value))} placeholder="₹ 1,25,000" />
+    </label>
+  );
+  const pick = (k: keyof Form, name: string, options: string[], o: { note?: string; none?: string; values?: [string, string][] } = {}) => {
+    const values = o.values ?? options.map((x): [string, string] => [x, x]);
+    return (
+      <label className={label}>
+        {name}{o.note && hint(o.note)}
+        <select className={input + bad(k)} value={form[k]} onChange={(e) => set(k, e.target.value)}>
+          <option value="">{o.none ?? "Not set"}</option>
+          {values.map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+          {form[k] && !values.some(([v]) => v === form[k]) && <option value={form[k]}>{form[k]}</option>}
+        </select>
+      </label>
+    );
+  };
+  const when = (dateKey: keyof Form, timeKey: keyof Form | null, name: string, note?: string) => (
+    <div className={label}>
+      {name}{note && hint(note)}
+      {timeKey ? (
+        <DateTimeField label={name} date={form[dateKey]} time={form[timeKey]} onDate={(v) => set(dateKey, v)} onTime={(v) => set(timeKey, v)} dateInvalid={bad(dateKey) !== ""} timeInvalid={bad(timeKey) !== ""} />
+      ) : (
+        <input className={input + bad(dateKey)} type="date" value={form[dateKey]} onChange={(e) => set(dateKey, e.target.value)} />
+      )}
+    </div>
+  );
+
+  const previewTender = preview ? previewOf(form) : null;
+  const previewContact = form.contact_name || form.contact_email || form.contact_phone ? { company: form.organization || null, companySlug: null, about: null, website: null, name: form.contact_name || null, designation: form.contact_designation || null, email: form.contact_email || null, phone: form.contact_phone || null, fromProfile: false } : null;
 
   return (
     <div className="mt-6 space-y-8">
@@ -195,132 +354,173 @@ export default function TenderAdmin() {
         </div>
       )}
 
+      {previewTender && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Preview of the tender page" onClick={(e) => e.target === e.currentTarget && setPreview(false)}>
+          <div className="w-full max-w-5xl rounded-lg bg-white shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-lg border-b border-slate-200 bg-amber-50 px-4 py-2.5">
+              <p className="text-sm text-amber-900"><strong>Preview.</strong> This is how the tender page will look on bidcore.in. Nothing is saved yet.</p>
+              <button type="button" className={btn + " inline-flex items-center gap-1"} onClick={() => setPreview(false)}>
+                <X className="h-3.5 w-3.5" aria-hidden /> Close preview
+              </button>
+            </div>
+            {/* Links inside the preview do not leave the form. */}
+            <div className="px-4 py-8 sm:px-6" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) e.preventDefault(); }}>
+              <PathTrail steps={tenderPath(previewTender)} />
+              <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+                <h1 className={`max-w-3xl font-bold leading-snug text-brand-navy ${previewTender.title.length > 160 ? "text-lg sm:text-xl" : "text-2xl sm:text-3xl"}`}>{previewTender.title}</h1>
+                <StatusBadge tender={previewTender} />
+              </div>
+              <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3">
+                <div className="space-y-8 lg:col-span-2">
+                  <section>
+                    <h2 className="text-lg font-semibold text-slate-900">Scope of work</h2>
+                    <p className="mt-2 whitespace-pre-line text-slate-600">{previewTender.summary || "No scope of work is given for this tender."}</p>
+                  </section>
+                  {previewTender.eligibility && (
+                    <section>
+                      <h2 className="text-lg font-semibold text-slate-900">Eligibility requirements</h2>
+                      <p className="mt-2 whitespace-pre-line text-slate-600">{previewTender.eligibility}</p>
+                    </section>
+                  )}
+                  {previewTender.required_documents && previewTender.required_documents.length > 0 && (
+                    <section>
+                      <h2 className="text-lg font-semibold text-slate-900">Tender documents</h2>
+                      <h3 className="mt-3 text-sm font-semibold text-slate-800">Documents your quotation must include</h3>
+                      <ul className="mt-1 list-disc pl-5 text-sm text-slate-600">
+                        {previewTender.required_documents.map((r) => (
+                          <li key={r}>{r}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                </div>
+                <aside className="space-y-6">
+                  <TenderFacts groups={tenderFacts(previewTender)} />
+                  {previewContact && <TenderContact contact={previewContact} />}
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit tender" : "Add a tender"}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit tender" : "Add a tender"}</h2>
+          <div className="flex gap-3 text-xs">
+            <button type="button" className="font-medium text-slate-600 hover:underline" onClick={() => setOpen(SECTIONS.map((s) => s.id))}>Expand all</button>
+            <button type="button" className="font-medium text-slate-600 hover:underline" onClick={() => setOpen([])}>Collapse all</button>
+          </div>
+        </div>
         {tenders.find((t) => t.id === editing)?.origin === "software" && (
           <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
             This tender was published from the BidcoreAI software. Your changes show on the website now, but if the tender is published again from the software, the software&apos;s version replaces them.
           </p>
         )}
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Title *
-            <textarea className={input + bad("title")} rows={2} value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={600} required />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Reference number
-            <input className={input} value={form.reference_no} onChange={(e) => set("reference_no", e.target.value)} maxLength={120} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Organisation
-            <input className={input} value={form.organization} onChange={(e) => set("organization", e.target.value)} maxLength={200} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Category
-            <input className={input} value={form.category} onChange={(e) => set("category", e.target.value)} maxLength={100} placeholder="Roads & Highways" />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Government or private <span className="font-normal text-slate-400">(used by the filter on the Tenders page)</span>
-            <select className={input + bad("tender_type")} value={form.tender_type} onChange={(e) => set("tender_type", e.target.value)}>
-              <option value="">Not set (judged from issuer and links)</option>
-              <option value="government">Government</option>
-              <option value="psu">Government/PSUs</option>
-              <option value="private">Private</option>
-            </select>
-          </label>
-          <div className="block text-sm font-medium text-slate-700">
-            Closing date and time <span className="font-normal text-slate-400">(last day and time to submit the bid, 24-hour, India time)</span>
-            <DateTimeField label="Closing" date={form.closing_date} time={form.closing_time} onDate={(v) => set("closing_date", v)} onTime={(v) => set("closing_time", v)} dateInvalid={bad("closing_date") !== ""} timeInvalid={bad("closing_time") !== ""} />
-          </div>
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            E-tender submission web link <span className="font-normal text-slate-400">(where the bid is submitted online)</span>
-            <input className={input + bad("etender_url")} value={form.etender_url} onChange={(e) => set("etender_url", e.target.value)} placeholder="https://mahatenders.gov.in" maxLength={500} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Published by government / issuer on <span className="font-normal text-slate-400">(date on the notice)</span>
-            <input className={input + bad("issuer_published_date")} type="date" value={form.issuer_published_date} onChange={(e) => set("issuer_published_date", e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Published on bidcore.in <span className="font-normal text-slate-400">(empty = today)</span>
-            <input className={input + bad("published_date")} type="date" value={form.published_date} onChange={(e) => set("published_date", e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            RFI / clarification due date
-            <input className={input + bad("clarification_deadline")} type="date" value={form.clarification_deadline} onChange={(e) => set("clarification_deadline", e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Site visit date
-            <input className={input + bad("site_visit_date")} type="date" value={form.site_visit_date} onChange={(e) => set("site_visit_date", e.target.value)} />
-          </label>
-          <div className="block text-sm font-medium text-slate-700">
-            Bid opening date and time <span className="font-normal text-slate-400">(24-hour, India time)</span>
-            <DateTimeField label="Bid opening" date={form.online_bid_date} time={form.opening_time} onDate={(v) => set("online_bid_date", v)} onTime={(v) => set("opening_time", v)} dateInvalid={bad("online_bid_date") !== ""} timeInvalid={bad("opening_time") !== ""} />
-          </div>
-          <label className="block text-sm font-medium text-slate-700">
-            Offline bid submission date <span className="font-normal text-slate-400">(physical documents)</span>
-            <input className={input + bad("offline_bid_date")} type="date" value={form.offline_bid_date} onChange={(e) => set("offline_bid_date", e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Bid security <span className="font-normal text-slate-400">(as the notice states it)</span>
-            <input className={input} value={form.bid_security} onChange={(e) => set("bid_security", e.target.value)} maxLength={300} placeholder="Original Bank Guarantee against Bid Security" />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            State
-            <input className={input} value={form.state} onChange={(e) => set("state", e.target.value)} maxLength={100} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            City
-            <input className={input} value={form.city} onChange={(e) => set("city", e.target.value)} maxLength={120} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Estimated value (rupees)
-            <input className={input + bad("value_inr")} inputMode="decimal" value={rupeesShown(form.value_inr)} onChange={(e) => set("value_inr", e.target.value.replace(/[^\d.]/g, "").replace(/^(\d*\.\d*).*$/, "$1"))} placeholder="₹ 1,25,00,000" />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Official notice (web address)
-            <input className={input + bad("official_url")} value={form.official_url} onChange={(e) => set("official_url", e.target.value)} placeholder="https://" maxLength={500} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Summary
-            <textarea className={input} rows={3} value={form.summary} onChange={(e) => set("summary", e.target.value)} maxLength={8000} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Eligibility
-            <textarea className={input} rows={3} value={form.eligibility} onChange={(e) => set("eligibility", e.target.value)} maxLength={4000} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Documents to submit <span className="font-normal text-slate-400">(one per line)</span>
-            <textarea className={input} rows={3} value={form.required_documents} onChange={(e) => set("required_documents", e.target.value)} />
-          </label>
+        <div className="mt-3 space-y-2">
+          {sec("basic", (
+            <>
+              <label className={`${label} sm:col-span-2`}>
+                Title *
+                <textarea className={input + bad("title")} rows={2} value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={600} />
+              </label>
+              {text("reference_no", "Reference number", { max: 120 })}
+              {text("tender_id", "Tender ID", { max: 120, note: "the portal's own ID" })}
+              {pick("procurement_type", "Tender type", TENDER_TYPES)}
+              {pick("tender_category", "Tender category", TENDER_CATEGORIES)}
+              {pick("contract_type", "Type of contract", CONTRACT_TYPES)}
+              {text("opportunity_type", "Opportunity type", { max: 60, placeholder: "Direct Bid" })}
+              {text("category", "Work category", { max: 100, placeholder: "Roads & Highways" })}
+              {pick("tender_type", "Government or private", [], { note: "used by the filter on the Tenders page", none: "Not set (judged from issuer and links)", values: [["government", "Government"], ["psu", "Government/PSUs"], ["private", "Private"]] })}
+            </>
+          ))}
+          {sec("org", (
+            <>
+              {text("organization", "Organisation", { max: 200, note: "issued by" })}
+              {text("department", "Department", { max: 200 })}
+              {text("organisation_chain", "Organisation chain", { max: 300, wide: true, placeholder: "Ministry of Road Transport and Highways || NHAI || PIU Nagpur" })}
+              {text("inviting_authority_name", "Inviting authority name", { max: 200, wide: true })}
+              {area("inviting_authority_address", "Inviting authority address", { max: 400, rows: 2, wide: true })}
+            </>
+          ))}
+          {sec("work", (
+            <>
+              {area("summary", "Scope of work / summary", { max: 8000, wide: true })}
+              {money("value_inr", "Estimated value (rupees)")}
+              {text("completion_period", "Completion period", { max: 100, placeholder: "18 months" })}
+              {text("bid_validity_days", "Bid validity", { max: 4, note: "days", placeholder: "90" })}
+            </>
+          ))}
+          {sec("location", (
+            <>
+              {text("country", "Country", { max: 60, placeholder: "India" })}
+              {text("state", "State", { max: 100 })}
+              {text("district", "District", { max: 100 })}
+              {text("city", "City", { max: 120 })}
+              {text("pincode", "PIN code", { max: 6, placeholder: "400001" })}
+              {text("work_location", "Work location / site", { max: 300, wide: true, note: "village, stretch or site" })}
+            </>
+          ))}
+          {sec("dates", (
+            <>
+              {when("issuer_published_date", null, "Published by government / issuer on", "date on the notice")}
+              {when("published_date", null, "Published on bidcore.in", "empty = today")}
+              {when("doc_download_start", "doc_download_start_time", "Download documents from", "24-hour, India time")}
+              {when("doc_download_end", "doc_download_end_time", "Download documents until", "24-hour, India time")}
+              {when("clarification_start", "clarification_start_time", "Clarification start", "24-hour, India time")}
+              {when("clarification_deadline", null, "RFI / clarification due date")}
+              {when("site_visit_date", "site_visit_time", "Pre-bid meeting", "24-hour, India time")}
+              {text("pre_bid_venue", "Pre-bid meeting venue", { max: 300 })}
+              {when("bid_submission_start", "bid_submission_start_time", "Bid submission start", "24-hour, India time")}
+              {when("closing_date", "closing_time", "Closing date and time", "last day and time to submit the bid, 24-hour, India time")}
+              {when("online_bid_date", "opening_time", "Bid opening date and time", "24-hour, India time")}
+              {when("offline_bid_date", null, "Offline bid submission date", "physical documents")}
+            </>
+          ))}
+          {sec("fees", (
+            <>
+              {money("tender_fee", "Tender fee")}
+              {pick("payment_mode", "Payment mode", PAYMENT_MODES)}
+              {money("emd_amount", "EMD amount", "earnest money deposit")}
+              {pick("emd_exemption", "EMD exemption allowed", [], { values: [["yes", "Yes"], ["no", "No"]] })}
+              {money("bid_security_amount", "Bid security amount")}
+              {text("bid_security", "Bid security, as the notice states it", { max: 300, placeholder: "Original Bank Guarantee against Bid Security" })}
+              {text("bid_security_form", "Form of EMD / bid security", { max: 200, placeholder: "Bank guarantee, DD, e-payment" })}
+              {money("performance_security", "Performance security")}
+            </>
+          ))}
+          {sec("docs", (
+            <>
+              {text("number_of_covers", "Number of covers", { max: 1, placeholder: "2" })}
+              {text("cover_type", "Cover type", { max: 100, placeholder: "Technical and Financial" })}
+              {area("eligibility", "Eligibility")}
+              {area("required_documents", "Documents to submit", { note: "one per line" })}
+            </>
+          ))}
+          {sec("links", (
+            <>
+              {text("official_url", "Official notice (web address)", { max: 500, placeholder: "https://", wide: true })}
+              {text("etender_url", "E-tender submission web link", { max: 500, wide: true, note: "where the bid is submitted online", placeholder: "https://mahatenders.gov.in" })}
+            </>
+          ))}
+          {sec("contact", (
+            <>
+              <p className="text-xs text-slate-500 sm:col-span-2">
+                Whom to contact, mainly for private tenders. Everyone viewing the tender sees it. Left empty, a private tender shows the profile of the listed company with the same name as the organisation (see Companies).
+              </p>
+              {text("contact_name", "Contact person", { max: 120 })}
+              {text("contact_designation", "Designation", { max: 100 })}
+              {text("contact_email", "Contact email", { max: 200, type: "email" })}
+              {text("contact_phone", "Contact phone", { max: 40, type: "tel", placeholder: "+91" })}
+            </>
+          ))}
         </div>
-        <fieldset className="mt-5 border-t border-slate-200 pt-4">
-          <legend className="sr-only">Contact for this tender</legend>
-          <h3 className="text-sm font-semibold text-slate-900">Contact for this tender</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Whom to contact, mainly for private tenders. Everyone viewing the tender sees it. Left empty, a private tender shows the profile of the listed company with the same name as the organisation (see Companies).
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Contact person
-              <input className={input} value={form.contact_name} onChange={(e) => set("contact_name", e.target.value)} maxLength={120} />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Designation
-              <input className={input} value={form.contact_designation} onChange={(e) => set("contact_designation", e.target.value)} maxLength={100} />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Contact email
-              <input className={input + bad("contact_email")} type="email" value={form.contact_email} onChange={(e) => set("contact_email", e.target.value)} maxLength={200} />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Contact phone
-              <input className={input + bad("contact_phone")} type="tel" value={form.contact_phone} onChange={(e) => set("contact_phone", e.target.value)} maxLength={40} placeholder="+91" />
-            </label>
-          </div>
-        </fieldset>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <button type="submit" disabled={busy} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
             {editing ? "Save changes" : "Add tender"}
+          </button>
+          <button type="button" className={btn + " inline-flex items-center gap-1.5 px-4 py-2 text-sm"} onClick={() => setPreview(true)}>
+            <Eye className="h-4 w-4" aria-hidden /> Preview
           </button>
           {editing && (
             <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); setMsg(null); }}>

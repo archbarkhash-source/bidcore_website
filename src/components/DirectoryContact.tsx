@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, MapPin, Phone, User } from "lucide-react";
-import { useSession } from "@/lib/use-session";
+import { useSessionInfo } from "@/lib/use-session";
 
 export interface MaskedContact {
   phone: string | null;
@@ -21,8 +21,8 @@ interface RealContact extends MaskedContact {
 // Contact block of a Bidcore directory company. Visitors see the masked copy from the public API (blurred); a signed-in member sees the real values, which
 // are fetched separately and never part of the cached page.
 export default function DirectoryContact({ slug, masked }: { slug: string; masked: MaskedContact }) {
-  const session = useSession();
-  const signedIn = Boolean(session);
+  const { user: session, admin } = useSessionInfo();
+  const signedIn = Boolean(session) || admin; // the signed-in website admin sees the contact like a signed-in member
   const [opened, setOpened] = useState<RealContact | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -80,7 +80,7 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
         )}
       </ul>
 
-      {!real && session === null && (
+      {!real && session === null && !admin && (
         <div className="mt-4 rounded-md bg-slate-50 p-3 text-sm text-slate-600">
           <Link href={`/sign-in?intent=contacts&next=${encodeURIComponent(next)}`} className="font-semibold text-brand-accent hover:underline">
             Sign up free to view contact
