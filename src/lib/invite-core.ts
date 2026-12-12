@@ -1,5 +1,4 @@
 // The rules of inviting someone to Tender Connect from a member's own network (e-mail, WhatsApp, LinkedIn or a plain link). No database here.
-import { createHash, createHmac } from "node:crypto";
 import { isBusinessEmail, isValidEmail } from "@/lib/email-domain";
 
 export const INVITE_EMAILS_PER_SEND = 10;
@@ -47,12 +46,6 @@ export function parseInviteEmails(input: unknown, own: string): Parsed {
 }
 
 export const cleanNote = (v: unknown): string => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, INVITE_NOTE_MAX) : "");
-
-/** Only a hash of an invited address is kept (to stop repeats and to honour "no more invitations"), never the address. */
-export const emailHash = (email: string, secret: string): string => createHmac("sha256", secret).update(`invite:${email.trim().toLowerCase()}`).digest("hex");
-/** The token in the "no more invitations" link of an e-mail: it proves the link was made by this site for this address. */
-export const optOutToken = (email: string, secret: string): string => createHash("sha256").update(`${emailHash(email, secret)}:stop:${secret}`).digest("hex").slice(0, 32);
-export const optOutHashFromToken = (hash: string, token: string, secret: string): boolean => createHash("sha256").update(`${hash}:stop:${secret}`).digest("hex").slice(0, 32) === token;
 
 /** The message that goes out on WhatsApp / LinkedIn / by e-mail, the same words everywhere. */
 export function inviteText(o: { name: string; company: string; link: string; note?: string }): string {

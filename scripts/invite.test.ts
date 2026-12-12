@@ -1,7 +1,8 @@
 // Inviting people to Tender Connect from a member's own network. Run with the other tests.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailHash, inviteLink, inviteText, isInviteCode, newInviteCode, optOutHashFromToken, optOutToken, parseInviteEmails, shareLinks } from "../src/lib/invite-core";
+import { inviteLink, inviteText, isInviteCode, newInviteCode, parseInviteEmails, shareLinks } from "../src/lib/invite-core";
+import { emailHash, optOutHashFromToken, optOutToken } from "../src/lib/invite-hash";
 
 test("an invite code is eight readable characters and the link carries it", () => {
   for (let i = 0; i < 100; i++) assert.ok(isInviteCode(newInviteCode()));

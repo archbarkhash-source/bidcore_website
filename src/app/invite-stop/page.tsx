@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { emailHash, optOutHashFromToken } from "@/lib/invite-core";
+import { emailHash, optOutHashFromToken } from "@/lib/invite-hash";
 import { optOut } from "@/lib/invites";
 
 export const dynamic = "force-dynamic";

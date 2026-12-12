@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { directoryTypeFor, normaliseWebsite, publicContact, searchPartner, slugify, typesFound, type MaskedContact } from "@/lib/directory-core";
 import { DIRECTORY_SCHEMA_SQL } from "@/lib/directory-schema";
+import { ensureSchema } from "@/lib/schema-version";
 import { COUNTRIES } from "@/lib/roles";
 import { PIN_SQL, citiesWithin, cleanRadius, pincodeSearch } from "@/lib/pincode-core";
 import { maskGstin, maskUdyam, type BusinessDetails } from "@/lib/company-profile-core";
@@ -353,11 +354,8 @@ export async function revealDirectoryContact(slug: string, memberId: string | nu
   }
 }
 
-let tablesReady = false;
 export async function ensureTables() {
-  if (tablesReady) return;
-  for (const sql of DIRECTORY_SCHEMA_SQL) await db.$executeRawUnsafe(sql);
-  tablesReady = true;
+  await ensureSchema("directory", DIRECTORY_SCHEMA_SQL);
 }
 
 /** The address of a member's own public directory page, or null when the company is not listed. */

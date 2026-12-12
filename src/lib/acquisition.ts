@@ -2,6 +2,7 @@
 // profiles and Tender Connect accounts by period and channel. Days are Indian days (Asia/Kolkata). Tables are created on first use (not in prisma/schema.prisma on purpose).
 import "server-only";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema-version";
 import { ensureTables } from "@/lib/directory";
 import { ensureSoftwareTables } from "@/lib/software-gateway";
 import { completionReport } from "@/lib/admin-completion";
@@ -36,15 +37,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS invite_emails (id SERIAL PRIMARY KEY, inviter_id TEXT NOT NULL, email_hash TEXT NOT NULL, sent_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS invite_joins (user_id TEXT PRIMARY KEY, code TEXT NOT NULL, inviter_id TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS profile_requests (company_key TEXT PRIMARY KEY, last_sent_at TIMESTAMPTZ NOT NULL DEFAULT now(), times INTEGER NOT NULL DEFAULT 1)`,
+  // companies that were added before they had a date: a member's company is dated by the member's sign-up (the closest record there is)
+  `UPDATE directory_companies d SET created_at = (u."createdAt" AT TIME ZONE 'UTC') FROM users u WHERE d.key = 'member:' || u.id AND d.created_at IS NULL`,
 ];
-let ready = false;
 async function ensure() {
   await ensureTables();
-  if (ready) return;
-  for (const sql of SCHEMA) await db.$executeRawUnsafe(sql);
-  // companies that were added before they had a date: a member's company is dated by the member's sign-up (the closest record there is)
-  await db.$executeRawUnsafe(`UPDATE directory_companies d SET created_at = (u."createdAt" AT TIME ZONE 'UTC') FROM users u WHERE d.key = 'member:' || u.id AND d.created_at IS NULL`);
-  ready = true;
+  await ensureSchema("acquisition", SCHEMA);
 }
 
 /** A new member: remember how they arrived. `platform` is "tender_connect" when they signed up for Tender Connect, else "website". Never fails the sign-up. */
@@ -252,13 +250,12 @@ export interface Details {
   funnel: { signups: number; withProfile: number; tenderConnect: number; verified: number }; // of the members who joined in the period
 }
 
-const COLUMNS = ["landing", "host", "campaign", "device", "browser", "os", "country", "region", "city", "signup_page"] as const;
 
 export async function acquisitionDetails(period: Period): Promise<Details> {
   await ensure();
   await safe(ensureSoftwareTables(), undefined);
   const s = START(period);
-  const top = (col: (typeof COLUMNS)[number], coalesce = "") =>
+  const top = (col: "landing" | "host" | "campaign" | "device" | "browser" | "os" | "country" | "region" | "city" | "signup_page", coalesce = "") =>
     safe(
       db.$queryRawUnsafe<{ value: string; n: bigint }[]>(
         `SELECT COALESCE(NULLIF(${coalesce || `sr.${col}`}, ''), '(not known)') AS value, COUNT(*) AS n FROM users u JOIN signup_sources sr ON sr.user_id = u.id WHERE (u."createdAt" AT TIME ZONE 'UTC') >= ${s} GROUP BY 1 ORDER BY n DESC, 1 LIMIT 10`,

@@ -3,6 +3,7 @@
 // touches. Every change is written to `site_admin_audit`. Rules that need no database are in admin-tenders-core.ts.
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema-version";
 import { allowedActions, mergeDetail, originOf, publishedAtOf, slugify, type Extra, type TenderInput } from "@/lib/admin-tenders-core";
 
 const SCHEMA_SQL = [
@@ -48,11 +49,8 @@ const SCHEMA_SQL = [
   `CREATE INDEX IF NOT EXISTS site_admin_login_at ON site_admin_login (at)`,
 ];
 
-let ready = false;
 async function ensure() {
-  if (ready) return;
-  for (const sql of SCHEMA_SQL) await db.$executeRawUnsafe(sql);
-  ready = true;
+  await ensureSchema("admin_tenders", SCHEMA_SQL);
 }
 
 export class AdminError extends Error {

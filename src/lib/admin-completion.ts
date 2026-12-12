@@ -2,10 +2,12 @@
 // and remembered, so a company is not asked again within REQUEST_GAP_DAYS. An address that asked for no more e-mails (invite_optout) is never written to.
 import "server-only";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema-version";
 import { ensureTables } from "@/lib/directory";
 import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { sendMail } from "@/lib/mail";
-import { emailHash, inviteLink, optOutToken, parseInviteEmails, cleanNote } from "@/lib/invite-core";
+import { inviteLink, parseInviteEmails, cleanNote } from "@/lib/invite-core";
+import { emailHash, optOutToken } from "@/lib/invite-hash";
 import { withSrc } from "@/lib/acquisition-core";
 import { completion, REQUESTS_PER_SEND, REQUEST_GAP_DAYS, type Completion, type Tip } from "@/lib/profile-completion-core";
 import { compareCompanies, matchesCompany, type CompanyFilter } from "@/lib/admin-companies-core";
@@ -20,12 +22,9 @@ const SCHEMA = [
    )`,
   `CREATE TABLE IF NOT EXISTS invite_optout (email_hash TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];
-let ready = false;
 async function ensure() {
   await ensureTables();
-  if (ready) return;
-  for (const sql of SCHEMA) await db.$executeRawUnsafe(sql);
-  ready = true;
+  await ensureSchema("admin_completion", SCHEMA);
 }
 
 interface Row {

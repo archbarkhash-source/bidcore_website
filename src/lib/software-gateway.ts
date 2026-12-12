@@ -6,6 +6,7 @@ import "server-only";
 // - Every call (accepted or refused) is written to software_api_log; the rate limits count those rows, so they hold across Vercel's many instances.
 // Tables are created on first use (like the directory tables) and are not in prisma/schema.prisma on purpose.
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema-version";
 import { ensureTables as ensureDirectoryTables } from "@/lib/directory";
 import {
   DIRECTORY_PAGE_MAX,
@@ -30,11 +31,8 @@ import { TC_SCHEMA_SQL } from "@/lib/tc-schema";
 import { NI_SCHEMA_SQL } from "@/lib/ni-schema";
 import { featuresOf } from "@/lib/ni-core";
 
-let ready = false;
 export async function ensureSoftwareTables() {
-  if (ready) return;
-  for (const sql of [...SOFTWARE_SCHEMA_SQL, ...TC_SCHEMA_SQL, ...NI_SCHEMA_SQL]) await db.$executeRawUnsafe(sql);
-  ready = true;
+  await ensureSchema("software", [...SOFTWARE_SCHEMA_SQL, ...TC_SCHEMA_SQL, ...NI_SCHEMA_SQL]);
 }
 
 export interface Refusal {

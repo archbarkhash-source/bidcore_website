@@ -2,16 +2,10 @@
 // Invited addresses are kept only as keyed hashes: enough to stop repeats and to honour "no more invitations", never a list of other people's e-mail addresses.
 import "server-only";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/schema-version";
 import { sendMail } from "@/lib/mail";
-import {
-  INVITE_EMAILS_PER_DAY,
-  emailHash,
-  inviteLink,
-  inviteText,
-  isInviteCode,
-  newInviteCode,
-  optOutToken,
-} from "@/lib/invite-core";
+import { INVITE_EMAILS_PER_DAY, inviteLink, inviteText, isInviteCode, newInviteCode } from "@/lib/invite-core";
+import { emailHash, optOutToken } from "@/lib/invite-hash";
 import { withSrc } from "@/lib/acquisition-core";
 
 const secret = () => process.env.SESSION_SECRET || "bidcore";
@@ -42,11 +36,8 @@ const SCHEMA = [
    )`,
   `CREATE INDEX IF NOT EXISTS invite_joins_inviter ON invite_joins (inviter_id)`,
 ];
-let ready = false;
 async function ensure() {
-  if (ready) return;
-  for (const sql of SCHEMA) await db.$executeRawUnsafe(sql);
-  ready = true;
+  await ensureSchema("invites", SCHEMA);
 }
 
 /** The member's own invite code; made the first time it is asked for. */
