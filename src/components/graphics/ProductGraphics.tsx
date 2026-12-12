@@ -199,7 +199,7 @@ export function CardArt({ product }: { product: string }) {
       <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-t-lg bg-black">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,rgba(249,115,22,0.16),transparent_60%)]" />
         {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
-        <img src={logo} alt="" width={128} height={128} className="relative h-32 w-32" />
+        <img src={logo} alt="" width={132} height={132} className="relative h-[132px] w-[132px]" />
       </div>
     );
   const Icon = { "tender-connect": FileText, "tender-management": FileSearch, "project-management": CalendarClock, procurement: PackageCheck, "site-management": HardHat, "all-in-one": CalendarClock }[product] ?? FileText;

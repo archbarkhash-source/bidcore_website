@@ -453,7 +453,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       lead: "Scale is the takeoff product. Scale+ is takeoff and cost estimating: it adds the cost models and rates that price what you measure.",
       items: [
         {
-          logo: "/images/products/scale.webp",
+          logo: "/images/products/scale-v2.webp",
           name: "Scale",
           tagline: "Takeoff",
           definition:
@@ -461,7 +461,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
           bestFor: "Estimators, quantity surveyors and subcontractors who need accurate quantities and do their pricing elsewhere.",
         },
         {
-          logo: "/images/products/scale-plus.webp",
+          logo: "/images/products/scale-plus-v2.webp",
           name: "Scale+",
           tagline: "Takeoff and cost estimating",
           definition:

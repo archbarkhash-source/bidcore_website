@@ -545,7 +545,7 @@ function SoftwareLinks() {
           {SOFTWARE.map((s) => (
             <li key={s.name}>
               <Link href={s.href} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 transition hover:border-orange-300 hover:shadow-md">
-                <Image src={s.logo} alt={`${s.name} logo`} width={72} height={72} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-2xl" />
+                <Image src={s.logo} alt={`${s.name} logo`} width={96} height={96} className="h-24 w-24 shrink-0 rounded-[20px]" />
                 <span className="flex-1">
                   <span className="block font-bold text-brand-navy">{s.name}</span>
                   <span className="block text-sm text-slate-600">{s.text}</span>

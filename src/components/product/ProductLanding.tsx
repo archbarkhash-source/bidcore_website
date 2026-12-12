@@ -67,9 +67,9 @@ function Hero({ page }: { page: ProductPage }) {
           </div>
           <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
             {productLogo(page.slug) ? (
-              <span className="mb-5 flex items-center gap-4 sm:gap-5">
+              <span className="mb-5 mt-6 flex items-center gap-4 sm:gap-5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
-                <img src={productLogo(page.slug)!} alt="" width={128} height={128} className="h-24 w-24 shrink-0 rounded-2xl border border-white/20 shadow-lg shadow-black/30 sm:h-32 sm:w-32" />
+                <img src={productLogo(page.slug)!} alt="" width={132} height={132} className="h-[132px] w-[132px] shrink-0 rounded-[28px] border border-white/20 shadow-lg shadow-black/30" />
                 <span className="text-3xl font-bold tracking-tight text-white sm:text-5xl">{page.name}</span>
               </span>
             ) : (
@@ -143,7 +143,7 @@ function Editions({ editions }: { editions: NonNullable<ProductPage["editions"]>
             <div key={e.name} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
-                <img src={e.logo} alt={`${e.name} logo`} width={80} height={80} className="h-20 w-20 shrink-0 rounded-2xl" />
+                <img src={e.logo} alt={`${e.name} logo`} width={96} height={96} className="h-24 w-24 shrink-0 rounded-[20px]" />
                 <div>
                   <h3 className="text-2xl font-bold text-brand-navy">{e.name}</h3>
                   <p className="text-sm font-medium text-amber-700">{e.tagline}</p>
