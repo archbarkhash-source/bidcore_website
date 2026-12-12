@@ -20,6 +20,9 @@ function state(i: WebInvitation): { text: string; tone: string } {
   return { text: "Invited, not opened", tone: "text-slate-600" };
 }
 
+const mb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+
 const RESULT_TEXT: Record<string, string> = {
   sent: "invited",
   pending: "e-mail being sent",
@@ -42,6 +45,7 @@ export default function TenderDetail({ initial, mayWrite }: { initial: WebTender
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
   const invitedIds = new Set(t.invitations.map((i) => i.companyId));
   const open = t.status === "open";
 
@@ -103,6 +107,51 @@ export default function TenderDetail({ initial, mayWrite }: { initial: WebTender
     }
   }
 
+  async function uploadFiles(list: FileList | null) {
+    if (!list?.length) return;
+    setError("");
+    setMsg("");
+    setBusy("upload");
+    try {
+      for (const file of Array.from(list)) {
+        setProgress(`Uploading ${file.name}...`);
+        const buf = await file.arrayBuffer();
+        const sha256 = hex(await crypto.subtle.digest("SHA-256", buf));
+        const begin = await fetch(`/api/workspace/tenders/${t.id}/files`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, mime: file.type || "application/octet-stream", size: file.size, sha256 }),
+        });
+        const b = await begin.json().catch(() => ({}));
+        if (!begin.ok) throw new Error(`${file.name}: ${b.error ?? "could not be uploaded."}`);
+        if (!b.existing) {
+          for (let i = 0; i < b.chunks; i++) {
+            setProgress(`Uploading ${file.name} (${i + 1} of ${b.chunks})...`);
+            const put = await fetch(`/api/workspace/files/${b.fileId}/chunks/${i}`, { method: "PUT", body: buf.slice(i * b.chunkBytes, Math.min((i + 1) * b.chunkBytes, buf.byteLength)) });
+            if (!put.ok) throw new Error(`${file.name}: ${((await put.json().catch(() => ({}))) as { error?: string }).error ?? "a piece did not arrive."}`);
+          }
+          const done = await fetch(`/api/workspace/files/${b.fileId}/complete`, { method: "POST" });
+          if (!done.ok) throw new Error(`${file.name}: ${((await done.json().catch(() => ({}))) as { error?: string }).error ?? "did not arrive complete. Upload it again."}`);
+        }
+      }
+      setMsg("Documents uploaded.");
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setProgress("");
+      setBusy("");
+    }
+  }
+
+  async function removeFile(id: string, name: string) {
+    if (!confirm(`Remove ${name} from this tender?`)) return;
+    setError("");
+    const r = await fetch(`/api/workspace/files/${id}`, { method: "DELETE" });
+    if (!r.ok) setError(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "The file could not be removed.");
+    else router.refresh();
+  }
+
   const quoted = t.invitations.filter((i) => i.bid && i.bid.amount != null).sort((a, b) => (a.bid!.amount as number) - (b.bid!.amount as number));
   const lowest = quoted[0]?.bid?.amount ?? null;
 
@@ -128,6 +177,35 @@ export default function TenderDetail({ initial, mayWrite }: { initial: WebTender
       {msg && <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</p>}
 
       <section>
+        <h2 className="text-lg font-semibold text-slate-900">Tender documents</h2>
+        <p className="mt-1 text-sm text-slate-600">BOQ, drawings and specifications. Invited contractors download them from their private link. PDF, Word, Excel, CSV, text, ZIP and images, up to 15 MB each (40 MB in all).</p>
+        {t.files.length > 0 && (
+          <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+            {t.files.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                <a href={`/api/workspace/files/${f.id}`} className="font-medium text-brand-accent hover:underline">{f.name}</a>
+                <span className="text-slate-500">
+                  {mb(f.size)}
+                  {open && mayWrite && (
+                    <button type="button" onClick={() => removeFile(f.id, f.name)} className="ml-3 text-red-600 hover:underline">Remove</button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {open && mayWrite && (
+          <div className="mt-3">
+            <label className={`inline-block rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 ${busy === "upload" ? "opacity-60" : "cursor-pointer hover:border-slate-400"}`}>
+              {busy === "upload" ? "Uploading..." : "Add documents"}
+              <input type="file" multiple disabled={busy === "upload"} className="sr-only" onChange={(e) => { void uploadFiles(e.target.files); e.target.value = ""; }} />
+            </label>
+            {progress && <span className="ml-3 text-sm text-slate-600">{progress}</span>}
+          </div>
+        )}
+      </section>
+
+      <section>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">Quotations</h2>
           <button type="button" onClick={() => router.refresh()} className="text-sm font-medium text-brand-accent hover:underline">Refresh</button>
@@ -145,6 +223,7 @@ export default function TenderDetail({ initial, mayWrite }: { initial: WebTender
                   <th className="px-3 py-2">Against lowest</th>
                   <th className="px-3 py-2">Lead time</th>
                   <th className="px-3 py-2">Submitted</th>
+                  <th className="px-3 py-2">Files</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,6 +237,11 @@ export default function TenderDetail({ initial, mayWrite }: { initial: WebTender
                       <td className="px-3 py-2">{n === 0 || !lowest ? "Lowest" : `+${(((a - lowest) / lowest) * 100).toFixed(1)}%`}</td>
                       <td className="px-3 py-2">{i.bid!.leadTimeWeeks != null ? `${i.bid!.leadTimeWeeks} weeks` : "-"}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{when(i.bid!.submittedAt)}</td>
+                      <td className="px-3 py-2">
+                        {i.bid!.files.length === 0 ? "-" : i.bid!.files.map((f) => (
+                          <a key={f.id} href={`/api/workspace/files/${f.id}`} className="block text-brand-accent hover:underline">{f.name}</a>
+                        ))}
+                      </td>
                     </tr>
                   );
                 })}

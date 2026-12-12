@@ -6,7 +6,8 @@ import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { ensureSoftwareTables } from "@/lib/software-gateway";
 import type { CompanyCaller } from "@/lib/tc-account";
-import { TcError, event, sendInvitations, tenderOf, upsertTender } from "@/lib/tc-gateway";
+import { TcError, beginFile, completeFile, event, fileById, putChunk, sendInvitations, tenderFiles, tenderOf, upsertTender } from "@/lib/tc-gateway";
+import { LIMITS } from "@/lib/software-licence-core";
 import { startWebAccount } from "@/lib/tc-link";
 import { parseTender, type BidPayload } from "@/lib/tc-core";
 
@@ -160,7 +161,13 @@ export interface WebInvitation {
   status: string;
   answer: string | null;
   viewedAt: string | null;
-  bid: { revision: number; submittedAt: string; amount: number | null; leadTimeWeeks: number | null; notes: string | null } | null;
+  bid: { revision: number; submittedAt: string; amount: number | null; leadTimeWeeks: number | null; notes: string | null; files: WebFile[] } | null;
+}
+
+export interface WebFile {
+  id: string;
+  name: string;
+  size: number;
 }
 
 export interface WebTenderDetail {
@@ -174,6 +181,7 @@ export interface WebTenderDetail {
   description: string | null;
   currency: string;
   dueAt: string | null;
+  files: WebFile[];
   invitations: WebInvitation[];
 }
 
@@ -189,10 +197,13 @@ export async function getTender(ctx: WebContext, id: string): Promise<WebTenderD
   );
   const invitations: WebInvitation[] = [];
   for (const i of inv) {
-    const b = await db.$queryRawUnsafe<{ revision: number; payload: BidPayload; submitted_at: Date }[]>(
-      `SELECT revision, payload, submitted_at FROM tc_bids WHERE invitation_id = $1::uuid ORDER BY revision DESC LIMIT 1`,
+    const b = await db.$queryRawUnsafe<{ id: string; revision: number; payload: BidPayload; submitted_at: Date }[]>(
+      `SELECT id::text, revision, payload, submitted_at FROM tc_bids WHERE invitation_id = $1::uuid ORDER BY revision DESC LIMIT 1`,
       i.id,
     );
+    const bf = b[0]
+      ? await db.$queryRawUnsafe<{ id: string; name: string; size: string }[]>(`SELECT id::text, name, size::text FROM tc_files WHERE bid_id = $1::uuid AND status = 'ready' ORDER BY name`, b[0].id)
+      : [];
     invitations.push({
       id: i.id,
       companyId: i.company_key,
@@ -200,11 +211,12 @@ export async function getTender(ctx: WebContext, id: string): Promise<WebTenderD
       status: i.status,
       answer: i.answer,
       viewedAt: i.viewed_at ? i.viewed_at.toISOString() : null,
-      bid: b[0] ? { revision: b[0].revision, submittedAt: b[0].submitted_at.toISOString(), amount: b[0].payload.is_bidding ? b[0].payload.base_bid : null, leadTimeWeeks: b[0].payload.lead_time_weeks ?? null, notes: b[0].payload.notes ?? null } : null,
+      bid: b[0] ? { revision: b[0].revision, submittedAt: b[0].submitted_at.toISOString(), amount: b[0].payload.is_bidding ? b[0].payload.base_bid : null, leadTimeWeeks: b[0].payload.lead_time_weeks ?? null, notes: b[0].payload.notes ?? null, files: bf.map((f) => ({ id: f.id, name: f.name, size: Number(f.size) })) } : null,
     });
   }
   const r = t[0];
-  return { id: r.id, ref: r.local_ref, title: r.title, status: r.status, projectName: r.project_name, trade: r.trade, location: r.location, description: r.description, currency: r.currency, dueAt: r.due_at ? r.due_at.toISOString() : null, invitations };
+  const files = (await tenderFiles(r.id)).map((f) => ({ id: f.id, name: f.name, size: Number(f.size) }));
+  return { files, id: r.id, ref: r.local_ref, title: r.title, status: r.status, projectName: r.project_name, trade: r.trade, location: r.location, description: r.description, currency: r.currency, dueAt: r.due_at ? r.due_at.toISOString() : null, invitations };
 }
 
 /** Sends the invitations (an e-mail with the link to the contractor portal) to directory companies. */
@@ -220,4 +232,56 @@ export async function closeTender(ctx: WebContext, tenderId: string): Promise<vo
   const n = await db.$executeRawUnsafe(`UPDATE tc_tenders SET status = 'closed', updated_at = now() WHERE id = $1::uuid AND account_id = $2::uuid AND status = 'open'`, tenderId, ctx.caller.accountId);
   if (!n) throw new TcError(404, "NO_TENDER", "Tender not found, or already closed.");
   await event({ tenantId: ctx.caller.tenantId, actor: `member:${ctx.caller.licenceId}`, event: "web_tender_closed", detail: tenderId });
+}
+
+// ---- the tender's documents (BOQ, drawings, specifications): the contractor sees them in the invitation portal
+async function ownTender(ctx: WebContext, tenderId: string) {
+  const r = await db.$queryRawUnsafe<{ id: string; tenant_id: string; status: string }[]>(`SELECT id::text, tenant_id, status FROM tc_tenders WHERE id = $1::uuid AND account_id = $2::uuid`, tenderId, ctx.caller.accountId);
+  if (!r[0]) throw new TcError(404, "NO_TENDER", "Tender not found.");
+  return r[0];
+}
+
+export async function beginTenderFile(ctx: WebContext, tenderId: string, body: unknown) {
+  needWrite(ctx);
+  const t = await ownTender(ctx, tenderId);
+  if (t.status !== "open") throw new TcError(409, "CLOSED", "This tender is closed.");
+  const r = await beginFile({ tenantId: ctx.caller.tenantId, tenderId: t.id, owner: "inviter", invitationId: null }, body);
+  return { ...r, maxBytes: LIMITS.fileBytesMax };
+}
+
+/** A file of one of the member's tenders (their own document, or a quotation attachment a contractor sent). */
+async function ownFile(ctx: WebContext, fileId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(fileId)) throw new TcError(404, "NOT_FOUND", "No such file.");
+  const f = await fileById(fileId);
+  if (!f || f.account_id !== ctx.caller.accountId) throw new TcError(404, "NOT_FOUND", "No such file.");
+  return f;
+}
+
+export async function putTenderChunk(ctx: WebContext, fileId: string, idx: number, bytes: Uint8Array) {
+  needWrite(ctx);
+  const f = await ownFile(ctx, fileId);
+  if (f.owner !== "inviter") throw new TcError(403, "FORBIDDEN", "Not your file.");
+  if (bytes.length > LIMITS.chunkBytes) throw new TcError(413, "TOO_LARGE", "A piece can be at most 4 MB.");
+  await putChunk(f, idx, bytes);
+}
+
+export async function completeTenderFile(ctx: WebContext, fileId: string) {
+  needWrite(ctx);
+  const f = await ownFile(ctx, fileId);
+  if (f.owner !== "inviter") throw new TcError(403, "FORBIDDEN", "Not your file.");
+  await completeFile(f);
+}
+
+export async function removeTenderFile(ctx: WebContext, fileId: string) {
+  needWrite(ctx);
+  const f = await ownFile(ctx, fileId);
+  if (f.owner !== "inviter") throw new TcError(403, "FORBIDDEN", "Not your file.");
+  await db.$executeRawUnsafe(`DELETE FROM tc_files WHERE id = $1::uuid`, f.id);
+}
+
+/** What a download needs: the file and one piece of it. Reading is allowed after the trial ends. */
+export async function readableFile(ctx: WebContext, fileId: string) {
+  const f = await ownFile(ctx, fileId);
+  if (f.status !== "ready" || (f.owner === "contractor" && !f.bid_id)) throw new TcError(404, "NOT_FOUND", "No such file.");
+  return f;
 }
