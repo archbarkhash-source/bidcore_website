@@ -9,18 +9,19 @@ import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { normaliseName } from "@/lib/tender-contact-core";
 import type { CompanyInput } from "@/lib/admin-companies-core";
 
-type Row = CompanyInput & { id: number; key: string; slug: string; listed: boolean; tender_hidden: boolean };
+type Row = CompanyInput & { id: number; key: string; slug: string; listed: boolean; tender_hidden: boolean; verified: boolean; verified_note: string | null };
 
 export type AdminCompany = Omit<Row, "key"> & { member: boolean };
 
-const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden";
+const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden, (admin_verified_at IS NOT NULL) AS verified, admin_verified_note AS verified_note";
 
 const toAdmin = ({ key, ...r }: Row): AdminCompany => ({ ...r, trades: r.trades ?? [], member: key.startsWith("member:") });
 
-export async function listCompanies(q: string): Promise<{ companies: AdminCompany[]; total: number }> {
+/** `verified`: true = only the verified, false = only those without the badge, null = all. */
+export async function listCompanies(q: string, verified: boolean | null = null): Promise<{ companies: AdminCompany[]; total: number }> {
   await ensureTables();
   const like = `%${q.trim().slice(0, 100)}%`;
-  const where = "name ILIKE $1 OR city ILIKE $1 OR type ILIKE $1";
+  const where = `(name ILIKE $1 OR city ILIKE $1 OR type ILIKE $1)${verified === null ? "" : verified ? " AND admin_verified_at IS NOT NULL" : " AND admin_verified_at IS NULL"}`;
   const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${where}`, like))[0]?.n ?? 0);
   const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM directory_companies WHERE ${where} ORDER BY id DESC LIMIT 100`, like);
   return { companies: rows.map(toAdmin), total };
@@ -95,6 +96,23 @@ export async function deleteCompany(id: number, admin: string): Promise<{ id: nu
   await db.$executeRawUnsafe(`DELETE FROM directory_companies WHERE id = $1`, id);
   await adminAudit(admin, "company_delete", null, toAdmin(before), null);
   return { id, name: before.name, slug: before.slug };
+}
+
+/**
+ * The Verified badge. The admin gives it after checking the company, and says how it was checked (the note is kept with the company and in the change log), so a
+ * badge always has a reason behind it. It may be given to any directory company, including one a member added, and taken away again.
+ */
+export async function setCompanyVerified(id: number, verified: boolean, note: string | null, admin: string): Promise<AdminCompany> {
+  await ensureTables();
+  const before = await get(id);
+  const rows = await db.$queryRawUnsafe<Row[]>(
+    verified
+      ? `UPDATE directory_companies SET admin_verified_at = now(), admin_verified_note = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`
+      : `UPDATE directory_companies SET admin_verified_at = NULL, admin_verified_note = NULL, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
+    ...(verified ? [id, note] : [id]),
+  );
+  await adminAudit(admin, verified ? "company_verify" : "company_unverify", null, null, { id, name: before.name, note });
+  return toAdmin(rows[0]);
 }
 
 export async function setTenderHidden(id: number, hidden: boolean, admin: string): Promise<AdminCompany> {

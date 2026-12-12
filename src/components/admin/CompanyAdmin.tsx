@@ -30,6 +30,8 @@ interface Company {
   listed: boolean;
   member: boolean;
   tender_hidden: boolean;
+  verified: boolean;
+  verified_note: string | null;
 }
 
 const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "", about: "" };
@@ -63,6 +65,7 @@ export default function CompanyAdmin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [verifying, setVerifying] = useState<{ id: number; note: string } | null>(null); // the company being verified and how it was checked
   const [profileOf, setProfileOf] = useState<{ id: number; name: string } | null>(null); // whose logo, keywords and products are open
   // The cover picture and logo chosen in the form (shrunk, sent once the company is saved), the ones the edited company already has, and its other business details (kept as they are when About changes).
   const [cover, setCover] = useState("");
@@ -361,6 +364,11 @@ export default function CompanyAdmin() {
                       <div>{c.listed ? "Public" : "Hidden"}</div>
                       <div className="text-slate-500">{c.member ? "Added by a member" : "Added by Bidcore"}</div>
                       {c.tender_hidden && <div className="font-medium text-amber-700">Kept off tenders</div>}
+                      {c.verified && (
+                        <div className="font-medium text-emerald-700" title={c.verified_note ?? undefined}>
+                          Verified{c.verified_note ? `: ${c.verified_note}` : ""}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1.5">
@@ -390,6 +398,39 @@ export default function CompanyAdmin() {
                           ) : (
                             <button className={btn} disabled={busy} onClick={() => setConfirmDelete(c.id)}>Delete</button>
                           ))}
+                        {c.verified ? (
+                          <button className={btn} disabled={busy} onClick={() => send({ action: "unverify", id: c.id }, "The Verified badge was removed.")}>
+                            Remove verified badge
+                          </button>
+                        ) : verifying?.id === c.id ? (
+                          <div className="flex w-64 flex-col gap-1.5">
+                            <label className="text-xs font-medium text-slate-700">
+                              How did you check this company?
+                              <input
+                                className={input}
+                                autoFocus
+                                value={verifying.note}
+                                onChange={(e) => setVerifying({ id: c.id, note: e.target.value })}
+                                placeholder="GSTIN, website and phone checked"
+                                maxLength={300}
+                              />
+                            </label>
+                            <div className="flex gap-1.5">
+                              <button
+                                className={btn + " border-emerald-500 text-emerald-800"}
+                                disabled={busy || verifying.note.trim().length < 3}
+                                onClick={async () => {
+                                  if (await send({ action: "verify", id: c.id, note: verifying.note }, "The company now shows the Verified badge.")) setVerifying(null);
+                                }}
+                              >
+                                Give verified badge
+                              </button>
+                              <button className={btn} onClick={() => setVerifying(null)}>Cancel</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button className={btn} disabled={busy} onClick={() => setVerifying({ id: c.id, note: "" })}>Verify</button>
+                        )}
                         <button className={btn} disabled={busy} onClick={() => send({ action: c.tender_hidden ? "tender_on" : "tender_off", id: c.id }, c.tender_hidden ? "Its contact shows on its tenders again." : "Its contact no longer shows on tenders.")}>
                           {c.tender_hidden ? "Allow on tenders" : "Remove from tenders"}
                         </button>

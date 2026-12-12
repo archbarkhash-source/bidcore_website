@@ -46,7 +46,7 @@ export default function BusinessDetailsSection({ details: d, hideSummary = false
           </ul>
         </div>
       )}
-      <p className="mt-4 text-xs text-slate-400">As entered by the company or Bidcore. Bidcore has not verified these details.</p>
+      <p className="mt-4 text-xs text-slate-400">As entered by the company.</p>
     </section>
   );
 }

@@ -193,13 +193,11 @@ export default function CompanyDirectory({
                       <StatusBadge status={company.registry?.status} />
                     </td>
                     <td className="px-4 py-3">
-                      {company.verified ? (
+                      {company.verified && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified
                         </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">Unverified</span>
                       )}
                     </td>
                     <td className="px-4 py-3">

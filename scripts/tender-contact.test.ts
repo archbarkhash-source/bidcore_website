@@ -1,7 +1,7 @@
 // Unit tests for the tender contact and company admin rules (no database, no network).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCompanyInput } from "../src/lib/admin-companies-core";
+import { parseCompanyInput, parseVerificationNote } from "../src/lib/admin-companies-core";
 import { parseTenderInput } from "../src/lib/admin-tenders-core";
 import { pickTenderContact, type CompanyCandidate } from "../src/lib/tender-contact-core";
 
@@ -52,4 +52,12 @@ test("the admin's company form needs a name, type and city and refuses a bad ema
     const bad = parseCompanyInput({ ...base, [field]: value });
     assert.equal(bad.ok === false && bad.field, field, `${field}=${value}`);
   }
+});
+
+test("the Verified badge needs a written note of how the company was checked", () => {
+  assert.deepEqual(parseVerificationNote("  GSTIN   and website checked "), { ok: true, note: "GSTIN and website checked" });
+  assert.equal(parseVerificationNote("").ok, false);
+  assert.equal(parseVerificationNote("ok").ok, false);
+  assert.equal(parseVerificationNote(undefined).ok, false);
+  assert.equal(parseVerificationNote("x".repeat(500)).ok && parseVerificationNote("x".repeat(500)).ok, true);
 });

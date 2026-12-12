@@ -6,6 +6,7 @@ import DirectoryContact from "@/components/DirectoryContact";
 import BusinessDetailsSection from "@/components/BusinessDetailsSection";
 import EnquireButton from "@/components/EnquireButton";
 import OpenInTenderConnect from "@/components/OpenInTenderConnect";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import ShareTender from "@/components/ShareTender";
 import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
@@ -108,7 +109,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">{c.name}</h1>
+              <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">
+                {c.name}
+                {c.verified && <VerifiedBadge className="ml-2 align-middle" />}
+              </h1>
               {c.type && <p className="mt-1 text-slate-600">{[kind, ...c.trades.slice(0, 3)].join(" · ")}</p>}
               {where && (
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
@@ -176,7 +180,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-xs text-slate-400">Projects are described by the company. Bidcore has not verified them.</p>
+              <p className="mt-3 text-xs text-slate-400">Projects are described by the company.</p>
               </>
             )}
           </section>
@@ -255,7 +259,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 ))}
               </dl>
             )}
-            <p className="mt-3 text-xs text-slate-400">As entered by the company. The registration numbers are partly hidden, and Bidcore has not verified them.</p>
+            <p className="mt-3 text-xs text-slate-400">As entered by the company. The registration numbers are partly hidden.</p>
           </section>
 
           <section id="reviews" className={`${card} mt-6`}>

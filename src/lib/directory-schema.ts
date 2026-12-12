@@ -24,6 +24,9 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS contact_name TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS designation TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS tender_hidden BOOLEAN NOT NULL DEFAULT FALSE`,
+  // The Verified badge: set only by the website admin after checking the company (admin-companies.ts). A company is verified while admin_verified_at is set.
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_at TIMESTAMPTZ`,
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_note TEXT`,
   // The PIN code of the company's address (optional). A search by code also reads one written in the address, see pincode-core.ts.
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS pincode TEXT`,
   `CREATE INDEX IF NOT EXISTS directory_companies_city_type ON directory_companies (city, type)`,

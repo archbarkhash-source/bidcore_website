@@ -247,7 +247,7 @@ export default function CompanyProfileTabs({
               <InfoRow label="Company Type" value={company.type} />
               {company.founded && <InfoRow label="Founded" value={String(company.founded)} />}
               {company.sizeRange && <InfoRow label="Company Size" value={company.sizeRange} />}
-              <InfoRow label="Verification" value={company.verified ? "Verified" : "Unverified"} />
+              {company.verified && <InfoRow label="Verification" value="Verified" />}
               <InfoRow label="Claim Status" value={company.claimed ? "Claimed" : "Unclaimed"} />
             </dl>
 

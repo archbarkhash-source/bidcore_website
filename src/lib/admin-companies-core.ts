@@ -18,6 +18,12 @@ export interface CompanyInput {
   designation: string | null;
 }
 
+/** How the company was checked, as the admin wrote it: needed to give the Verified badge (3 to 300 characters). */
+export function parseVerificationNote(v: unknown): { ok: true; note: string } | { ok: false; message: string } {
+  const note = typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, 300) : "";
+  return note.length >= 3 ? { ok: true, note } : { ok: false, message: "Write how you checked the company (for example: GSTIN and website checked)." };
+}
+
 export type ParsedCompany = { ok: true; value: CompanyInput } | { ok: false; field: string; message: string };
 
 const text = (v: unknown, max: number): string | null => (typeof v === "string" ? v.trim().slice(0, max) || null : null);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
 import EnquireButton from "@/components/EnquireButton";
 import type { DirectoryCompany } from "@/lib/directory";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { imageUrl } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 
@@ -30,6 +31,7 @@ export default function ContractorCards({ items, member, tradeHref }: { items: D
               <h2 className="text-lg font-semibold text-brand-navy">
                 <Link href={`/contractor/${c.slug}`} className="after:absolute after:inset-0 hover:underline">
                   {c.name}
+                  {c.verified && <VerifiedBadge className="ml-2 align-middle" />}
                 </Link>
               </h2>
               <p className="mt-0.5 text-sm text-slate-500">{c.type && typeLabel(c.type)}</p>

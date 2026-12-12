@@ -5,6 +5,7 @@ const TABS = [
   { href: "/admin", label: "Home" },
   { href: "/admin/tenders", label: "Tenders" },
   { href: "/admin/companies", label: "Companies" },
+  { href: "/admin/verification", label: "Company verification" },
 ];
 
 export default function AdminTabs({ current }: { current: string }) {

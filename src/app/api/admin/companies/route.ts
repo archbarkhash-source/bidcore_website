@@ -1,13 +1,13 @@
 // The company admin API. Only the signed-in admin (the same sign-in as the tender admin) may use it; everyone else gets "not found".
 //   GET ?q=  -> directory companies matching the search
-//   POST     -> {action: create | update | show | hide | delete | tender_off | tender_on, id?, ...fields}   (same-site requests only)
+//   POST     -> {action: create | update | show | hide | delete | verify | unverify | tender_off | tender_on, id?, ...fields}   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError } from "@/lib/admin-tenders";
-import { parseCompanyInput } from "@/lib/admin-companies-core";
-import { createCompany, deleteCompany, listCompanies, setCompanyListed, setTenderHidden, updateCompany } from "@/lib/admin-companies";
+import { parseCompanyInput, parseVerificationNote } from "@/lib/admin-companies-core";
+import { createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,9 @@ const adminOf = (req: NextRequest): string | null => (isAdminCookie(req.cookies.
 export async function GET(req: NextRequest) {
   if (!adminOf(req)) return notFound();
   try {
-    return json(200, await listCompanies(new URL(req.url).searchParams.get("q") ?? ""));
+    const sp = new URL(req.url).searchParams;
+    const v = sp.get("verified"); // "1" = verified only, "0" = not verified only, anything else = all
+    return json(200, await listCompanies(sp.get("q") ?? "", v === "1" ? true : v === "0" ? false : null));
   } catch {
     return json(503, { error: "The company list is not available right now." });
   }
@@ -53,6 +55,12 @@ export async function POST(req: NextRequest) {
       company = await setCompanyListed(id(), action === "show", admin);
     } else if (action === "delete") {
       company = await deleteCompany(id(), admin);
+    } else if (action === "verify") {
+      const n = parseVerificationNote(body.note);
+      if (!n.ok) return json(400, { error: n.message, field: "note" });
+      company = await setCompanyVerified(id(), true, n.note, admin);
+    } else if (action === "unverify") {
+      company = await setCompanyVerified(id(), false, null, admin);
     } else if (action === "tender_off" || action === "tender_on") {
       company = await setTenderHidden(id(), action === "tender_off", admin);
     } else {
