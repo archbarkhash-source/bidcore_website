@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MonitorSmartphone } from "lucide-react";
-import { signUpHref } from "@/lib/app-links";
+import { TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
 import { tenderConnectUrl, type TenderConnectTarget } from "@/lib/tender-connect-link";
 
 // "Open in Tender Connect": asks the operating system to open the Tender Connect desktop program on this company or tender (see lib/tender-connect-link.ts).
@@ -37,7 +37,6 @@ export default function OpenInTenderConnect({ target, className, label = "Open i
     timer.current = setTimeout(() => !left.current && setMissed(true), 1800);
   }
 
-  const company = target.kind === "company" ? target.slug : undefined;
   return (
     <div className={full ? "mt-2 w-full" : "inline-block"}>
       <button type="button" onClick={open} className={className ?? (full ? "flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-500" : "inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-navy")}>
@@ -49,7 +48,7 @@ export default function OpenInTenderConnect({ target, className, label = "Open i
           <p className="font-medium text-slate-800">Tender Connect did not open.</p>
           <p className="mt-1">It opens only if the desktop program is installed on this computer.</p>
           <p className="mt-2">
-            <Link href={signUpHref("tender-connect", { intent: "publish", ...(company ? { company } : {}) })} className="font-semibold text-brand-accent hover:underline">
+            <Link href={TENDER_CONNECT_PRODUCT} className="font-semibold text-brand-accent hover:underline">
               Sign up to Tender Connect
             </Link>{" "}
             · <Link href="/send-tender-invite" className="font-medium text-brand-accent hover:underline">How it works</Link>

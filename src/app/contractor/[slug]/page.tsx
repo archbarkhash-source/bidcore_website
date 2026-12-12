@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Globe, MapPin } from "lucide-react";
 import DirectoryContact from "@/components/DirectoryContact";
 import BusinessDetailsSection from "@/components/BusinessDetailsSection";
+import CompanyReviews from "@/components/CompanyReviews";
 import EnquireButton from "@/components/EnquireButton";
+import Stars from "@/components/Stars";
 import OpenInTenderConnect from "@/components/OpenInTenderConnect";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import TenderConnectBadge from "@/components/TenderConnectBadge";
@@ -15,6 +17,7 @@ import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDir
 import { imageUrl, rateText } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 import { SITE_URL } from "@/lib/bidcore-api";
+import { summaryFor } from "@/lib/reviews";
 
 export const revalidate = 300;
 
@@ -34,7 +37,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const res = await getDirectoryCompany(slug);
   if (!res.ok) notFound();
   const c = res.data;
-  const [products, projects, business] = await Promise.all([getDirectoryProducts(slug), getDirectoryProjects(slug), getDirectoryBusiness(slug)]);
+  const [products, projects, business, rating] = await Promise.all([getDirectoryProducts(slug), getDirectoryProjects(slug), getDirectoryBusiness(slug), summaryFor(slug)]);
   const unique = (list: (string | null)[], taken: string[] = []) => {
     const seen = new Set(taken.map((t) => t.toLowerCase()));
     return list.filter((k): k is string => !!k && !seen.has(k.toLowerCase()) && !!seen.add(k.toLowerCase()));
@@ -52,7 +55,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     ["services", "Services"],
     ["areas", "Areas"],
     ["credentials", "Credentials"],
-    ["reviews", "Reviews"],
+    ["reviews", rating.count ? `Reviews (${rating.count})` : "Reviews"],
   ];
   const noBusiness = { summary: null, project_min: null, project_max: null, address: null, established: null, employees: null, turnover: null, gstin: null, udyam: null, payment_modes: [], property_types: [] };
   const credentials = [
@@ -116,6 +119,15 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 {c.verified && <VerifiedBadge className="ml-2 align-middle" />}
                 {c.tcUser && <TenderConnectBadge className="ml-1.5 align-middle" />}
               </h1>
+              {rating.count > 0 && (
+                <a href="#reviews" className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-700 hover:text-brand-accent">
+                  <Stars value={rating.average} />
+                  <span className="font-semibold">{rating.average.toFixed(1)}</span>
+                  <span className="text-slate-500">
+                    ({rating.count} {rating.count === 1 ? "review" : "reviews"})
+                  </span>
+                </a>
+              )}
               {c.type && <p className="mt-1 text-slate-600">{[kind, ...c.trades.slice(0, 3)].join(" · ")}</p>}
               {where && (
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
@@ -267,7 +279,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
 
           <section id="reviews" className={`${card} mt-6`}>
             <h2 className="text-lg font-semibold text-slate-900">Reviews</h2>
-            <p className="mt-2 text-sm text-slate-500">No reviews yet. Bidcore does not collect ratings or reviews at this time.</p>
+            <CompanyReviews slug={slug} company={c.name} />
           </section>
         </div>
 

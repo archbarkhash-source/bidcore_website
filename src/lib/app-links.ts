@@ -31,6 +31,9 @@ export const PRODUCTS: Product[] = [
 export const FREE_TRIAL_OPEN = false;
 export const TENDER_CONNECT_DEMO = "/request-demo?product=Tender%20Connect";
 
+/** Where a visitor first lands from any "Sign up to Tender Connect" link: the product page, which explains Tender Connect and has the Sign Up Free button (sign-up starts the free trial). */
+export const TENDER_CONNECT_PRODUCT = "/products/tender-connect";
+
 /** Where "Sign Up" / "Start free trial" for a product goes: this website's own sign-up (the product and intent are remembered in the address). */
 export function signUpHref(product: ProductKey = "tender-connect", extra?: Record<string, string>): string {
   const qs = new URLSearchParams({ product });

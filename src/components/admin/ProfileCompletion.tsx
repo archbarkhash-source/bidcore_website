@@ -56,6 +56,9 @@ export default function ProfileCompletion() {
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<Outcome | null>(null);
   const [emails, setEmails] = useState("");
+  const [now] = useState(() => Date.now());
+  const [sending, setSending] = useState<number[]>([]); // companies being e-mailed right now
+  const [rowOut, setRowOut] = useState<Record<number, { ok: boolean; text: string }>>({}); // the result, shown on the company's own row
 
   const load = useCallback(
     (f: CompanyFilter, b: string, o: string) =>
@@ -93,9 +96,19 @@ export default function ProfileCompletion() {
   }
 
   async function ask(ids: number[]) {
-    const j = (await post({ action: "request", ids, note })) as { sent: { id: number }[]; skipped: { name: string; why: string }[] } | null;
+    setSending(ids);
+    setRowOut((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !ids.includes(Number(k)))));
+    const j = (await post({ action: "request", ids, note })) as { sent: { id: number }[]; skipped: { id: number; name: string; why: string }[] } | null;
+    setSending([]);
     if (!j) return;
-    setOut({ ok: j.sent.length > 0, text: `E-mailed ${j.sent.length} ${j.sent.length === 1 ? "company" : "companies"}.`, skipped: j.skipped.map((s) => `${s.name || "A company"}: ${s.why}`) });
+    const now = new Date().toISOString();
+    const result: Record<number, { ok: boolean; text: string }> = {};
+    for (const x of j.sent) result[x.id] = { ok: true, text: "E-mail sent to this company" };
+    for (const x of j.skipped) result[x.id] = { ok: false, text: `Not sent: ${x.why}` };
+    setRowOut((o) => ({ ...o, ...result }));
+    // the row shows "E-mail sent" at once, without waiting for the list to reload
+    setReport((r) => (r ? { ...r, rows: r.rows.map((x) => (j.sent.some((y) => y.id === x.id) ? { ...x, askedAt: now, askedTimes: x.askedTimes + 1 } : x)) } : r));
+    setOut({ ok: j.sent.length > 0, text: j.sent.length ? `E-mail sent to ${j.sent.length} ${j.sent.length === 1 ? "company" : "companies"}.` : "No e-mail was sent.", skipped: j.skipped.map((x) => `${x.name || "A company"}: ${x.why}`) });
     setPicked([]);
     await load(filter, below, order);
   }
@@ -107,6 +120,7 @@ export default function ProfileCompletion() {
     if (j.sent.length) setEmails("");
   }
 
+  const recent = (r: Row) => !!r.askedAt && now - new Date(r.askedAt).getTime() < 7 * 24 * 60 * 60 * 1000;
   const askable = (r: Row) => r.hasEmail && r.percent < 100;
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 25 ? p : [...p, id]));
 
@@ -171,8 +185,11 @@ export default function ProfileCompletion() {
       </div>
 
       {out && (
-        <div role="status" className={`text-sm ${out.ok ? "text-emerald-700" : "text-red-700"}`}>
-          <p>{out.text}</p>
+        <div role="status" className={`fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border bg-white p-3 text-sm shadow-lg ${out.ok ? "border-emerald-300 text-emerald-800" : "border-red-300 text-red-700"}`}>
+          <button type="button" aria-label="Close" className="float-right ml-3 text-slate-400 hover:text-slate-700" onClick={() => setOut(null)}>
+            ×
+          </button>
+          <p className="font-medium">{out.text}</p>
           {out.skipped && out.skipped.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-slate-600">
               {out.skipped.map((s, i) => (
@@ -208,7 +225,7 @@ export default function ProfileCompletion() {
                   <div className={`h-full ${tone(r.percent)}`} style={{ width: `${r.percent}%` }} />
                 </div>
                 <span className="text-sm font-semibold text-slate-900">{r.percent}%</span>
-                {r.askedAt && <span className="text-xs text-slate-500">asked {day(r.askedAt)}{r.askedTimes > 1 ? ` (${r.askedTimes} times)` : ""}</span>}
+                {r.askedAt && <span className="text-xs text-emerald-700">E-mail sent {day(r.askedAt)}{r.askedTimes > 1 ? ` (${r.askedTimes} times)` : ""}</span>}
               </div>
               {r.tips.length > 0 && (
                 <details className="mt-1 text-xs text-slate-600">
@@ -230,9 +247,22 @@ export default function ProfileCompletion() {
                 />
               </div>
             </div>
-            <button type="button" className={btn} disabled={busy || !askable(r)} title={r.hasEmail ? "" : "No e-mail address on file"} onClick={() => ask([r.id])}>
-              {r.hasEmail ? "E-mail to complete" : "No e-mail"}
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button
+                type="button"
+                className={recent(r) ? "rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800" : btn}
+                disabled={busy || !askable(r) || recent(r)}
+                title={!r.hasEmail ? "No e-mail address on file" : recent(r) ? "A company is not asked again for 7 days" : ""}
+                onClick={() => ask([r.id])}
+              >
+                {sending.includes(r.id) ? "Sending..." : !r.hasEmail ? "No e-mail" : recent(r) ? `E-mail sent ${day(r.askedAt)}` : r.askedAt ? "E-mail again" : "E-mail to complete"}
+              </button>
+              {rowOut[r.id] && (
+                <span role="status" className={`max-w-[14rem] text-right text-xs font-medium ${rowOut[r.id].ok ? "text-emerald-700" : "text-red-700"}`}>
+                  {rowOut[r.id].text}
+                </span>
+              )}
+            </div>
           </li>
         ))}
       </ul>

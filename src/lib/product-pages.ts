@@ -170,7 +170,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     ctas: {
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-      ...(FREE_TRIAL_OPEN ? { tertiary: { label: "Start Free", href: signUpHref("tender-connect") } } : {}),
+      tertiary: { label: "Sign Up Free", href: signUpHref("tender-connect") }, // creates the account and starts the Tender Connect free trial
     },
     problem: {
       heading: "The problem Tender Connect solves",

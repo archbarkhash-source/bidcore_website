@@ -304,7 +304,7 @@ export default function TenderFilters({
       </div>
     </form>
       <div className="mt-4 min-w-0 lg:col-start-2 lg:row-start-2">{children}</div>
-      {aside && <aside className="hidden xl:sticky xl:top-28 xl:col-start-3 xl:row-start-2 xl:mt-4 xl:block">{aside}</aside>}
+      {aside && <aside className="hidden xl:col-start-3 xl:row-start-2 xl:mt-4 xl:block">{aside}</aside>}
     </div>
   );
 }

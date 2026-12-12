@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Building2, ClipboardCheck, ListPlus, MapPin, Search, Send, ShieldCheck, Star } from "lucide-react";
 import { db } from "@/lib/db";
-import { TENDER_CONNECT_DEMO, signUpHref } from "@/lib/app-links";
+import { TENDER_CONNECT_DEMO, TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
 import { getDirectoryCompany } from "@/lib/directory";
 import { imageUrl } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
@@ -45,7 +45,7 @@ export default async function SendBidInvitePage({
               <Link href={TENDER_CONNECT_DEMO} className="rounded-full bg-orange-500 px-7 py-3 text-sm font-semibold text-white transition hover:bg-orange-400">
                 Request a demo
               </Link>
-              <Link href={signUpHref("tender-connect", { intent: "publish" })} className="rounded-full border border-white/40 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+              <Link href={TENDER_CONNECT_PRODUCT} className="rounded-full border border-white/40 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
                 Sign up to Tender Connect
               </Link>
             </div>
@@ -75,7 +75,7 @@ export default async function SendBidInvitePage({
                   <Link href={TENDER_CONNECT_DEMO} className="flex w-full items-center justify-center rounded-full bg-brand-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
                     Request a demo
                   </Link>
-                  <Link href={signUpHref("tender-connect", { intent: "publish", ...(companySlug ? { company: companySlug } : {}) })} className="flex w-full items-center justify-center rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-brand-navy">
+                  <Link href={TENDER_CONNECT_PRODUCT} className="flex w-full items-center justify-center rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-brand-navy">
                     Sign up to Tender Connect
                   </Link>
                 </div>

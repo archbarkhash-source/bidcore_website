@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Send } from "lucide-react";
+import { TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
 import { useSession } from "@/lib/use-session";
 
 // Signed-out visitors are sent to the Tender Connect free-trial signup first;
@@ -10,7 +11,7 @@ export default function TenderInviteButton({ companySlug }: { companySlug: strin
   const session = useSession();
   const href = session
     ? `/send-tender-invite?company=${companySlug}`
-    : `/sign-in?intent=tender&company=${companySlug}`;
+    : TENDER_CONNECT_PRODUCT; // signed-out visitors see the Tender Connect product page first, then sign up there
 
   return (
     <Link

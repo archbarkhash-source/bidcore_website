@@ -28,6 +28,8 @@ interface Company {
   verified: boolean;
   verified_note: string | null;
   completion?: number;
+  askedAt?: string | null;
+  askedTimes?: number;
   missing?: string[];
   tips?: { key: string; label: string; tip: string; gain: number }[];
   tender_hidden: boolean;
@@ -158,7 +160,7 @@ export default function CompanyVerification() {
                   <div className="sm:col-span-2">Address: {[c.address, c.pincode && `PIN ${c.pincode}`].filter(Boolean).join(", ") || "-"}</div>
                 </dl>
                 {c.verified && c.verified_note && <p className="mt-2 text-xs text-emerald-800">Checked: {c.verified_note}</p>}
-                <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter, show)} />
+                <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} askedAt={c.askedAt} onSent={() => void load(filter, show)} />
                 <div className="mt-3">
                   <CompanyActions c={c} showVerify={false} onChanged={() => void load(filter, show)} onMessage={(m) => setMsg(m)} />
                 </div>

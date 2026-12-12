@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { notifySessionChange, useSession } from "@/lib/use-session";
-import { signUpHref } from "@/lib/app-links";
+import { TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
 
 const TRIAL_DAYS = 30;
 
@@ -42,7 +42,7 @@ export default function TenderInviteGate({
         body="Sign up to publish tenders and invite contractors to bid. Your first tender invite is free."
       >
         <Link
-          href={signUpHref("tender-connect", companySlug ? { company: companySlug } : undefined)}
+          href={TENDER_CONNECT_PRODUCT}
           className={buttonClass}
         >
           Start Free

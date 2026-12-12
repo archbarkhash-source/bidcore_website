@@ -37,6 +37,8 @@ interface Company {
   verified: boolean;
   verified_note: string | null;
   completion?: number;
+  askedAt?: string | null;
+  askedTimes?: number;
   missing?: string[];
   tips?: { key: string; label: string; tip: string; gain: number }[];
   logo?: boolean;
@@ -379,7 +381,7 @@ export default function CompanyAdmin() {
                         <span className="font-medium text-slate-500">{c.name}</span>
                       )}
                       <div className="text-xs text-slate-500">{[typeLabel(c.type), c.city].join(" · ")}</div>
-                      <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter)} />
+                      <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} askedAt={c.askedAt} onSent={() => void load(filter)} />
                     </td>
                     <td className="px-3 py-2 text-xs text-slate-600">
                       {[[c.contact_name, c.designation].filter(Boolean).join(", "), c.email, c.phone].filter(Boolean).map((line) => (

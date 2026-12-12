@@ -121,6 +121,8 @@ export interface CompletionOf {
   tips: Tip[];
   logo: boolean; // a logo is uploaded
   products: number; // products and services listed
+  askedAt: string | null; // when the last request to complete was e-mailed
+  askedTimes: number;
 }
 export async function completionFor(ids: number[]): Promise<Map<number, CompletionOf>> {
   const out = new Map<number, CompletionOf>();
@@ -128,7 +130,7 @@ export async function completionFor(ids: number[]): Promise<Map<number, Completi
   await ensure();
   for (const r of await db.$queryRawUnsafe<Row[]>(`${SELECT} WHERE d.id = ANY($1::int[])`, ids)) {
     const c = measure(r);
-    out.set(r.id, { percent: c.percent, missing: c.missing.map((m) => m.label), tips: c.tips, logo: !!r.logo_id, products: Number(r.products) });
+    out.set(r.id, { percent: c.percent, missing: c.missing.map((m) => m.label), tips: c.tips, logo: !!r.logo_id, products: Number(r.products), askedAt: r.last_sent_at ? r.last_sent_at.toISOString() : null, askedTimes: r.times ?? 0 });
   }
   return out;
 }
