@@ -10,6 +10,7 @@ import { COUNTRIES } from "@/lib/roles";
 import { shrinkImage } from "@/lib/shrink-image";
 import { imageUrl } from "@/lib/company-profile-core";
 import AskToComplete from "@/components/admin/AskToComplete";
+import CompanyActions from "@/components/admin/CompanyActions";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
 import { NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
@@ -37,6 +38,9 @@ interface Company {
   verified_note: string | null;
   completion?: number;
   missing?: string[];
+  tips?: { key: string; label: string; tip: string; gain: number }[];
+  logo?: boolean;
+  products?: number;
 }
 
 const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "", about: "" };
@@ -69,8 +73,6 @@ export default function CompanyAdmin() {
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [verifying, setVerifying] = useState<{ id: number; note: string } | null>(null); // the company being verified and how it was checked
   const [profileOf, setProfileOf] = useState<{ id: number; name: string } | null>(null); // whose logo, keywords and products are open
   // The cover picture and logo chosen in the form (shrunk, sent once the company is saved), the ones the edited company already has, and its other business details (kept as they are when About changes).
   const [cover, setCover] = useState("");
@@ -88,6 +90,22 @@ export default function CompanyAdmin() {
         .catch(() => setFailed(true)),
     [],
   );
+  // Edit and Logo & products on the other admin screens come here with the company in the address (?edit=ID or ?profile=ID): open it.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const wantEdit = Number(sp.get("edit"));
+    const wantProfile = Number(sp.get("profile"));
+    if (!wantEdit && !wantProfile) return;
+    fetch(`/api/admin/companies?id=${wantEdit || wantProfile}`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ companies: Company[] }>) : null))
+      .then((j) => {
+        const c = j?.companies[0];
+        if (!c) return;
+        if (wantEdit) edit(c);
+        else setProfileOf({ id: c.id, name: c.name });
+      })
+      .catch(() => undefined);
+  }, []);
   // Searches a moment after the typing stops.
   useEffect(() => {
     const t = setTimeout(() => void load(filter), 300);
@@ -361,7 +379,7 @@ export default function CompanyAdmin() {
                         <span className="font-medium text-slate-500">{c.name}</span>
                       )}
                       <div className="text-xs text-slate-500">{[typeLabel(c.type), c.city].join(" · ")}</div>
-                      <AskToComplete id={c.id} percent={c.completion} missing={c.missing} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter)} />
+                      <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter)} />
                     </td>
                     <td className="px-3 py-2 text-xs text-slate-600">
                       {[[c.contact_name, c.designation].filter(Boolean).join(", "), c.email, c.phone].filter(Boolean).map((line) => (
@@ -379,70 +397,13 @@ export default function CompanyAdmin() {
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {!c.member && <button className={btn} disabled={busy} onClick={() => edit(c)}>Edit</button>}
-                        {!c.member && <button className={btn} disabled={busy} onClick={() => setProfileOf({ id: c.id, name: c.name })}>Logo &amp; products</button>}
-                        {!c.member && (
-                          <button className={btn} disabled={busy} onClick={() => send({ action: c.listed ? "hide" : "show", id: c.id }, c.listed ? "Hidden from the directory." : "Shown in the directory.")}>
-                            {c.listed ? "Hide" : "Show"}
-                          </button>
-                        )}
-                        {!c.member &&
-                          (confirmDelete === c.id ? (
-                            <>
-                              <button
-                                className={btn + " border-red-400 text-red-700"}
-                                disabled={busy}
-                                title="Deletes this company, its logo, products and enquiries completely. The change log keeps what the company record said."
-                                onClick={() => {
-                                  setConfirmDelete(null);
-                                  void send({ action: "delete", id: c.id }, "Company deleted completely.");
-                                }}
-                              >
-                                Confirm delete
-                              </button>
-                              <button className={btn} onClick={() => setConfirmDelete(null)}>Cancel</button>
-                            </>
-                          ) : (
-                            <button className={btn} disabled={busy} onClick={() => setConfirmDelete(c.id)}>Delete</button>
-                          ))}
-                        {c.verified ? (
-                          <button className={btn} disabled={busy} onClick={() => send({ action: "unverify", id: c.id }, "The Verified badge was removed.")}>
-                            Remove verified badge
-                          </button>
-                        ) : verifying?.id === c.id ? (
-                          <div className="flex w-64 flex-col gap-1.5">
-                            <label className="text-xs font-medium text-slate-700">
-                              How did you check this company?
-                              <input
-                                className={input}
-                                autoFocus
-                                value={verifying.note}
-                                onChange={(e) => setVerifying({ id: c.id, note: e.target.value })}
-                                placeholder="GSTIN, website and phone checked"
-                                maxLength={300}
-                              />
-                            </label>
-                            <div className="flex gap-1.5">
-                              <button
-                                className={btn + " border-emerald-500 text-emerald-800"}
-                                disabled={busy || verifying.note.trim().length < 3}
-                                onClick={async () => {
-                                  if (await send({ action: "verify", id: c.id, note: verifying.note }, "The company now shows the Verified badge.")) setVerifying(null);
-                                }}
-                              >
-                                Give verified badge
-                              </button>
-                              <button className={btn} onClick={() => setVerifying(null)}>Cancel</button>
-                            </div>
-                          </div>
-                        ) : (
-                          <button className={btn} disabled={busy} onClick={() => setVerifying({ id: c.id, note: "" })}>Verify</button>
-                        )}
-                        <button className={btn} disabled={busy} onClick={() => send({ action: c.tender_hidden ? "tender_on" : "tender_off", id: c.id }, c.tender_hidden ? "Its contact shows on its tenders again." : "Its contact no longer shows on tenders.")}>
-                          {c.tender_hidden ? "Allow on tenders" : "Remove from tenders"}
-                        </button>
-                      </div>
+                      <CompanyActions
+                        c={c}
+                        onChanged={() => void load(filter)}
+                        onEdit={() => edit(c)}
+                        onProducts={() => setProfileOf({ id: c.id, name: c.name })}
+                        onMessage={(m) => setMsg(m)}
+                      />
                     </td>
                   </tr>
                 ))}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adminShare, channelOf, parseAttribution, readAttribution, withSrc } from "../src/lib/acquisition-core";
+import { NO_ATTRIBUTION, adminShare, channelOf, describeClient, mergeAttribution, parseAttribution, readAttribution, signupPage, withSrc } from "../src/lib/acquisition-core";
 
 const OWN = "www.bidcore.in";
 
@@ -20,11 +20,34 @@ test("the channel: a named source first, then a member's code, then the referrin
 });
 
 test("the cookie is read as untrusted input", () => {
-  assert.deepEqual(parseAttribution('{"src":"WhatsApp","via":"admin","ref":"abcd2345","host":"x.com"}'), { src: "whatsapp", via: "admin", ref: "ABCD2345", host: "x.com" });
-  assert.deepEqual(parseAttribution("not json"), { src: "", via: "", ref: "", host: "" });
-  assert.equal(parseAttribution('{"src":"a'.repeat(1) + '"}').src, "a");
+  const p = parseAttribution('{"src":"WhatsApp","via":"admin","ref":"abcd2345","host":"x.com","campaign":"Diwali 26!","landing":"/free-listing","at":"2026-12-12T05:00:00Z"}');
+  assert.deepEqual(p, { src: "whatsapp", via: "admin", ref: "ABCD2345", host: "x.com", medium: "", campaign: "diwali26", content: "", landing: "/free-listing", at: "2026-12-12T05:00:00.000Z" });
+  assert.deepEqual(parseAttribution("not json"), NO_ATTRIBUTION);
   assert.equal(parseAttribution('{"via":"root"}').via, "");
+  assert.equal(parseAttribution('{"landing":"http://evil.example/x","at":"yesterday"}').landing, "");
+  assert.equal(parseAttribution('{"landing":"http://evil.example/x","at":"yesterday"}').at, "");
   assert.equal(parseAttribution(undefined).src, "");
+});
+
+test("the first visit is kept; a later link that names its source replaces only the source", () => {
+  const first = readAttribution("", "https://www.google.com/", OWN, "/free-listing", new Date("2026-12-10T05:00:00Z"));
+  assert.equal(first.landing, "/free-listing");
+  const plain = readAttribution("", "", OWN, "/tenders", new Date("2026-12-11T05:00:00Z"));
+  assert.equal(mergeAttribution(first, plain), first); // nothing named: keep the first visit
+  const tagged = readAttribution("?src=whatsapp&utm_campaign=Diwali&via=admin", "", OWN, "/add-company", new Date("2026-12-12T05:00:00Z"));
+  const m = mergeAttribution(first, tagged);
+  assert.deepEqual([m.src, m.campaign, m.landing, m.host, m.at], ["whatsapp", "diwali", "/free-listing", "google.com", first.at]);
+  assert.equal(mergeAttribution(NO_ATTRIBUTION, plain), plain);
+});
+
+test("device, browser and system come from the User-Agent; the sign-up page keeps only path, product and intent", () => {
+  assert.deepEqual(describeClient("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"), { device: "mobile", browser: "Safari", os: "iOS" });
+  assert.deepEqual(describeClient("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0"), { device: "desktop", browser: "Edge", os: "Windows" });
+  assert.deepEqual(describeClient("Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"), { device: "tablet", browser: "Chrome", os: "Android" });
+  assert.deepEqual(describeClient(null), { device: "other", browser: "Unknown", os: "Unknown" });
+  assert.equal(signupPage("https://www.bidcore.in/sign-in?product=tender-connect&intent=publish&email=a@b.in&ref=ABCD2345"), "/sign-in?product=tender-connect&intent=publish");
+  assert.equal(signupPage("https://www.bidcore.in/add-company"), "/add-company");
+  assert.equal(signupPage("nonsense"), "");
 });
 
 test("admin share links carry a different channel each", () => {

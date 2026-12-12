@@ -5,7 +5,7 @@ import { payloadFor, pushContractor } from "@/lib/contractor-sync";
 import { createEmailProof } from "@/lib/handoff";
 import { recordJoin } from "@/lib/invites";
 import { recordSignup } from "@/lib/acquisition";
-import { ATTRIBUTION_COOKIE, parseAttribution } from "@/lib/acquisition-core";
+import { ATTRIBUTION_COOKIE, describeClient, parseAttribution, signupPage } from "@/lib/acquisition-core";
 import { SESSION_COOKIE, createSessionValue, sessionCookieOptions } from "@/lib/session";
 
 interface Payload {
@@ -90,7 +90,21 @@ export async function POST(req: NextRequest) {
   if (isNew) {
     await recordJoin(user.id, body.inviteCode); // came through a member's invitation link: counted for that member
     // how they arrived (the link's ?src= remembered in a cookie), for the admin's acquisition dashboard
-    await recordSignup(user.id, parseAttribution(req.cookies.get(ATTRIBUTION_COOKIE)?.value), body.startTenderTrial === true ? "tender_connect" : "website");
+    // plus the device (from the browser's description, which is not stored), the place (the host's country / state / city lookup; the IP address is not stored) and the sign-up page
+    const place = (h: string) => {
+      try {
+        return decodeURIComponent(req.headers.get(h) ?? "").replace(/[^\p{L}\p{N} .,'-]/gu, "").slice(0, 60);
+      } catch {
+        return "";
+      }
+    };
+    await recordSignup(user.id, parseAttribution(req.cookies.get(ATTRIBUTION_COOKIE)?.value), body.startTenderTrial === true ? "tender_connect" : "website", {
+      client: describeClient(req.headers.get("user-agent")),
+      country: place("x-vercel-ip-country"),
+      region: place("x-vercel-ip-country-region"),
+      city: place("x-vercel-ip-city"),
+      page: signupPage(req.headers.get("referer")),
+    });
   }
 
   // The member is saved here; now copy it to the BidcoreAI India database (and, from there, Contractor_db). A failure is queued for retry, never shown.

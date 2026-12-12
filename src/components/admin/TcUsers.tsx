@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BiMark } from "@/components/TenderConnectBadge";
+import CompanyActions from "@/components/admin/CompanyActions";
 
 // The admin's list of Tender Connect users. Talks only to /api/admin/tc-users (and /api/admin/companies?q= to find a company to link).
 interface Company {
@@ -11,6 +12,9 @@ interface Company {
   name: string;
   city: string;
   verified: boolean;
+  listed: boolean;
+  member: boolean;
+  tenderHidden: boolean;
   linkedBy: string;
 }
 interface User {
@@ -151,6 +155,13 @@ export default function TcUsers() {
                           <button type="button" className={btn} disabled={busy} onClick={() => act("unlink", u.accountId, c.id)}>
                             Unlink
                           </button>
+                          <div className="w-full">
+                            <CompanyActions
+                              c={{ id: c.id, slug: c.slug, name: c.name, listed: c.listed, member: c.member, verified: c.verified, tender_hidden: c.tenderHidden }}
+                              onChanged={() => void load(search, show)}
+                              onMessage={(m) => setMsg(m)}
+                            />
+                          </div>
                         </li>
                       ))}
                     </ul>

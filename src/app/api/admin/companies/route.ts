@@ -8,7 +8,7 @@ import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError } from "@/lib/admin-tenders";
 import { parseCompanyFilter, parseCompanyInput, parseVerificationNote } from "@/lib/admin-companies-core";
-import { companyFacets, createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
+import { companyById, companyFacets, createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,11 @@ export async function GET(req: NextRequest) {
   try {
     const sp = new URL(req.url).searchParams;
     const v = sp.get("verified"); // "1" = verified only, "0" = not verified only, anything else = all
+    // ?id=N -> that one company
+    if (sp.get("id")) {
+      const c = await companyById(Number(sp.get("id")));
+      return json(200, { companies: c ? [c] : [], total: c ? 1 : 0 });
+    }
     // ?facets=1[&state=] -> the categories, states and cities the filters offer
     if (sp.get("facets")) return json(200, await companyFacets(sp.get("state") ?? ""));
     // ?q= &letter= &type= &state= &city= &sort=

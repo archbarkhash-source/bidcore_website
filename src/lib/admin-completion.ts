@@ -7,7 +7,7 @@ import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { sendMail } from "@/lib/mail";
 import { emailHash, inviteLink, optOutToken, parseInviteEmails, cleanNote } from "@/lib/invite-core";
 import { withSrc } from "@/lib/acquisition-core";
-import { completion, REQUESTS_PER_SEND, REQUEST_GAP_DAYS, type Completion } from "@/lib/profile-completion-core";
+import { completion, REQUESTS_PER_SEND, REQUEST_GAP_DAYS, type Completion, type Tip } from "@/lib/profile-completion-core";
 import { compareCompanies, matchesCompany, type CompanyFilter } from "@/lib/admin-companies-core";
 
 const secret = () => process.env.SESSION_SECRET || "bidcore";
@@ -51,13 +51,14 @@ interface Row {
   keywords: string[] | null;
   business: boolean;
   products: bigint;
+  tender_hidden: boolean;
   member_email: string | null;
   last_sent_at: Date | null;
   times: number | null;
 }
 
 const SELECT = `
-  SELECT d.id, d.key, d.slug, d.name, d.type, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.trades, d.listed,
+  SELECT d.id, d.key, d.slug, d.name, d.type, d.tender_hidden, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.trades, d.listed,
          (d.admin_verified_at IS NOT NULL) AS verified, e.logo_id, e.cover_id, e.summary, e.keywords,
          (e.established IS NOT NULL OR COALESCE(e.employees, '') <> '' OR COALESCE(e.turnover, '') <> '' OR COALESCE(e.gstin, '') <> '' OR COALESCE(e.udyam, '') <> '') AS business,
          (SELECT COUNT(*) FROM company_products p WHERE p.company_key = d.key) AS products,
@@ -98,6 +99,10 @@ export interface CompletionRow {
   hasEmail: boolean;
   percent: number;
   missing: string[];
+  tips: Tip[]; // how to improve the profile, the biggest gain first
+  logo: boolean;
+  products: number;
+  tenderHidden: boolean;
   askedAt: string | null;
   askedTimes: number;
 }
@@ -111,13 +116,20 @@ export interface CompletionReport {
 }
 
 /** The completion of some companies (by id), for the admin company lists. */
-export async function completionFor(ids: number[]): Promise<Map<number, { percent: number; missing: string[] }>> {
-  const out = new Map<number, { percent: number; missing: string[] }>();
+export interface CompletionOf {
+  percent: number;
+  missing: string[];
+  tips: Tip[];
+  logo: boolean; // a logo is uploaded
+  products: number; // products and services listed
+}
+export async function completionFor(ids: number[]): Promise<Map<number, CompletionOf>> {
+  const out = new Map<number, CompletionOf>();
   if (!ids.length) return out;
   await ensure();
   for (const r of await db.$queryRawUnsafe<Row[]>(`${SELECT} WHERE d.id = ANY($1::int[])`, ids)) {
     const c = measure(r);
-    out.set(r.id, { percent: c.percent, missing: c.missing.map((m) => m.label) });
+    out.set(r.id, { percent: c.percent, missing: c.missing.map((m) => m.label), tips: c.tips, logo: !!r.logo_id, products: Number(r.products) });
   }
   return out;
 }
@@ -154,6 +166,10 @@ export async function completionReport(f: CompanyFilter, below: number, order: "
       hasEmail: !!(r.member_email ?? r.email),
       percent: c.percent,
       missing: c.missing.map((m) => m.label),
+      tips: c.tips,
+      logo: !!r.logo_id,
+      products: Number(r.products),
+      tenderHidden: r.tender_hidden,
       askedAt: r.last_sent_at ? r.last_sent_at.toISOString() : null,
       askedTimes: r.times ?? 0,
     })),
@@ -192,17 +208,17 @@ export async function requestCompletion(ids: number[], note: string, admin: stri
     const isMember = r.key.startsWith("member:");
     const link = withSrc(isMember ? `${site}/add-company` : inviteLink(site, null), "email", "admin");
     const stop = `${site}/invite-stop?e=${encodeURIComponent(to)}&t=${optOutToken(to, secret())}`;
-    const lines = c.missing.map((m) => m.label);
+    const lines = c.tips.map((t) => `${t.tip} (+${t.gain}%)`);
     const intro = isMember
       ? `Your company profile on Bidcore is ${c.percent}% complete. Companies with a complete profile are found, trusted and invited to bid far more often.`
       : `${r.name} is listed on Bidcore, the contractor network behind Tender Connect, and its profile is ${c.percent}% complete. Create your free account to claim and complete it, so builders and developers can find and invite you.`;
-    const text = `${intro}\n\nWhat is missing:\n${lines.map((l) => `- ${l}`).join("\n")}\n${cleanedNote ? `\n${cleanedNote}\n` : ""}\n${isMember ? "Complete your profile" : "Claim and complete your profile"}: ${link}\n\nNo more e-mails like this: ${stop}`;
+    const text = `${intro}\n\nHow to improve your profile:\n${lines.map((l) => `- ${l}`).join("\n")}\n${cleanedNote ? `\n${cleanedNote}\n` : ""}\n${isMember ? "Complete your profile" : "Claim and complete your profile"}: ${link}\n\nNo more e-mails like this: ${stop}`;
     try {
       await sendMail({
         to,
         subject: `Complete your Bidcore profile (${c.percent}% done)`,
         text,
-        html: `<p>${esc(intro)}</p><p><strong>What is missing</strong></p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${cleanedNote ? `<p>${esc(cleanedNote)}</p>` : ""}` +
+        html: `<p>${esc(intro)}</p><p><strong>How to improve your profile</strong></p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${cleanedNote ? `<p>${esc(cleanedNote)}</p>` : ""}` +
           `<p><a href="${esc(link)}" style="display:inline-block;background:#000;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">${isMember ? "Complete your profile" : "Claim and complete your profile"}</a></p>` +
           `<p style="color:#64748b;font-size:12px"><a href="${esc(stop)}">I do not want e-mails like this</a></p>`,
       });
@@ -253,4 +269,13 @@ export async function adminInvite(raw: unknown, note: string, admin: string, sit
   }
   await adminAudit(admin, "admin_invite", null, null, { sent: sent.length, skipped: skipped.length });
   return { sent, skipped };
+}
+
+/** A member's own profile: how complete it is and what to do next (for the member's own page, not the admin). Null when the member has no company profile yet. */
+export async function tipsForMember(userId: string): Promise<{ percent: number; tips: Tip[] } | null> {
+  await ensure();
+  const r = (await db.$queryRawUnsafe<Row[]>(`${SELECT} WHERE d.key = $1`, `member:${userId}`))[0];
+  if (!r) return null;
+  const c = measure(r);
+  return { percent: c.percent, tips: c.tips };
 }

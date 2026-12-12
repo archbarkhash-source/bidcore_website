@@ -8,6 +8,7 @@ import EnquireButton from "@/components/EnquireButton";
 import OpenInTenderConnect from "@/components/OpenInTenderConnect";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import TenderConnectBadge from "@/components/TenderConnectBadge";
+import TenderConnectAction from "@/components/TenderConnectAction";
 import ShareTender from "@/components/ShareTender";
 import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
@@ -287,13 +288,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           {c.contact?.available && <DirectoryContact slug={slug} masked={{ phone: c.contact.phone, email: c.contact.email, address: c.contact.address, person: c.contact.person }} />}
           {/* Invitations go by e-mail, so only a company with one is offered. */}
           {c.contact?.email && (
-            <section className="rounded-lg border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Invite this company to quote</h2>
-              <p className="mt-1 text-sm text-slate-600">With BidcoreAI Tender Connect you can invite listed companies to your tender, and they submit their quotation through Bidcore.</p>
-              <Link href={`/send-tender-invite?company=${slug}`} className="mt-3 inline-block rounded-full bg-brand-accent px-5 py-2 text-sm font-semibold text-white hover:bg-brand-accent-light">
-                Invite on Tender Connect
-              </Link>
-            </section>
+            <TenderConnectAction slug={slug} variant="panel" />
           )}
         </aside>
       </div>

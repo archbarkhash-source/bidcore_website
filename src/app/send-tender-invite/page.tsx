@@ -6,7 +6,7 @@ import { getDirectoryCompany } from "@/lib/directory";
 import { imageUrl } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 
-// Where "Invite on Tender Connect" lands. Invitations are sent from Tender Connect (desktop and web); this website has no way to send one, so the page shows how a contractor
+// Where "View on Tender Connect" lands. Invitations are sent from Tender Connect (desktop and web); this website has no way to send one, so the page shows how a contractor
 // network is built there (find, prequalify, add to My directory and star, invite) and points to signing up for Tender Connect or requesting a demo.
 const STEPS = [
   { icon: Search, title: "Find", text: "Search the Bidcore directory by trade, city or pincode and open the profiles that fit." },
@@ -88,7 +88,7 @@ export default async function SendBidInvitePage({
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <ShieldCheck className="h-5 w-5 text-orange-500" aria-hidden /> Prequalify before you invite
                 </p>
-                <p className="mt-2 text-sm text-slate-600">Open any company on Bidcore and choose <b>Invite on Tender Connect</b> to bring it here, then sign up or request a demo to invite it, prequalify it and add it to your directory.</p>
+                <p className="mt-2 text-sm text-slate-600">Open any company on Bidcore and choose <b>View on Tender Connect</b> to bring it here, then sign up or request a demo to invite it, prequalify it and add it to your directory.</p>
                 <Link href="/contractors" className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
                   Find contractors
                 </Link>

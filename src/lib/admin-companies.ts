@@ -8,11 +8,12 @@ import { keyOf, slugify } from "@/lib/directory-core";
 import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { normaliseName } from "@/lib/tender-contact-core";
 import { companyOrder, companyWhere, type CompanyFilter, type CompanyInput } from "@/lib/admin-companies-core";
-import { completionFor } from "@/lib/admin-completion";
+import { completionFor, type CompletionOf } from "@/lib/admin-completion";
+import type { Tip } from "@/lib/profile-completion-core";
 
 type Row = CompanyInput & { id: number; key: string; slug: string; listed: boolean; tender_hidden: boolean; verified: boolean; verified_note: string | null };
 
-export type AdminCompany = Omit<Row, "key"> & { member: boolean; completion?: number; missing?: string[] };
+export type AdminCompany = Omit<Row, "key"> & { member: boolean; completion?: number; missing?: string[]; tips?: Tip[]; logo?: boolean; products?: number };
 
 const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden, (admin_verified_at IS NOT NULL) AS verified, admin_verified_note AS verified_note";
 
@@ -27,13 +28,23 @@ export async function listCompanies(f: CompanyFilter, verified: boolean | null =
   const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${where}`, ...params))[0]?.n ?? 0);
   const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM directory_companies WHERE ${where} ORDER BY ${companyOrder(f.sort)} LIMIT 100`, ...params);
   // how complete each profile is, so the admin can ask a company to finish it from the same row
-  let done = new Map<number, { percent: number; missing: string[] }>();
+  let done = new Map<number, CompletionOf>();
   try {
     done = await completionFor(rows.map((r) => r.id));
   } catch {
     /* the list still works without the percentage */
   }
-  return { companies: rows.map((r) => ({ ...toAdmin(r), completion: done.get(r.id)?.percent, missing: done.get(r.id)?.missing })), total };
+  return { companies: rows.map((r) => ({ ...toAdmin(r), completion: done.get(r.id)?.percent, missing: done.get(r.id)?.missing, tips: done.get(r.id)?.tips, logo: done.get(r.id)?.logo, products: done.get(r.id)?.products })), total };
+}
+
+/** One company, as the list shows it (for opening it from another admin screen). */
+export async function companyById(id: number): Promise<AdminCompany | null> {
+  if (!Number.isInteger(id) || id < 1) return null;
+  await ensureTables();
+  const r = (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM directory_companies WHERE id = $1`, id))[0];
+  if (!r) return null;
+  const d = (await completionFor([id]).catch(() => new Map<number, CompletionOf>())).get(id);
+  return { ...toAdmin(r), completion: d?.percent, missing: d?.missing, tips: d?.tips, logo: d?.logo, products: d?.products };
 }
 
 /** What the filters of the admin lists offer: the categories and states that exist (with how many companies), and the cities of the chosen state. */

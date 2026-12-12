@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, ExternalLink } from "lucide-react";
 import AskToComplete from "@/components/admin/AskToComplete";
+import CompanyActions from "@/components/admin/CompanyActions";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
 import { NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
@@ -28,6 +29,10 @@ interface Company {
   verified_note: string | null;
   completion?: number;
   missing?: string[];
+  tips?: { key: string; label: string; tip: string; gain: number }[];
+  tender_hidden: boolean;
+  logo?: boolean;
+  products?: number;
 }
 
 type Show = "0" | "1" | "";
@@ -153,7 +158,10 @@ export default function CompanyVerification() {
                   <div className="sm:col-span-2">Address: {[c.address, c.pincode && `PIN ${c.pincode}`].filter(Boolean).join(", ") || "-"}</div>
                 </dl>
                 {c.verified && c.verified_note && <p className="mt-2 text-xs text-emerald-800">Checked: {c.verified_note}</p>}
-                <AskToComplete id={c.id} percent={c.completion} missing={c.missing} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter, show)} />
+                <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter, show)} />
+                <div className="mt-3">
+                  <CompanyActions c={c} showVerify={false} onChanged={() => void load(filter, show)} onMessage={(m) => setMsg(m)} />
+                </div>
               </div>
               <div className="w-full sm:w-72">
                 {c.verified ? (

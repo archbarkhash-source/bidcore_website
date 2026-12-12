@@ -10,7 +10,16 @@ test("weights add up to 100, an empty profile is 0% and a full one 100%", () => 
   assert.equal(none.percent, 0);
   assert.equal(none.missing.length, 13);
   const full = completion({ logo: true, cover: true, summary: "x".repeat(60), phone: "1", email: "a@b.in", address: "a", website: "w", contactName: "n", trades: 2, keywords: 3, state: "MH", pincode: "411001", businessDetails: true, products: 1 });
-  assert.deepEqual(full, { percent: 100, missing: [] });
+  assert.deepEqual(full, { percent: 100, missing: [], tips: [] });
+});
+
+test("suggestions: the biggest gain first, each in plain words, and they add up to what is missing", () => {
+  const c = completion({ ...empty, phone: "9" });
+  assert.equal(c.tips[0].key, "summary"); // About is worth the most
+  assert.deepEqual(c.tips.map((t) => t.gain), [...c.tips.map((t) => t.gain)].sort((a, b) => b - a));
+  assert.equal(c.tips.reduce((n, t) => n + t.gain, 0), 100 - c.percent);
+  assert.ok(c.tips.every((t) => t.tip.length > 20 && !t.tip.includes("undefined")));
+  assert.ok(!c.tips.some((t) => t.key === "phone"));
 });
 
 test("a short About does not count, and what is missing is named", () => {

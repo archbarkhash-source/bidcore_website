@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
+import CompanyActions from "@/components/admin/CompanyActions";
 import { COMPANY_SORTS, NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The admin's profile completion screen. Talks only to /api/admin/completion.
@@ -19,6 +20,10 @@ interface Row {
   hasEmail: boolean;
   percent: number;
   missing: string[];
+  tips: { key: string; label: string; tip: string; gain: number }[];
+  logo: boolean;
+  products: number;
+  tenderHidden: boolean;
   askedAt: string | null;
   askedTimes: number;
 }
@@ -205,7 +210,25 @@ export default function ProfileCompletion() {
                 <span className="text-sm font-semibold text-slate-900">{r.percent}%</span>
                 {r.askedAt && <span className="text-xs text-slate-500">asked {day(r.askedAt)}{r.askedTimes > 1 ? ` (${r.askedTimes} times)` : ""}</span>}
               </div>
-              {r.missing.length > 0 && <p className="mt-1 text-xs text-slate-500">Missing: {r.missing.join(" · ")}</p>}
+              {r.tips.length > 0 && (
+                <details className="mt-1 text-xs text-slate-600">
+                  <summary className="cursor-pointer font-medium text-slate-800">How to improve this profile ({r.tips.length} {r.tips.length === 1 ? "suggestion" : "suggestions"})</summary>
+                  <ol className="mt-1 list-decimal space-y-1 pl-5">
+                    {r.tips.map((t) => (
+                      <li key={t.key}>
+                        {t.tip} <span className="font-semibold text-emerald-700">+{t.gain}%</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+              <div className="mt-2">
+                <CompanyActions
+                  c={{ id: r.id, slug: r.slug, name: r.name, listed: r.listed, member: r.member, verified: r.verified, tender_hidden: r.tenderHidden, logo: r.logo, products: r.products }}
+                  onChanged={() => void load(filter, below, order)}
+                  onMessage={(m) => setOut({ ok: m.ok, text: m.text })}
+                />
+              </div>
             </div>
             <button type="button" className={btn} disabled={busy || !askable(r)} title={r.hasEmail ? "" : "No e-mail address on file"} onClick={() => ask([r.id])}>
               {r.hasEmail ? "E-mail to complete" : "No e-mail"}

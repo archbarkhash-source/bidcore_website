@@ -40,6 +40,9 @@ export interface TcUserCompany {
   name: string;
   city: string;
   verified: boolean;
+  listed: boolean;
+  member: boolean;
+  tenderHidden: boolean;
   linkedBy: string;
 }
 export interface TcUserProgram {
@@ -108,8 +111,8 @@ export async function listTcUsers(q: string, show: "all" | "unlinked" | "trial" 
           `SELECT u.account_id::text, u.role, m.name, m.email, m.phone, m."companyName" AS company FROM tc_account_users u LEFT JOIN users m ON m.id = u.user_id WHERE u.account_id = ANY($1::uuid[]) ORDER BY u.linked_at`,
           ids,
         ),
-        db.$queryRawUnsafe<{ account_id: string; id: number; slug: string; name: string; city: string; verified: boolean; linked_by: string }[]>(
-          `SELECT c.account_id::text, d.id, d.slug, d.name, d.city, (d.admin_verified_at IS NOT NULL) AS verified, c.linked_by
+        db.$queryRawUnsafe<{ account_id: string; id: number; slug: string; name: string; city: string; verified: boolean; listed: boolean; member: boolean; tender_hidden: boolean; linked_by: string }[]>(
+          `SELECT c.account_id::text, d.id, d.slug, d.name, d.city, (d.admin_verified_at IS NOT NULL) AS verified, d.listed, (d.key LIKE 'member:%') AS member, d.tender_hidden, c.linked_by
              FROM tc_account_company c JOIN directory_companies d ON d.key = c.company_key WHERE c.account_id = ANY($1::uuid[]) ORDER BY c.linked_at`,
           ids,
         ),
@@ -150,7 +153,7 @@ export async function listTcUsers(q: string, show: "all" | "unlinked" | "trial" 
         expires: p.expires.toISOString(),
       })),
       members: members.filter((m) => m.account_id === a.id).map((m) => ({ name: m.name ?? "", email: m.email ?? "", phone: m.phone ?? "", companyName: m.company ?? "", role: m.role })),
-      companies: companies.filter((c) => c.account_id === a.id).map((c) => ({ id: c.id, slug: c.slug, name: c.name, city: c.city, verified: c.verified, linkedBy: c.linked_by })),
+      companies: companies.filter((c) => c.account_id === a.id).map((c) => ({ id: c.id, slug: c.slug, name: c.name, city: c.city, verified: c.verified, listed: c.listed, member: c.member, tenderHidden: c.tender_hidden, linkedBy: c.linked_by })),
       suggestions: found.filter((f) => keys.includes(f.k)).slice(0, 5).map(({ id, slug, name, city }) => ({ id, slug, name, city })),
     };
   });

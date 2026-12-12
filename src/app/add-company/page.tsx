@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AddCompanyForm from "@/components/AddCompanyForm";
+import ProfileTips from "@/components/ProfileTips";
 
 export const metadata: Metadata = {
   title: "List your company | Bidcore",
@@ -13,6 +14,7 @@ export default function AddCompanyPage() {
       <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">List your company</h1>
       <p className="mt-2 text-slate-600">Contractors, builders, subcontractors, vendors and suppliers: list your company so contractors can find you.</p>
       <div className="mt-8">
+        <ProfileTips />
         <AddCompanyForm />
       </div>
     </div>

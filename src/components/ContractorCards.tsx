@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import TenderConnectAction from "@/components/TenderConnectAction";
 import EnquireButton from "@/components/EnquireButton";
 import type { DirectoryCompany } from "@/lib/directory";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -82,12 +83,7 @@ export default function ContractorCards({ items, member, tradeHref }: { items: D
               {c.can_enquire && (
                 <>
                   <EnquireButton slug={c.slug} company={c.name} label="Send enquiry" className="w-full rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white hover:bg-brand-accent-light" />
-                  <Link
-                    href={`/send-tender-invite?company=${c.slug}`}
-                    className="flex items-center justify-center gap-1.5 rounded-full border border-orange-500 px-4 py-2 text-sm font-semibold text-orange-600 hover:bg-orange-50"
-                  >
-                    <Send className="h-3.5 w-3.5" aria-hidden /> Invite on Tender Connect
-                  </Link>
+                  <TenderConnectAction slug={c.slug} variant="card" />
                 </>
               )}
             </div>
