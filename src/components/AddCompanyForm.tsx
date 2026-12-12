@@ -47,7 +47,7 @@ function roleForType(t: string): string {
 const input =
   "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10";
 
-export default function AddCompanyForm() {
+export default function AddCompanyForm({ continueTo }: { continueTo?: string }) {
   const session = useSession();
   // The e-mail and company type chosen on the Free Listing page. The form is first drawn after the session loads, so reading them here is safe.
   const [card, setCard] = useState<Card>(() => ({ ...EMPTY, companyType: startingChoice().type }));
@@ -279,7 +279,12 @@ export default function AddCompanyForm() {
         {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company.</p>}
         <p className="mt-2 text-sm text-emerald-700">Next, on My Company: add your logo, search keywords, business details, and products or services with rates.</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/my-company" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+          {continueTo && (
+            <Link href={continueTo} className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+              Continue to your free trial
+            </Link>
+          )}
+          <Link href="/my-company" className={continueTo ? "px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent" : "rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"}>
             View my company
           </Link>
           <Link href="/contractors" className="px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent">

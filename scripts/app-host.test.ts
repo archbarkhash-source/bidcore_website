@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appHostRoute, TENDER_CONNECT_URL } from "../src/lib/app-host";
-import { clearSessionCookieHeaders, cookieDomainFor, sessionCookieOptionsFor } from "../src/lib/session";
+import { clearSessionCookieHeaders, cookieDomainFor, readSessionUserId, sessionCookieOptionsFor, sharedCookieUpgrade } from "../src/lib/session";
 
 const APP = "app.bidcore.in";
 const WWW = "www.bidcore.in";
@@ -22,7 +22,7 @@ test("the app address: only the app's own pages under /tender-connect", () => {
 });
 
 test("the app address: sign-in, invitations and the /api routes they call work unprefixed", () => {
-  for (const p of ["/sign-in", "/login", "/invite/abc", "/invite-stop", "/send-tender-invite", "/api/invite/abc/code", "/api/signup/verify-otp", "/api/session"]) {
+  for (const p of ["/sign-in", "/login", "/invite/abc", "/invite-stop", "/send-tender-invite", "/add-company", "/api/invite/abc/code", "/api/signup/verify-otp", "/api/session"]) {
     assert.deepEqual(appHostRoute(APP, p, "", "POST"), { kind: "next" }, p);
   }
   assert.deepEqual(appHostRoute(APP, "/workspace", "?x=1"), { kind: "redirect", url: "https://app.bidcore.in/tender-connect?x=1", permanent: false });
@@ -55,7 +55,19 @@ test("the sign-in cookie is shared across .bidcore.in only on bidcore.in address
   assert.equal((sessionCookieOptionsFor("www.bidcore.in") as { domain?: string }).domain, ".bidcore.in");
   assert.equal((sessionCookieOptionsFor("localhost") as { domain?: string }).domain, undefined);
   const lines = clearSessionCookieHeaders("www.bidcore.in");
-  assert.equal(lines.length, 2);
+  assert.equal(lines.length, 3);
   assert.ok(!/Domain=/.test(lines[0]) && /Domain=\.bidcore\.in/.test(lines[1]));
   assert.equal(clearSessionCookieHeaders("localhost").length, 1);
+});
+
+test("an earlier host-only sign-in is moved to the shared cookie once", () => {
+  process.env.SESSION_SECRET = process.env.SESSION_SECRET || "test-secret";
+  const lines = sharedCookieUpgrade("www.bidcore.in", "user1", false);
+  assert.equal(lines.length, 3);
+  assert.ok(/^bidcore_session=user1\./.test(lines[0]) && /Domain=\.bidcore\.in/.test(lines[0]));
+  assert.equal(readSessionUserId(lines[0].split(";")[0].split("=")[1]), "user1"); // the new value is a valid sign-in
+  assert.ok(/^bidcore_session=; .*Max-Age=0$/.test(lines[1]) && !/Domain=/.test(lines[1])); // the old host-only copy is removed
+  assert.ok(/^bidcore_sd=1;/.test(lines[2]));
+  assert.deepEqual(sharedCookieUpgrade("www.bidcore.in", "user1", true), []); // already moved
+  assert.deepEqual(sharedCookieUpgrade("localhost:3000", "user1", false), []); // not a bidcore.in address
 });

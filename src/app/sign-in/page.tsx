@@ -121,13 +121,33 @@ export default async function SignInPage({
     const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
     const member = userId ? await db.user.findUnique({ where: { id: userId }, select: { name: true, tenderTrialStartedAt: true } }).catch(() => null) : null;
     if (member?.tenderTrialStartedAt) redirect(explicitNext ?? "/workspace");
+    const hasCompany = member && userId ? Boolean(await db.memberCompany.findUnique({ where: { userId }, select: { userId: true } }).catch(() => null)) : false;
+    if (member && !hasCompany) {
+      // the company profile comes first: it is required to start the free trial
+      const back = `/sign-in?product=tender-connect${explicitNext ? `&next=${encodeURIComponent(explicitNext)}` : ""}`;
+      return (
+        <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+          {tabs}
+          <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Add your company profile</h1>
+          <p className="mt-2 text-slate-600">
+            You are signed in{member.name ? ` as ${member.name}` : ""}. Your Tender Connect free trial starts as soon as your company profile is added. It takes a few minutes, and it is how the contractors you invite
+            know who you are.
+          </p>
+          <div className="mt-6">
+            <Link href={`/add-company?continue=${encodeURIComponent(back)}`} className="inline-block rounded-md bg-brand-accent px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+              Add company profile
+            </Link>
+          </div>
+        </div>
+      );
+    }
     if (member) {
       return (
         <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
           {tabs}
           <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Start your Tender Connect free trial</h1>
           <p className="mt-2 text-slate-600">
-            You are signed in{member.name ? ` as ${member.name}` : ""}. Start a 30-day free trial of Tender Connect on the web, with no credit card. Your account and company details are already here.
+            You are signed in{member.name ? ` as ${member.name}` : ""}. Your company profile is added. Start a 30-day free trial of Tender Connect on the web, with no credit card.
           </p>
           <div className="mt-6">
             <StartTrialCard next={explicitNext ?? "/workspace"} />
@@ -173,7 +193,7 @@ export default async function SignInPage({
 
       <p className="mt-6 text-sm text-slate-500">
         Already a member?{" "}
-        <Link href="/login" className="font-medium text-brand-accent hover:underline">
+        <Link href={isTenderConnect ? `/login?next=${encodeURIComponent(explicitNext ?? "/workspace")}` : "/login"} className="font-medium text-brand-accent hover:underline">
           Sign in
         </Link>
       </p>

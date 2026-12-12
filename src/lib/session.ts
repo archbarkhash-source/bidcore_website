@@ -55,5 +55,21 @@ export function sessionCookieOptionsFor(host: string | null | undefined) {
 export function clearSessionCookieHeaders(host: string | null | undefined): string[] {
   const base = `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
   const domain = cookieDomainFor(host);
-  return domain ? [base, `${base}; Domain=${domain}`] : [base];
+  return domain ? [base, `${base}; Domain=${domain}`, `${SHARED_MARK_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure; Domain=${domain}`] : [base];
+}
+
+/** Cookie that marks a browser whose sign-in is already stored for all of .bidcore.in (see sharedCookieUpgrade). */
+export const SHARED_MARK_COOKIE = "bidcore_sd";
+
+/** Set-Cookie lines that move a member who signed in before the sign-in was shared (a host-only cookie on www.bidcore.in) to the shared .bidcore.in cookie, so the
+ *  same sign-in works on app.bidcore.in. Empty on other hosts, or once the browser is already marked. */
+export function sharedCookieUpgrade(host: string | null | undefined, userId: string, alreadyMarked: boolean): string[] {
+  const domain = cookieDomainFor(host);
+  if (!domain || alreadyMarked) return [];
+  const attrs = "Path=/; HttpOnly; SameSite=Lax; Secure";
+  return [
+    `${SESSION_COOKIE}=${createSessionValue(userId)}; ${attrs}; Max-Age=${MAX_AGE_SECONDS}; Domain=${domain}`,
+    `${SESSION_COOKIE}=; ${attrs}; Max-Age=0`, // the old host-only copy
+    `${SHARED_MARK_COOKIE}=1; ${attrs}; Max-Age=${MAX_AGE_SECONDS}; Domain=${domain}`,
+  ];
 }

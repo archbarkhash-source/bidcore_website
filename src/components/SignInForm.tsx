@@ -132,8 +132,9 @@ export default function SignInForm({
       }
       notifySessionChange();
       // Signed up on this website: continue here (the page they were sent from, or add the company's information).
-      const dest = next ?? (product || intent === "company" ? "/add-company" : undefined);
-      showToast(dest === "/add-company" ? "Sign-up successful! Now add your company details." : "Sign-up successful! You're signed in.");
+      // Tender Connect on the web: the sign-in page takes the next step (add the company profile, then start the free trial)
+      const dest = product === "tender-connect" ? `/sign-in?product=tender-connect${next ? `&next=${encodeURIComponent(next)}` : ""}` : next ?? (product || intent === "company" ? "/add-company" : undefined);
+      showToast(dest === "/add-company" || product === "tender-connect" ? "Sign-up successful! Now add your company details." : "Sign-up successful! You're signed in.");
       if (dest) {
         router.push(dest);
         return;

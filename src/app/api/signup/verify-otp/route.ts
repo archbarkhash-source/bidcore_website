@@ -110,7 +110,8 @@ export async function POST(req: NextRequest) {
   // The member is saved here; now copy it to the BidcoreAI India database (and, from there, Contractor_db). A failure is queued for retry, never shown.
   await pushContractor(payloadFor(user));
 
-  if (body.startTenderTrial === true) {
+  // the trial needs a company profile, which a new member has not added yet: it starts from the Start free trial button once the profile is saved
+  if (body.startTenderTrial === true && (await db.memberCompany.findUnique({ where: { userId: user.id }, select: { userId: true } }))) {
     await db.user.updateMany({
       where: { id: user.id, tenderTrialStartedAt: null },
       data: { tenderTrialStartedAt: new Date() },

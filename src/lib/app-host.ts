@@ -8,7 +8,7 @@ export const WWW_URL = (process.env.SITE_URL || "https://www.bidcore.in").replac
 export const TENDER_CONNECT_URL = (process.env.TENDER_CONNECT_URL || `https://${APP_HOST}/tender-connect`).replace(/\/$/, "");
 
 /** First path segments the app address serves as they are (the pages redirect to /sign-in, /invite/..., and call /api/... directly). Everything else goes to www. */
-export const APP_PAGES = ["workspace", "sign-in", "login", "invite", "invite-stop", "send-tender-invite", "api"];
+export const APP_PAGES = ["workspace", "sign-in", "login", "invite", "invite-stop", "send-tender-invite", "add-company", "api"];
 const PREFIX = "/tender-connect";
 
 export type AppRoute =

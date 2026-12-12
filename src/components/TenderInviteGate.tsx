@@ -24,10 +24,10 @@ export default function TenderInviteGate({
     setBusy(true);
     try {
       const res = await fetch("/api/tender-trial", { method: "POST" });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error);
       notifySessionChange();
-    } catch {
-      setError("Couldn't start your trial. Please try again.");
+    } catch (e) {
+      setError((e as Error).message || "Couldn't start your trial. Please try again.");
     } finally {
       setBusy(false);
     }

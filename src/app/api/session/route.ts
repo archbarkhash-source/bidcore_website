@@ -1,8 +1,8 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
-import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
+import { SESSION_COOKIE, SHARED_MARK_COOKIE, readSessionUserId, sharedCookieUpgrade } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -26,5 +26,8 @@ export async function GET() {
       /* the Tender Connect tables do not exist yet: nobody is linked */
     }
   }
-  return NextResponse.json({ user, admin, tcUser });
+  const res = NextResponse.json({ user, admin, tcUser });
+  // a sign-in made before it was shared with app.bidcore.in is moved to the shared cookie the first time the member opens any page (once per browser)
+  if (user) for (const line of sharedCookieUpgrade((await headers()).get("host"), userId, jar.get(SHARED_MARK_COOKIE)?.value === "1")) res.headers.append("Set-Cookie", line);
+  return res;
 }
