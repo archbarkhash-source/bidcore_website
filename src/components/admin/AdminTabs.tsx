@@ -3,6 +3,7 @@ import Link from "next/link";
 // The admin's screens. One sign-in covers all of them.
 const TABS = [
   { href: "/admin", label: "Home" },
+  { href: "/admin/acquisition", label: "Acquisition" },
   { href: "/admin/tenders", label: "Tenders" },
   { href: "/admin/companies", label: "Companies" },
   { href: "/admin/profiles", label: "Profile completion" },

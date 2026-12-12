@@ -12,6 +12,7 @@ import {
   newInviteCode,
   optOutToken,
 } from "@/lib/invite-core";
+import { withSrc } from "@/lib/acquisition-core";
 
 const secret = () => process.env.SESSION_SECRET || "bidcore";
 
@@ -133,7 +134,7 @@ export async function sendInvites(userId: string, emails: string[], note: string
   if (used + emails.length > INVITE_EMAILS_PER_DAY) {
     throw new InviteError(429, `You can send ${INVITE_EMAILS_PER_DAY} invitations by e-mail a day; ${Math.max(INVITE_EMAILS_PER_DAY - used, 0)} left today. Share the link on WhatsApp or LinkedIn for more.`);
   }
-  const link = inviteLink(site, await codeFor(userId));
+  const link = withSrc(inviteLink(site, await codeFor(userId)), "email", "member"); // tagged, so the admin dashboard can tell which channel brought a sign-up
   const result: SendResult = { sent: [], skipped: [] };
   for (const email of emails) {
     const hash = emailHash(email, secret());

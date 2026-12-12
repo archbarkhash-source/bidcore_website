@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, ExternalLink } from "lucide-react";
+import AskToComplete from "@/components/admin/AskToComplete";
+import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
+import { NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The admin's verification screen: companies waiting for a check (or already verified), with what is needed to check them, and the buttons that give or take away the Verified
 // badge. Talks only to /api/admin/companies (actions verify / unverify).
@@ -23,6 +26,8 @@ interface Company {
   member: boolean;
   verified: boolean;
   verified_note: string | null;
+  completion?: number;
+  missing?: string[];
 }
 
 type Show = "0" | "1" | "";
@@ -30,8 +35,8 @@ type Show = "0" | "1" | "";
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 
-const fetchList = (q: string, show: Show) =>
-  fetch(`/api/admin/companies?q=${encodeURIComponent(q)}&verified=${show}`, { cache: "no-store" }).then((r) => {
+const fetchList = (f: CompanyFilter, show: Show) =>
+  fetch(`/api/admin/companies?${companyFilterQuery(f, { verified: show })}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error("not ok");
     return r.json() as Promise<{ companies: Company[]; total: number }>;
   });
@@ -39,15 +44,15 @@ const fetchList = (q: string, show: Show) =>
 export default function CompanyVerification() {
   const [list, setList] = useState<{ companies: Company[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<CompanyFilter>({ ...NO_FILTER, sort: "name" });
   const [show, setShow] = useState<Show>("0");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ id: number; note: string } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(
-    (q: string, s: Show) =>
-      fetchList(q, s)
+    (f: CompanyFilter, s: Show) =>
+      fetchList(f, s)
         .then((j) => {
           setList(j);
           setFailed(false);
@@ -56,9 +61,9 @@ export default function CompanyVerification() {
     [],
   );
   useEffect(() => {
-    const t = setTimeout(() => void load(search, show), 300);
+    const t = setTimeout(() => void load(filter, show), 300);
     return () => clearTimeout(t);
-  }, [search, show, load]);
+  }, [filter, show, load]);
 
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
@@ -71,7 +76,7 @@ export default function CompanyVerification() {
         return false;
       }
       setMsg({ ok: true, text: done });
-      await load(search, show);
+      await load(filter, show);
       return true;
     } catch {
       setMsg({ ok: false, text: "That did not work. Check your connection and try again." });
@@ -94,8 +99,8 @@ export default function CompanyVerification() {
         {tab("0", "Waiting for verification")}
         {tab("1", "Verified")}
         {tab("", "All")}
-        <input type="search" className={input + " ml-auto max-w-xs"} placeholder="Search by name, city or type" aria-label="Search companies" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
+      <CompanyFilterBar value={filter} onChange={setFilter} />
       {msg && (
         <p role="status" className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
           {msg.text}
@@ -105,7 +110,7 @@ export default function CompanyVerification() {
       {!list && !failed && <p className="text-sm text-slate-500">Loading…</p>}
       {list && (
         <p className="text-xs text-slate-500">
-          {list.total > list.companies.length ? `Showing the newest ${list.companies.length} of ${list.total}. Search to find others.` : `${list.total} compan${list.total === 1 ? "y" : "ies"}`}
+          {list.total > list.companies.length ? `Showing the first ${list.companies.length} of ${list.total}. Use the filters to narrow the list.` : `${list.total} compan${list.total === 1 ? "y" : "ies"}`}
         </p>
       )}
       {list && list.companies.length === 0 && <p className="rounded-md border border-slate-200 bg-white px-3 py-4 text-sm text-slate-600">{show === "0" ? "Every matching company is verified." : "No company matches."}</p>}
@@ -148,6 +153,7 @@ export default function CompanyVerification() {
                   <div className="sm:col-span-2">Address: {[c.address, c.pincode && `PIN ${c.pincode}`].filter(Boolean).join(", ") || "-"}</div>
                 </dl>
                 {c.verified && c.verified_note && <p className="mt-2 text-xs text-emerald-800">Checked: {c.verified_note}</p>}
+                <AskToComplete id={c.id} percent={c.completion} missing={c.missing} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter, show)} />
               </div>
               <div className="w-full sm:w-72">
                 {c.verified ? (

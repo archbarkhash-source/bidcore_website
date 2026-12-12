@@ -6,7 +6,9 @@ import { ensureTables } from "@/lib/directory";
 import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { sendMail } from "@/lib/mail";
 import { emailHash, inviteLink, optOutToken, parseInviteEmails, cleanNote } from "@/lib/invite-core";
+import { withSrc } from "@/lib/acquisition-core";
 import { completion, REQUESTS_PER_SEND, REQUEST_GAP_DAYS, type Completion } from "@/lib/profile-completion-core";
+import { compareCompanies, matchesCompany, type CompanyFilter } from "@/lib/admin-companies-core";
 
 const secret = () => process.env.SESSION_SECRET || "bidcore";
 
@@ -31,6 +33,7 @@ interface Row {
   key: string;
   slug: string;
   name: string;
+  type: string;
   city: string;
   state: string | null;
   pincode: string | null;
@@ -54,7 +57,7 @@ interface Row {
 }
 
 const SELECT = `
-  SELECT d.id, d.key, d.slug, d.name, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.trades, d.listed,
+  SELECT d.id, d.key, d.slug, d.name, d.type, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.trades, d.listed,
          (d.admin_verified_at IS NOT NULL) AS verified, e.logo_id, e.cover_id, e.summary, e.keywords,
          (e.established IS NOT NULL OR COALESCE(e.employees, '') <> '' OR COALESCE(e.turnover, '') <> '' OR COALESCE(e.gstin, '') <> '' OR COALESCE(e.udyam, '') <> '') AS business,
          (SELECT COUNT(*) FROM company_products p WHERE p.company_key = d.key) AS products,
@@ -86,6 +89,7 @@ export interface CompletionRow {
   id: number;
   slug: string;
   name: string;
+  type: string;
   city: string;
   state: string | null;
   member: boolean;
@@ -106,8 +110,20 @@ export interface CompletionReport {
   bands: { complete: number; high: number; mid: number; low: number }; // 100, 70-99, 40-69, below 40
 }
 
-/** `below`: only profiles under this percentage (100 = every incomplete one). The list is ordered from the least complete. */
-export async function completionReport(q: string, below: number): Promise<CompletionReport> {
+/** The completion of some companies (by id), for the admin company lists. */
+export async function completionFor(ids: number[]): Promise<Map<number, { percent: number; missing: string[] }>> {
+  const out = new Map<number, { percent: number; missing: string[] }>();
+  if (!ids.length) return out;
+  await ensure();
+  for (const r of await db.$queryRawUnsafe<Row[]>(`${SELECT} WHERE d.id = ANY($1::int[])`, ids)) {
+    const c = measure(r);
+    out.set(r.id, { percent: c.percent, missing: c.missing.map((m) => m.label) });
+  }
+  return out;
+}
+
+/** `below`: only profiles under this percentage (101 = every company). With the usual company filter; the default order is from the least complete, "complete" puts the most complete first. */
+export async function completionReport(f: CompanyFilter, below: number, order: "least" | "most" | "filter" = "least"): Promise<CompletionReport> {
   await ensure();
   const rows = await db.$queryRawUnsafe<Row[]>(`${SELECT} ORDER BY d.id DESC LIMIT 20000`);
   const measured = rows.map((r) => ({ r, c: measure(r) }));
@@ -120,16 +136,16 @@ export async function completionReport(q: string, below: number): Promise<Comple
     else if (c.percent >= 40) bands.mid++;
     else bands.low++;
   }
-  const needle = q.trim().toLowerCase();
   const cap = Math.min(Math.max(Math.round(below) || 100, 1), 101);
   const picked = measured
-    .filter(({ r, c }) => c.percent < cap && (!needle || `${r.name} ${r.city} ${r.state ?? ""}`.toLowerCase().includes(needle)))
-    .sort((a, b) => a.c.percent - b.c.percent || a.r.name.localeCompare(b.r.name));
+    .filter(({ r, c }) => c.percent < cap && matchesCompany(r, f))
+    .sort((a, b) => (order === "filter" ? compareCompanies(a.r, b.r, f.sort) : order === "most" ? b.c.percent - a.c.percent : a.c.percent - b.c.percent) || a.r.name.localeCompare(b.r.name));
   return {
     rows: picked.slice(0, 200).map(({ r, c }) => ({
       id: r.id,
       slug: r.slug,
       name: r.name,
+      type: r.type,
       city: r.city,
       state: r.state,
       member: r.key.startsWith("member:"),
@@ -174,7 +190,7 @@ export async function requestCompletion(ids: number[], note: string, admin: stri
     const hash = emailHash(to, secret());
     if ((await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM invite_optout WHERE email_hash = $1`, hash)).length) { skip("asked not to receive these e-mails"); continue; }
     const isMember = r.key.startsWith("member:");
-    const link = isMember ? `${site}/add-company` : inviteLink(site, null);
+    const link = withSrc(isMember ? `${site}/add-company` : inviteLink(site, null), "email", "admin");
     const stop = `${site}/invite-stop?e=${encodeURIComponent(to)}&t=${optOutToken(to, secret())}`;
     const lines = c.missing.map((m) => m.label);
     const intro = isMember
@@ -210,7 +226,7 @@ export async function adminInvite(raw: unknown, note: string, admin: string, sit
   const parsed = parseInviteEmails(raw, "");
   if (parsed.emails.length === 0) throw new AdminError(400, "NO_EMAIL", "Type at least one company e-mail address.");
   if (parsed.emails.length > REQUESTS_PER_SEND * 2) throw new AdminError(400, "TOO_MANY", `Invite up to ${REQUESTS_PER_SEND * 2} addresses at a time.`);
-  const link = inviteLink(site, null);
+  const link = withSrc(inviteLink(site, null), "email", "admin");
   const n = cleanNote(note);
   const sent: string[] = [];
   const skipped = [...parsed.skipped];
@@ -230,6 +246,7 @@ export async function adminInvite(raw: unknown, note: string, admin: string, sit
         html: `<p>${esc(body).replace(/\n/g, "<br>")}</p><p><a href="${esc(link)}" style="display:inline-block;background:#000;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Create your free profile</a></p><p style="color:#64748b;font-size:12px"><a href="${esc(stop)}">I do not want e-mails like this</a></p>`,
       });
       sent.push(to);
+      await db.$executeRawUnsafe(`INSERT INTO invite_emails (inviter_id, email_hash) VALUES ('admin', $1)`, hash).catch(() => undefined); // counted on the acquisition dashboard
     } catch {
       skipped.push({ text: to, why: "the e-mail could not be sent" });
     }

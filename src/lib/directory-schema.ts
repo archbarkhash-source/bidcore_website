@@ -37,6 +37,9 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      PRIMARY KEY (account_id, company_key)
    )`,
   `CREATE INDEX IF NOT EXISTS tc_account_company_key ON tc_account_company (company_key)`,
+  // When a company was added (empty for the ones imported before this was kept); the admin's acquisition dashboard counts profiles added per day by it.
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ`,
+  `ALTER TABLE directory_companies ALTER COLUMN created_at SET DEFAULT now()`,
   // The PIN code of the company's address (optional). A search by code also reads one written in the address, see pincode-core.ts.
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS pincode TEXT`,
   `CREATE INDEX IF NOT EXISTS directory_companies_city_type ON directory_companies (city, type)`,

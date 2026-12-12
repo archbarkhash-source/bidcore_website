@@ -9,6 +9,9 @@ import { STATES } from "@/lib/data";
 import { COUNTRIES } from "@/lib/roles";
 import { shrinkImage } from "@/lib/shrink-image";
 import { imageUrl } from "@/lib/company-profile-core";
+import AskToComplete from "@/components/admin/AskToComplete";
+import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
+import { NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The owner's company list on www.bidcore.in: add, edit, hide, delete, and keep off tenders. Talks only to /api/admin/companies.
 interface Company {
@@ -32,6 +35,8 @@ interface Company {
   tender_hidden: boolean;
   verified: boolean;
   verified_note: string | null;
+  completion?: number;
+  missing?: string[];
 }
 
 const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "", about: "" };
@@ -50,8 +55,8 @@ const FIELDS: [keyof Form, string, number, string?][] = [
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 
-const fetchList = (q: string) =>
-  fetch(`/api/admin/companies?q=${encodeURIComponent(q)}`, { cache: "no-store" }).then((r) => {
+const fetchList = (f: CompanyFilter) =>
+  fetch(`/api/admin/companies?${companyFilterQuery(f)}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error("not ok");
     return r.json() as Promise<{ companies: Company[]; total: number }>;
   });
@@ -59,7 +64,7 @@ const fetchList = (q: string) =>
 export default function CompanyAdmin() {
   const [list, setList] = useState<{ companies: Company[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<CompanyFilter>(NO_FILTER);
   const [form, setForm] = useState<Form>(EMPTY);
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
@@ -74,8 +79,8 @@ export default function CompanyAdmin() {
   const [pictureError, setPictureError] = useState("");
 
   const load = useCallback(
-    (q: string) =>
-      fetchList(q)
+    (f: CompanyFilter) =>
+      fetchList(f)
         .then((j) => {
           setList(j);
           setFailed(false);
@@ -85,9 +90,9 @@ export default function CompanyAdmin() {
   );
   // Searches a moment after the typing stops.
   useEffect(() => {
-    const t = setTimeout(() => void load(search), 300);
+    const t = setTimeout(() => void load(filter), 300);
     return () => clearTimeout(t);
-  }, [search, load]);
+  }, [filter, load]);
 
   async function send(body: Record<string, unknown>, done: string): Promise<{ id: number; name: string } | null> {
     setBusy(true);
@@ -101,7 +106,7 @@ export default function CompanyAdmin() {
       }
       setMsg({ ok: true, text: done });
       if (body.action === "create" && j.company) setProfileOf({ id: j.company.id, name: j.company.name }); // go on to its keywords, business details and products
-      await load(search);
+      await load(filter);
       return j.company ?? { id: Number(body.id), name: "" };
     } catch {
       setMsg({ ok: false, text: "That did not work. Check your connection and try again." });
@@ -325,12 +330,14 @@ export default function CompanyAdmin() {
 
       <section>
         <h2 className="text-base font-semibold text-slate-900">Companies</h2>
-        <input type="search" className={input + " max-w-md"} placeholder="Search by name, city or type" aria-label="Search the company list" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="mt-2">
+          <CompanyFilterBar value={filter} onChange={setFilter} />
+        </div>
         {failed && <p className="mt-2 text-sm text-red-700">The list could not be loaded. Try again shortly.</p>}
         {!list && !failed && <p className="mt-2 text-sm text-slate-500">Loading…</p>}
         {list && (
           <p className="mt-2 text-xs text-slate-500">
-            {list.total > list.companies.length ? `Showing the newest ${list.companies.length} of ${list.total}. Search to find others.` : `${list.total} compan${list.total === 1 ? "y" : "ies"}`}
+            {list.total > list.companies.length ? `Showing the first ${list.companies.length} of ${list.total}. Use the filters to narrow the list.` : `${list.total} compan${list.total === 1 ? "y" : "ies"}`}
           </p>
         )}
         {list && list.companies.length > 0 && (
@@ -353,7 +360,8 @@ export default function CompanyAdmin() {
                       ) : (
                         <span className="font-medium text-slate-500">{c.name}</span>
                       )}
-                      <div className="text-xs text-slate-500">{[c.type, c.city].join(" · ")}</div>
+                      <div className="text-xs text-slate-500">{[typeLabel(c.type), c.city].join(" · ")}</div>
+                      <AskToComplete id={c.id} percent={c.completion} missing={c.missing} hasEmail={Boolean(c.email) || c.member} onSent={() => void load(filter)} />
                     </td>
                     <td className="px-3 py-2 text-xs text-slate-600">
                       {[[c.contact_name, c.designation].filter(Boolean).join(", "), c.email, c.phone].filter(Boolean).map((line) => (

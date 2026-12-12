@@ -10,6 +10,7 @@ import { PRODUCTS } from "@/lib/app-links";
 import { SOLUTIONS } from "@/lib/solutions";
 import { GUIDE_NAV } from "@/lib/guide-pages";
 import JsonLd from "@/components/JsonLd";
+import AttributionCapture from "@/components/AttributionCapture";
 import { SITE_URL } from "@/lib/bidcore-api";
 
 export const metadata: Metadata = {
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <Footer />
         <Toaster />
+        <AttributionCapture />
         {/* Vercel Web Analytics: page views and visitors, no cookies. Free on the Hobby plan up to 50,000 events a month; collection pauses at the limit, nothing is billed. */}
         <Analytics />
       </body>

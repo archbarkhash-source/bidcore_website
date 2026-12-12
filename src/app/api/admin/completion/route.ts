@@ -1,5 +1,5 @@
 // Profile completion for the admin, and the e-mails that ask companies to finish their profile or invite new ones. Admin only; everyone else gets "not found".
-//   GET ?q=&below=100                -> {rows, total, all, average, bands}
+//   GET ?q=&letter=&type=&state=&city=&below=100&sort=least|most|name|name_desc|city|state|type|newest|oldest -> {rows, total, all, average, bands}
 //   POST {action: "request", ids, note}  -> e-mails the chosen companies what is missing
 //   POST {action: "invite", emails, note} -> invites new companies to Tender Connect in Bidcore's name
 import { NextRequest, NextResponse } from "next/server";
@@ -9,6 +9,7 @@ import { AdminError } from "@/lib/admin-tenders";
 import { SITE_URL } from "@/lib/bidcore-api";
 import { adminInvite, completionReport, requestCompletion } from "@/lib/admin-completion";
 import { cleanNote } from "@/lib/invite-core";
+import { parseCompanyFilter } from "@/lib/admin-companies-core";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ export async function GET(req: NextRequest) {
   if (!adminOf(req)) return json(404, { error: "Not found" });
   try {
     const sp = new URL(req.url).searchParams;
-    return json(200, await completionReport(sp.get("q") ?? "", Number(sp.get("below") ?? 100)));
+    const sort = sp.get("sort");
+    return json(200, await completionReport(parseCompanyFilter(sp), Number(sp.get("below") ?? 100), sort === "most" ? "most" : sort && sort !== "least" ? "filter" : "least"));
   } catch {
     return json(503, { error: "The list is not available right now." });
   }

@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
+import { COMPANY_SORTS, NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The admin's profile completion screen. Talks only to /api/admin/completion.
 interface Row {
   id: number;
   slug: string;
   name: string;
+  type: string;
   city: string;
   state: string | null;
   member: boolean;
@@ -40,7 +43,8 @@ const tone = (p: number) => (p >= 70 ? "bg-emerald-500" : p >= 40 ? "bg-amber-50
 export default function ProfileCompletion() {
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<CompanyFilter>(NO_FILTER);
+  const [order, setOrder] = useState("least");
   const [below, setBelow] = useState("100");
   const [picked, setPicked] = useState<number[]>([]);
   const [note, setNote] = useState("");
@@ -49,8 +53,8 @@ export default function ProfileCompletion() {
   const [emails, setEmails] = useState("");
 
   const load = useCallback(
-    (q: string, b: string) =>
-      fetch(`/api/admin/completion?q=${encodeURIComponent(q)}&below=${b}`, { cache: "no-store" })
+    (f: CompanyFilter, b: string, o: string) =>
+      fetch(`/api/admin/completion?${companyFilterQuery(f, { below: b, sort: o })}`, { cache: "no-store" })
         .then((r) => {
           if (!r.ok) throw new Error("not ok");
           return r.json() as Promise<Report>;
@@ -63,9 +67,9 @@ export default function ProfileCompletion() {
     [],
   );
   useEffect(() => {
-    const t = setTimeout(() => void load(search, below), 300);
+    const t = setTimeout(() => void load(filter, below, order), 300);
     return () => clearTimeout(t);
-  }, [search, below, load]);
+  }, [filter, below, order, load]);
 
   async function post(body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
     setBusy(true);
@@ -88,7 +92,7 @@ export default function ProfileCompletion() {
     if (!j) return;
     setOut({ ok: j.sent.length > 0, text: `E-mailed ${j.sent.length} ${j.sent.length === 1 ? "company" : "companies"}.`, skipped: j.skipped.map((s) => `${s.name || "A company"}: ${s.why}`) });
     setPicked([]);
-    await load(search, below);
+    await load(filter, below, order);
   }
 
   async function invite() {
@@ -121,10 +125,15 @@ export default function ProfileCompletion() {
       )}
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-[14rem] flex-1 text-sm font-medium text-slate-700">
-          Search
-          <input className={input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company, city or state" />
-        </label>
+        <div className="min-w-[18rem] flex-1">
+          <CompanyFilterBar
+            value={filter}
+            onChange={setFilter}
+            sort={order}
+            onSort={setOrder}
+            sorts={[{ value: "least", label: "Least complete first" }, { value: "most", label: "Most complete first" }, ...COMPANY_SORTS]}
+          />
+        </div>
         <label className="text-sm font-medium text-slate-700">
           Show
           <select className={input} value={below} onChange={(e) => setBelow(e.target.value)}>

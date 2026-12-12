@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Mail, MessageCircle, Share2 } from "lucide-react";
 import { inviteText, shareLinks } from "@/lib/invite-core";
+import { withSrc } from "@/lib/acquisition-core";
 
 // "Invite your network to Tender Connect": WhatsApp, LinkedIn, e-mail sent from here, or the plain link. Signed-in members get a personal link (so the invitation is counted
 // when someone joins through it); a visitor who is not signed in can still share the general link.
@@ -40,12 +41,19 @@ export default function InviteToTenderConnect() {
 
   if (!info) return <p className="text-sm text-slate-500">Loading...</p>;
 
-  const text = inviteText({ name: info.name ?? "A Bidcore member", company: info.company ?? "", link: info.link, note: note.trim() });
-  const links = shareLinks(text, info.link);
+  // each way of sharing carries its own tag, so the admin can see which brought people in
+  const who = { name: info.name ?? "A Bidcore member", company: info.company ?? "", note: note.trim() };
+  const tag = (src: "whatsapp" | "linkedin" | "email" | "link") => withSrc(info.link, src, "member");
+  const text = inviteText({ ...who, link: tag("link") }); // shown, and copied for a LinkedIn message
+  const links = {
+    whatsapp: shareLinks(inviteText({ ...who, link: tag("whatsapp") }), tag("whatsapp")).whatsapp,
+    linkedin: shareLinks(text, tag("linkedin")).linkedin,
+    email: shareLinks(inviteText({ ...who, link: tag("email") }), tag("email")).email,
+  };
 
   async function copy(what: "link" | "message") {
     try {
-      await navigator.clipboard.writeText(what === "link" ? info!.link : text);
+      await navigator.clipboard.writeText(what === "link" ? tag("link") : text);
       setCopied(what);
       setTimeout(() => setCopied(null), 2000);
     } catch {
@@ -100,7 +108,7 @@ export default function InviteToTenderConnect() {
             <Mail className="h-4 w-4 text-slate-600" aria-hidden /> My e-mail app
           </a>
           {canShare ? (
-            <button type="button" className={tile} onClick={() => void navigator.share({ title: "Bidcore Tender Connect", text, url: info.link }).catch(() => undefined)}>
+            <button type="button" className={tile} onClick={() => void navigator.share({ title: "Bidcore Tender Connect", text, url: tag("link") }).catch(() => undefined)}>
               <Share2 className="h-4 w-4 text-slate-600" aria-hidden /> More apps
             </button>
           ) : (

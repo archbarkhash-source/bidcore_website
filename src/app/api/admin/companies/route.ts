@@ -1,13 +1,14 @@
 // The company admin API. Only the signed-in admin (the same sign-in as the tender admin) may use it; everyone else gets "not found".
-//   GET ?q=  -> directory companies matching the search
+//   GET ?q=&letter=&type=&state=&city=&sort=&verified=  -> directory companies matching the search and filters, in that order (with each profile's completion %)
+//   GET ?facets=1&state=  -> the categories, states and cities to filter by
 //   POST     -> {action: create | update | show | hide | delete | verify | unverify | tender_off | tender_on, id?, ...fields}   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError } from "@/lib/admin-tenders";
-import { parseCompanyInput, parseVerificationNote } from "@/lib/admin-companies-core";
-import { createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
+import { parseCompanyFilter, parseCompanyInput, parseVerificationNote } from "@/lib/admin-companies-core";
+import { companyFacets, createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,10 @@ export async function GET(req: NextRequest) {
   try {
     const sp = new URL(req.url).searchParams;
     const v = sp.get("verified"); // "1" = verified only, "0" = not verified only, anything else = all
-    return json(200, await listCompanies(sp.get("q") ?? "", v === "1" ? true : v === "0" ? false : null));
+    // ?facets=1[&state=] -> the categories, states and cities the filters offer
+    if (sp.get("facets")) return json(200, await companyFacets(sp.get("state") ?? ""));
+    // ?q= &letter= &type= &state= &city= &sort=
+    return json(200, await listCompanies(parseCompanyFilter(sp), v === "1" ? true : v === "0" ? false : null));
   } catch {
     return json(503, { error: "The company list is not available right now." });
   }

@@ -18,3 +18,41 @@ test("a short About does not count, and what is missing is named", () => {
   assert.equal(c.percent, 26);
   assert.ok(c.missing.some((m) => m.key === "summary") && !c.missing.some((m) => m.key === "phone"));
 });
+
+import { NO_FILTER, companyFilterQuery, companyOrder, companyWhere, compareCompanies, matchesCompany, parseCompanyFilter } from "../src/lib/admin-companies-core";
+
+test("admin company filter: a letter alone means names that start with it, the rest narrows by category, state and city", () => {
+  const f = parseCompanyFilter(new URLSearchParams("q=r&type=EPC%20Contractor&state=Maharashtra&city=Pune&sort=name&letter=1"));
+  assert.deepEqual(f, { q: "r", letter: "", type: "EPC Contractor", state: "Maharashtra", city: "Pune", sort: "name" });
+  assert.equal(parseCompanyFilter({ sort: "nonsense", letter: "k" }).sort, "newest");
+  assert.equal(parseCompanyFilter({ letter: "k" }).letter, "K");
+  const w = companyWhere(f);
+  assert.deepEqual(w.params, ["r%", "EPC Contractor", "Maharashtra", "Pune"]);
+  assert.match(w.conditions[0], /^name ILIKE \$1 ESCAPE/);
+  assert.deepEqual(companyWhere({ ...NO_FILTER, q: "100%_x" }).params, ["%100!%!_x%"]);
+  assert.equal(companyWhere({ ...NO_FILTER, q: "pune" }).conditions[0].split("$1").length, 5); // the one value serves all four columns
+  assert.deepEqual(companyWhere({ ...NO_FILTER, letter: "#" }).params, []);
+  assert.match(companyOrder("name_desc"), /DESC/);
+  assert.equal(companyFilterQuery({ q: "a", type: "", sort: "name" }, { below: "70" }), "q=a&sort=name&below=70");
+});
+
+test("the same filter and order for a list already loaded", () => {
+  const rows = [
+    { id: 1, name: "Rahangdale BuildForce", city: "Nagpur", state: "Maharashtra", type: "General Contractor" },
+    { id: 2, name: "Space Arc Engineering", city: "Sahibabad", state: "Uttar Pradesh", type: "Supplier" },
+    { id: 3, name: "ABCI Infrastructures", city: "Pune", state: "Maharashtra", type: "EPC Contractor" },
+    { id: 4, name: "3D Works", city: "Pune", state: "Maharashtra", type: "Supplier" },
+  ];
+  const pick = (patch: Partial<typeof NO_FILTER>) => rows.filter((r) => matchesCompany(r, { ...NO_FILTER, ...patch })).map((r) => r.id);
+  assert.deepEqual(pick({ q: "R" }), [1]); // "R" is names starting with R, not every name with an r in it
+  assert.deepEqual(pick({ q: "pune" }), [3, 4]);
+  assert.deepEqual(pick({ letter: "A" }), [3]);
+  assert.deepEqual(pick({ letter: "#" }), [4]);
+  assert.deepEqual(pick({ state: "maharashtra", type: "Supplier" }), [4]);
+  assert.deepEqual(pick({ state: "Maharashtra", city: "Pune" }), [3, 4]);
+  const order = (s: Parameters<typeof compareCompanies>[2]) => [...rows].sort((a, b) => compareCompanies(a, b, s)).map((r) => r.id);
+  assert.deepEqual(order("name"), [4, 3, 1, 2]);
+  assert.deepEqual(order("name_desc"), [2, 1, 3, 4]);
+  assert.deepEqual(order("city"), [1, 4, 3, 2]);
+  assert.deepEqual(order("newest"), [4, 3, 2, 1]);
+});

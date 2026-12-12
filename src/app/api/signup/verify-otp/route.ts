@@ -4,6 +4,8 @@ import { OTP_MAX_ATTEMPTS, codesMatch } from "@/lib/otp";
 import { payloadFor, pushContractor } from "@/lib/contractor-sync";
 import { createEmailProof } from "@/lib/handoff";
 import { recordJoin } from "@/lib/invites";
+import { recordSignup } from "@/lib/acquisition";
+import { ATTRIBUTION_COOKIE, parseAttribution } from "@/lib/acquisition-core";
 import { SESSION_COOKIE, createSessionValue, sessionCookieOptions } from "@/lib/session";
 
 interface Payload {
@@ -85,7 +87,11 @@ export async function POST(req: NextRequest) {
     });
   }
   await db.signupOtp.delete({ where: { email } });
-  if (isNew) await recordJoin(user.id, body.inviteCode); // came through a member's invitation link: counted for that member
+  if (isNew) {
+    await recordJoin(user.id, body.inviteCode); // came through a member's invitation link: counted for that member
+    // how they arrived (the link's ?src= remembered in a cookie), for the admin's acquisition dashboard
+    await recordSignup(user.id, parseAttribution(req.cookies.get(ATTRIBUTION_COOKIE)?.value), body.startTenderTrial === true ? "tender_connect" : "website");
+  }
 
   // The member is saved here; now copy it to the BidcoreAI India database (and, from there, Contractor_db). A failure is queued for retry, never shown.
   await pushContractor(payloadFor(user));

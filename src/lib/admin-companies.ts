@@ -7,24 +7,45 @@ import { ensureTables } from "@/lib/directory";
 import { keyOf, slugify } from "@/lib/directory-core";
 import { AdminError, adminAudit } from "@/lib/admin-tenders";
 import { normaliseName } from "@/lib/tender-contact-core";
-import type { CompanyInput } from "@/lib/admin-companies-core";
+import { companyOrder, companyWhere, type CompanyFilter, type CompanyInput } from "@/lib/admin-companies-core";
+import { completionFor } from "@/lib/admin-completion";
 
 type Row = CompanyInput & { id: number; key: string; slug: string; listed: boolean; tender_hidden: boolean; verified: boolean; verified_note: string | null };
 
-export type AdminCompany = Omit<Row, "key"> & { member: boolean };
+export type AdminCompany = Omit<Row, "key"> & { member: boolean; completion?: number; missing?: string[] };
 
 const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden, (admin_verified_at IS NOT NULL) AS verified, admin_verified_note AS verified_note";
 
 const toAdmin = ({ key, ...r }: Row): AdminCompany => ({ ...r, trades: r.trades ?? [], member: key.startsWith("member:") });
 
 /** `verified`: true = only the verified, false = only those without the badge, null = all. */
-export async function listCompanies(q: string, verified: boolean | null = null): Promise<{ companies: AdminCompany[]; total: number }> {
+export async function listCompanies(f: CompanyFilter, verified: boolean | null = null): Promise<{ companies: AdminCompany[]; total: number }> {
   await ensureTables();
-  const like = `%${q.trim().slice(0, 100)}%`;
-  const where = `(name ILIKE $1 OR city ILIKE $1 OR type ILIKE $1)${verified === null ? "" : verified ? " AND admin_verified_at IS NOT NULL" : " AND admin_verified_at IS NULL"}`;
-  const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${where}`, like))[0]?.n ?? 0);
-  const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM directory_companies WHERE ${where} ORDER BY id DESC LIMIT 100`, like);
-  return { companies: rows.map(toAdmin), total };
+  const { conditions, params } = companyWhere(f);
+  if (verified !== null) conditions.push(verified ? "admin_verified_at IS NOT NULL" : "admin_verified_at IS NULL");
+  const where = conditions.length ? conditions.join(" AND ") : "TRUE";
+  const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${where}`, ...params))[0]?.n ?? 0);
+  const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM directory_companies WHERE ${where} ORDER BY ${companyOrder(f.sort)} LIMIT 100`, ...params);
+  // how complete each profile is, so the admin can ask a company to finish it from the same row
+  let done = new Map<number, { percent: number; missing: string[] }>();
+  try {
+    done = await completionFor(rows.map((r) => r.id));
+  } catch {
+    /* the list still works without the percentage */
+  }
+  return { companies: rows.map((r) => ({ ...toAdmin(r), completion: done.get(r.id)?.percent, missing: done.get(r.id)?.missing })), total };
+}
+
+/** What the filters of the admin lists offer: the categories and states that exist (with how many companies), and the cities of the chosen state. */
+export async function companyFacets(state: string): Promise<{ types: { value: string; n: number }[]; states: { value: string; n: number }[]; cities: { value: string; n: number }[] }> {
+  await ensureTables();
+  const rows = (sql: string, ...p: unknown[]) => db.$queryRawUnsafe<{ value: string; n: bigint }[]>(sql, ...p).then((r) => r.map((x) => ({ value: x.value, n: Number(x.n) })));
+  const [types, states, cities] = await Promise.all([
+    rows(`SELECT type AS value, COUNT(*) AS n FROM directory_companies GROUP BY type ORDER BY type`),
+    rows(`SELECT state AS value, COUNT(*) AS n FROM directory_companies WHERE state IS NOT NULL AND state <> '' GROUP BY state ORDER BY state`),
+    state ? rows(`SELECT city AS value, COUNT(*) AS n FROM directory_companies WHERE lower(state) = lower($1) AND city <> '' GROUP BY city ORDER BY city`, state) : Promise.resolve([]),
+  ]);
+  return { types, states, cities };
 }
 
 async function get(id: number): Promise<Row> {
