@@ -59,22 +59,21 @@ test("admin share links carry a different channel each", () => {
   assert.equal(withSrc("https://www.bidcore.in/sign-in?product=tender-connect", "whatsapp", "member"), "https://www.bidcore.in/sign-in?product=tender-connect&src=whatsapp&via=member");
 });
 
-test("share messages are written for the person and the channel", () => {
-  const who = { name: "Rahul Sharma", company: "Space Arc Engineering", sender: "Barkha" };
-  const wa = shareMessage("whatsapp", "/free-listing", who).body;
-  const li = shareMessage("linkedin", "/free-listing", who).body;
-  const em = shareMessage("email", "/free-listing", who);
-  assert.ok(wa.startsWith("Hi Rahul,") && wa.includes("Space Arc Engineering"));
-  assert.ok(li.startsWith("Hi Rahul,") && li.includes("Space Arc Engineering"));
-  assert.ok(em.subject.includes("Space Arc Engineering"));
-  assert.ok(wa.length < li.length && li.length < em.body.length, "WhatsApp is the shortest, e-mail the fullest");
-  // blank name and company still read well
-  const blank = shareMessage("whatsapp", "/free-listing").body;
-  assert.ok(blank.startsWith("Hi,") && blank.includes("your company"));
-  assert.ok(shareSignOff(who).includes("Barkha") && shareSignOff().includes("The Bidcore team"));
-  // every page has its own wording
-  assert.notEqual(shareMessage("email", "/add-company", who).body, em.body);
-  assert.ok(shareMessage("email", "/sign-in?product=tender-connect", who).body.includes("Tender Connect"));
+test("share messages are a plain outreach note for each channel, with no name or company", () => {
+  const wa = shareMessage("whatsapp", "/free-listing").body;
+  const li = shareMessage("linkedin", "/free-listing").body;
+  const em = shareMessage("email", "/free-listing");
+  for (const m of [wa, li, em.body]) {
+    assert.ok(m.startsWith("Hi,\n"), "a plain Hi");
+    assert.ok(m.includes("your company") && m.includes("connecting contractors"));
+  }
+  assert.ok(wa.length < li.length, "WhatsApp is the shortest");
+  assert.ok(li.includes("reply with your contact details") && li.includes("be found in our contractor directory"));
+  assert.ok(!em.subject.includes("your company"), "the subject needs no company name");
+  assert.ok(shareSignOff().includes("The Bidcore team"));
+  // every other page has its own wording
+  assert.ok(shareMessage("email", "/sign-in?product=tender-connect").body.includes("Tender Connect"));
+  assert.notEqual(shareMessage("email", "/contractors").body, em.body);
 });
 
 test("share links: a WhatsApp number and an e-mail address address the message", () => {

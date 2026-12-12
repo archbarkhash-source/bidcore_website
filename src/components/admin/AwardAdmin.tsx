@@ -13,6 +13,18 @@ interface List {
 type Form = Record<"tender_type" | "outcome" | "bids" | "title" | "reference_no" | "authority" | "state" | "city" | "category" | "awarded_to" | "company_slug" | "estimated_value" | "award_value" | "bidders" | "award_date" | "completion_period" | "source_url" | "summary", string>;
 
 const EMPTY: Form = { tender_type: "government", outcome: "awarded", bids: "", title: "", reference_no: "", authority: "", state: "", city: "", category: "", awarded_to: "", company_slug: "", estimated_value: "", award_value: "", bidders: "", award_date: "", completion_period: "", source_url: "", summary: "" };
+type BidRow = { company: string; amount: string };
+const EMPTY_ROWS: BidRow[] = [
+  { company: "", amount: "" },
+  { company: "", amount: "" },
+  { company: "", amount: "" },
+];
+const OTHER = "__other";
+/** The amount of a typed row in rupees (commas and a rupee sign allowed), or null when there is none or it is not a number. */
+const amountOf = (t: string): number | null => {
+  const n = Number(t.replace(/[₹,\s]|rs\.?/gi, ""));
+  return t.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null;
+};
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "No date");
@@ -26,6 +38,8 @@ export default function AwardAdmin() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState<BidRow[]>(EMPTY_ROWS);
+  const [winnerChoice, setWinnerChoice] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(
@@ -48,6 +62,24 @@ export default function AwardAdmin() {
   }, [status, q, load]);
 
   const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const setRow = (i: number, p: Partial<BidRow>) => setRows((x) => x.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const removeRow = (i: number) => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [{ company: "", amount: "" }]));
+  // The rank of each row by its amount, lowest first (L1, L2, ...). A row with no company or no amount has no rank.
+  const ranked = rows
+    .map((r, i) => ({ i, amount: amountOf(r.amount), ok: r.company.trim() !== "" }))
+    .filter((r) => r.ok && r.amount !== null)
+    .sort((a, b) => (a.amount as number) - (b.amount as number) || a.i - b.i);
+  const rankOf = (i: number) => {
+    const k = ranked.findIndex((r) => r.i === i);
+    return k < 0 ? 0 : k + 1;
+  };
+  const named = [...new Set(rows.map((r) => r.company.trim()).filter(Boolean))];
+  const rankByName: Record<string, number> = {};
+  for (const r of ranked) rankByName[rows[r.i].company.trim()] ??= rankOf(r.i);
+  function chooseWinner(v: string) {
+    setWinnerChoice(v);
+    set("awarded_to", v === OTHER || v === "" ? (v === OTHER ? form.awarded_to : "") : v);
+  }
 
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
@@ -68,9 +100,12 @@ export default function AwardAdmin() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const ok = await send(editing ? { action: "update", id: editing, ...form } : { action: "create", ...form }, editing ? "Award saved." : "Award saved as a draft. Publish it when it is checked.");
+    const bids = rows.filter((r) => r.company.trim() || r.amount.trim()).map((r) => ({ company: r.company.trim(), amount: r.amount.trim() }));
+    const ok = await send(editing ? { action: "update", id: editing, ...form, bids } : { action: "create", ...form, bids }, editing ? "Award saved." : "Award saved as a draft. Publish it when it is checked.");
     if (ok) {
       setForm(EMPTY);
+      setRows(EMPTY_ROWS);
+      setWinnerChoice("");
       setEditing(null);
     }
   }
@@ -81,7 +116,7 @@ export default function AwardAdmin() {
     setForm({
       tender_type: a.tender_type,
       outcome: a.outcome,
-      bids: a.bids.map((b) => (b.amount === null ? b.company : `${b.company}, ${b.amount}`)).join("\n"),
+      bids: "",
       title: a.title,
       reference_no: a.reference_no ?? "",
       authority: a.authority,
@@ -98,6 +133,8 @@ export default function AwardAdmin() {
       source_url: a.source_url ?? "",
       summary: a.summary ?? "",
     });
+    setRows(a.bids.length ? a.bids.map((b) => ({ company: b.company, amount: b.amount === null ? "" : String(b.amount) })) : EMPTY_ROWS);
+    setWinnerChoice(!a.awarded_to ? "" : a.bids.some((b) => b.company === a.awarded_to) ? a.awarded_to : OTHER);
     document.getElementById("add")?.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -137,7 +174,6 @@ export default function AwardAdmin() {
           <div className="sm:col-span-2">{field("title", "Name of the work *", { required: true, placeholder: "Construction of 4-lane flyover at ...", maxLength: 300 })}</div>
           {field("authority", form.tender_type === "private" ? "Tender floated by (company or client) *" : "Department or body *", { required: true, placeholder: form.tender_type === "private" ? "XYZ Developers Pvt Ltd" : "Public Works Department, Maharashtra", maxLength: 200 })}
           {field("reference_no", "Tender / NIT number", { placeholder: "PWD/2026/114", maxLength: 120 })}
-          {field("awarded_to", "Won by (company)", { placeholder: "Left empty, the lowest bid below is used", maxLength: 200 })}
           {field("company_slug", "Their Bidcore profile address (optional)", { placeholder: "abc-infrastructure-pvt-ltd-delhi", hint: "The last part of their company page address, to link the award to their profile." })}
           {field("state", "State", { placeholder: "Maharashtra", maxLength: 80 })}
           {field("city", "City or district", { placeholder: "Nagpur", maxLength: 100 })}
@@ -152,14 +188,47 @@ export default function AwardAdmin() {
           </label>
           {field("award_date", "Result date", { type: "date" })}
           {field("estimated_value", "Estimated value (rupees)", { placeholder: "25000000", hint: "As the tender notice gave it." })}
-          {field("award_value", "Contract value (rupees)", { placeholder: "23850000", hint: "The winner's bid. Left empty, the lowest bid below is used." })}
-          {field("bidders", "Bids received", { placeholder: "7", type: "number" })}
+          {field("award_value", "Contract value (rupees)", { placeholder: "23850000", hint: "The awardee's bid. Left empty, the awardee's amount from the bidders is used (L1 if no awardee is chosen)." })}
+          {field("bidders", "Number of bids received", { placeholder: "7", type: "number", hint: "If more bids were received than the bidders you list." })}
           {field("completion_period", "Time to complete", { placeholder: "18 months", maxLength: 100 })}
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Bids received (optional)
-            <textarea className={input + " font-mono"} rows={5} value={form.bids} onChange={(e) => set("bids", e.target.value)} placeholder={"ABC Infra Pvt Ltd, 23850000\nXYZ Builders, 24510000\nPQR Constructions, 25100000"} />
-            <span className="mt-0.5 block text-xs font-normal text-slate-500">One bid per line: the company, a comma, the amount in rupees. They are listed lowest first (L1, L2, L3).</span>
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium text-slate-700">Bidders (optional)</p>
+            <p className="mt-0.5 text-xs text-slate-500">Add each company that bid and its amount in rupees. They are ranked lowest first: L1, L2, L3 and so on. The awardee is chosen below.</p>
+            <ul className="mt-2 space-y-2">
+              {rows.map((r, i) => {
+                const rank = rankOf(i);
+                return (
+                  <li key={i} className="grid grid-cols-[3rem_1fr_9rem_auto] items-center gap-2 sm:grid-cols-[3rem_1fr_11rem_auto]">
+                    <span className={`rounded-md px-2 py-2 text-center text-xs font-bold ${rank ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400"}`} title="Rank by amount, lowest first">
+                      {rank ? `L${rank}` : "—"}
+                    </span>
+                    <input aria-label={`Company ${i + 1}`} className={input.replace("mt-1 ", "")} value={r.company} maxLength={200} placeholder="Company name" onChange={(e) => setRow(i, { company: e.target.value })} />
+                    <input aria-label={`Amount ${i + 1} in rupees`} className={input.replace("mt-1 ", "") + " text-right tabular-nums"} value={r.amount} inputMode="numeric" maxLength={20} placeholder="Amount (₹)" onChange={(e) => setRow(i, { amount: e.target.value })} />
+                    <button type="button" className={btn} onClick={() => removeRow(i)} aria-label={`Remove bidder ${i + 1}`}>
+                      Remove
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className={`${btn} mt-2`} onClick={() => setRows((x) => [...x, { company: "", amount: "" }])}>
+              + Add bidder
+            </button>
+          </div>
+          <label className="block text-sm font-medium text-slate-700">
+            Awardee (won by)
+            <select className={input} value={winnerChoice} onChange={(e) => chooseWinner(e.target.value)}>
+              <option value="">Lowest bidder (L1)</option>
+              {named.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                  {rankByName[n] ? ` (L${rankByName[n]})` : ""}
+                </option>
+              ))}
+              <option value={OTHER}>Another company, not in the bidders</option>
+            </select>
           </label>
+          {winnerChoice === OTHER ? field("awarded_to", "Awardee company name", { required: true, placeholder: "Company that won the work", maxLength: 200 }) : <div className="hidden sm:block" />}
           <div className="sm:col-span-2">{field("source_url", "Link to the award notice", { placeholder: "https://eprocure.gov.in/...", maxLength: 500, hint: "Shown on the public page so readers can check the source." })}</div>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             Note (optional)
@@ -171,7 +240,7 @@ export default function AwardAdmin() {
             {busy ? "Saving..." : editing ? "Save changes" : "Save as draft"}
           </button>
           {editing && (
-            <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); }}>
+            <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); setRows(EMPTY_ROWS); setWinnerChoice(""); }}>
               Cancel
             </button>
           )}

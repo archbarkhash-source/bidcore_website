@@ -233,12 +233,9 @@ export default function Acquisition({ site }: { site: string }) {
   const [r, setR] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [target, setTarget] = useState<string>(SHARE_TARGETS[0].value);
-  const [name, setName] = useState("");
-  const [company, setCompany] = useState("");
   const [phone, setPhone] = useState("");
   const [mailTo, setMailTo] = useState("");
-  const [sender, setSender] = useState("");
-  // The messages the admin has edited by hand. They are kept until the person, the company or the page changes, and then written again for the new person.
+  // The messages the admin has edited by hand. They are kept until the page changes, and then written again for the new page.
   const [edits, setEdits] = useState<{ sig: string; v: Partial<Record<"whatsapp" | "linkedin" | "email" | "subject", string>> }>({ sig: "", v: {} });
   const [copied, setCopied] = useState("");
 
@@ -260,8 +257,8 @@ export default function Acquisition({ site }: { site: string }) {
     void load(period);
   }, [period, load]);
 
-  const who = { name, company, sender };
-  const sig = [target, name, company, sender].join("|");
+  const who = {}; // the messages are the same for everyone: a plain "Hi," and an outreach note, with no name or company
+  const sig = target;
   const written = {
     whatsapp: shareMessage("whatsapp", target, who).body,
     linkedin: shareMessage("linkedin", target, who).body,
@@ -289,7 +286,7 @@ export default function Acquisition({ site }: { site: string }) {
       <section aria-labelledby="share-h" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="share-h" className="text-base font-semibold text-slate-900">Share the free listing</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Fill in who it is for and each message is written for them. Edit any message before you send it. Each channel gets a link of its own, so the dashboard shows which one brought the sign-ups.
+          One outreach message for each channel, the same for everyone (it starts with a plain &quot;Hi,&quot;). Edit it before you send. A WhatsApp number or an e-mail address is optional and only addresses the message. Each channel gets a link of its own, so the dashboard shows which one brought the sign-ups.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs font-medium text-slate-600">
@@ -303,24 +300,12 @@ export default function Acquisition({ site }: { site: string }) {
             </select>
           </label>
           <label className="text-xs font-medium text-slate-600">
-            Their first name
-            <input className={input} value={name} maxLength={40} placeholder="Rahul" onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="text-xs font-medium text-slate-600">
-            Their company
-            <input className={input} value={company} maxLength={80} placeholder="Space Arc Engineering" onChange={(e) => setCompany(e.target.value)} />
-          </label>
-          <label className="text-xs font-medium text-slate-600">
             WhatsApp number (optional)
             <input className={input} value={phone} inputMode="tel" maxLength={20} placeholder="98765 43210" onChange={(e) => setPhone(e.target.value)} />
           </label>
           <label className="text-xs font-medium text-slate-600">
             E-mail address (optional)
             <input className={input} type="email" value={mailTo} maxLength={120} placeholder="name@company.com" onChange={(e) => setMailTo(e.target.value)} />
-          </label>
-          <label className="text-xs font-medium text-slate-600">
-            Signed by (optional)
-            <input className={input} value={sender} maxLength={60} placeholder="Your name" onChange={(e) => setSender(e.target.value)} />
           </label>
         </div>
 

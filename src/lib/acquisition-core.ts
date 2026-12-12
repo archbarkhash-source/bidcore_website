@@ -195,22 +195,22 @@ export interface ShareWho {
 }
 export type ShareChannel = "whatsapp" | "linkedin" | "email";
 
-// What each page offers, in the words of a message: `offer` says what the company gets, `ask` is the line before the link.
+// What each page offers, in the words of a message: `offer` says what the company gets, `ask` is the line before the link. The messages never use a person's or a company's name.
 const OFFERS: Record<string, { offer: (company: string) => string; ask: string; subject: (company: string) => string }> = {
   "/free-listing": {
     offer: (c) => `${c} can have a free company profile on Bidcore: be found by builders, developers and contractors looking for partners, and receive tender invitations`,
     ask: "You can create the free profile here",
-    subject: (c) => `Free company profile for ${c} on Bidcore`,
+    subject: () => "Free company profile on Bidcore: get found by builders and developers",
   },
   "/add-company": {
     offer: (c) => `${c} can be listed in the Bidcore contractor directory for free, so builders, developers and contractors can find it and invite it to tenders`,
     ask: "You can add your company here",
-    subject: (c) => `Add ${c} to the Bidcore directory, free`,
+    subject: () => "Add your company to the Bidcore directory, free",
   },
   "/sign-in?product=tender-connect": {
     offer: (c) => `${c} can use Tender Connect to find contractors, send them a tender package and compare their quotations side by side`,
     ask: "You can sign up for free here",
-    subject: (c) => `Tender Connect for ${c}: invite contractors and compare quotes`,
+    subject: () => "Tender Connect: invite contractors and compare quotes",
   },
   "/contractors": {
     offer: () => "you can search the Bidcore directory for contractors and specialty trades by trade and city, and invite them to your tenders",
@@ -223,13 +223,30 @@ const DEFAULT_TARGET = "/free-listing";
 const cleanText = (v: string | undefined) => (v ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 const upFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** A ready, personalised message for a channel, without the link (the link is added after it). WhatsApp is short and friendly, LinkedIn is a short professional note, e-mail is complete with a subject. */
+/** A ready outreach message for a channel, without the link (the link is added after it). WhatsApp is short and friendly, LinkedIn and e-mail are the full note. A name and company are optional and the admin page leaves them out: "Hi," and "your company". */
 export function shareMessage(channel: ShareChannel, target: string, who: ShareWho = {}): { subject: string; body: string } {
   const o = OFFERS[target] ?? OFFERS[DEFAULT_TARGET];
   const first = cleanText(who.name).split(" ")[0];
   const co = cleanText(who.company) || "your company";
   const hello = first ? `Hi ${first},` : "Hi,";
   const subject = o.subject(co);
+  // The main line for listing a company is "we are connecting contractors": what the profile gives, the free link, and the easy way out for someone who would rather reply.
+  if (target === "/free-listing" || target === "/add-company") {
+    const connecting = `We are connecting contractors across India with the builders, developers and property owners who are looking for them, and we would love to have ${co} in our network.`;
+    if (channel === "whatsapp") {
+      return {
+        subject,
+        body: `${hello}\n\n${connecting}\n\nA free Bidcore profile gets you found in our contractor directory and lets you receive tender invitations. Reply with your contact details and a few of your projects and we will help you set it up, or create it yourself here:`,
+      };
+    }
+    return {
+      subject,
+      body:
+        `${hello}\n\nI am reaching out from Bidcore. ${connecting}\n\n` +
+        `A free Bidcore company profile lets you:\n- be found in our contractor directory, by trade and city\n- show your contact details and your best projects\n- receive tender invitations and send quotations\n\n` +
+        `It is completely free. Create it here, or simply reply with your contact details and a few of your projects and we will help you set it up:`,
+    };
+  }
   if (channel === "whatsapp") return { subject, body: `${hello}\n\nQuick note from Bidcore, the construction network for India: ${o.offer(co)}.\n\n${o.ask}, it is free:` };
   if (channel === "linkedin") {
     return {

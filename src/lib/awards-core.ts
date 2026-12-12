@@ -92,9 +92,9 @@ export function parseAward(b: Record<string, unknown>, today = new Date()): Chec
   const tender_type = (TENDER_TYPES as readonly string[]).includes(String(b.tender_type)) ? (b.tender_type as TenderType) : "government";
   const outcome = (OUTCOMES as readonly string[]).includes(String(b.outcome)) ? (b.outcome as Outcome) : "awarded";
   const bids = parseBids(b.bids);
-  if (bids === "bad") return { ok: false, field: "bids", message: "Write each bid on its own line: the company, a comma, then the amount in rupees. For example: ABC Infra, 23850000." };
+  if (bids === "bad") return { ok: false, field: "bids", message: "Each bidder needs a company name, and the amount in rupees as a number, for example 23850000." };
   if (bids.length > MAX_BIDS) return { ok: false, field: "bids", message: `List up to ${MAX_BIDS} bids.` };
-  // the winner: typed, else the lowest bid of the list
+  // the winner: chosen, else the lowest bid of the list (L1)
   const awarded_to = text(b.awarded_to, 200) ?? (outcome === "cancelled" ? null : bids[0]?.company ?? null);
   if (!awarded_to && outcome !== "cancelled") return { ok: false, field: "awarded_to", message: "Enter the company that won it, or list the bids." };
   const est = rupees(b.estimated_value);
@@ -143,7 +143,7 @@ export function parseAward(b: Record<string, unknown>, today = new Date()): Chec
       awarded_to,
       company_slug: slug,
       estimated_value: est,
-      award_value: val ?? (outcome === "cancelled" ? null : bids[0]?.amount ?? null),
+      award_value: val ?? (outcome === "cancelled" ? null : (bids.find((x) => x.company === awarded_to)?.amount ?? bids[0]?.amount ?? null)), // the awardee's own bid, else the lowest
       bidders,
       award_date,
       completion_period: text(b.completion_period, 100),

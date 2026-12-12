@@ -87,6 +87,22 @@ test("bids are read one per line, lowest first, and the winner comes from the lo
     assert.equal(r.value.tender_type, "private");
     assert.equal(r.value.outcome, "awarded");
   }
+  // the form sends the bidders as rows: ranked lowest first (L1, L2, L3), and an awardee who is not L1 gets their own bid as the contract value
+  const rows = [
+    { company: "C Co", amount: "3,00,000" },
+    { company: "A Co", amount: "1,00,000" },
+    { company: "B Co", amount: "200000" },
+  ];
+  const l1 = parseAward({ ...base, bids: rows });
+  assert.ok(l1.ok);
+  if (l1.ok) {
+    assert.deepEqual(l1.value.bids.map((b) => b.company), ["A Co", "B Co", "C Co"]);
+    assert.equal(l1.value.awarded_to, "A Co");
+    assert.equal(l1.value.award_value, 100_000);
+  }
+  const l2 = parseAward({ ...base, bids: rows, awarded_to: "B Co" });
+  assert.ok(l2.ok && l2.value.awarded_to === "B Co" && l2.value.award_value === 200_000);
+  assert.equal(parseAward({ ...base, bids: [{ company: "", amount: "5" }] }).ok, false); // a bidder needs a company name
   assert.equal(parseAward({ ...base }).ok, false); // no winner and no bids
   const c = parseAward({ ...base, outcome: "cancelled" });
   assert.ok(c.ok && c.value.awarded_to === null && c.value.award_value === null); // a cancelled tender has no winner
