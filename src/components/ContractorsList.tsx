@@ -5,6 +5,7 @@ import ContractorCards from "@/components/ContractorCards";
 import FilterSection from "@/components/FilterSection";
 import LocationBand from "@/components/LocationBand";
 import TickList from "@/components/TickList";
+import UseMyLocation from "@/components/UseMyLocation";
 import { DIRECTORY_TYPES, typeLabel } from "@/lib/directory-core";
 import { db } from "@/lib/db";
 import { directoryCities, directoryTrades, listDirectory } from "@/lib/directory";
@@ -120,6 +121,7 @@ export default async function ContractorsList({
                 className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-navy"
               />
             </div>
+            <UseMyLocation />
             <datalist id="directory-cities">
               {cities.map((c) => (
                 <option key={c} value={c} />
@@ -128,7 +130,7 @@ export default async function ContractorsList({
             <label className="block text-xs font-medium text-slate-600">
               Radius
               <select name="radius" defaultValue={f.radius ?? ""} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                <option value="">This place only</option>
+                <option value="">Only this place</option>
                 {RADIUS_CHOICES.map((r) => (
                   <option key={r} value={r}>
                     {r} km

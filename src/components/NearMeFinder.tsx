@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, LocateFixed, Star, UserPlus } from "lucide-react";
+import { nearestCity } from "@/lib/pincode-core";
 
 const PAGE_SIZE = 20;
 
@@ -37,6 +38,7 @@ export default function NearMeFinder() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [page, setPage] = useState(1);
+  const [accuracyM, setAccuracyM] = useState<number | null>(null);
 
   function useMyLocation() {
     if (!navigator.geolocation) {
@@ -49,13 +51,20 @@ export default function NearMeFinder() {
       (pos) => {
         const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCoords(point);
+        setAccuracyM(Math.round(pos.coords.accuracy));
         search(point, radiusKm, category.keyword);
       },
-      () => {
+      (err) => {
         setStatus("error");
-        setErrorMsg("Couldn't get your location.");
+        setErrorMsg(
+          err.code === err.PERMISSION_DENIED
+            ? "Location is blocked for this site. Allow it in your browser's address bar (the lock or location icon), then try again."
+            : err.code === err.TIMEOUT
+              ? "Your device took too long to find its location. Try again, or move closer to a window or turn on Wi-Fi."
+              : "Your device could not work out its location. Check that location services are turned on.",
+        );
       },
-      { timeout: 10000 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, // the device's best fix, never an old one
     );
   }
 
@@ -157,8 +166,7 @@ export default function NearMeFinder() {
               : "Use My Location"}
         </button>
 
-        {coords && (
-          <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-1">
+        <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-1" role="group" aria-label="Search radius">
             {RADIUS_OPTIONS.map((km) => (
               <button
                 key={km}
@@ -173,8 +181,15 @@ export default function NearMeFinder() {
               </button>
             ))}
           </div>
-        )}
       </div>
+      {coords && (
+        <p className="mt-2 text-xs text-slate-500">
+          {(() => {
+            const near = nearestCity(coords.lat, coords.lng);
+            return `Using your location${near ? `, near ${near.city}` : ""}${accuracyM !== null ? ` (accurate to about ${accuracyM >= 1000 ? `${(accuracyM / 1000).toFixed(1)} km` : `${accuracyM} m`})` : ""}. It is used for this search only and is not saved.`;
+          })()}
+        </p>
+      )}
 
       {status === "error" && <p className="mt-3 text-sm text-red-600">{errorMsg}</p>}
 

@@ -36,3 +36,12 @@ test("General Contractor and EPC Contractor are found together, the chosen one f
   assert.equal(searchPartner("epc"), "general");
   assert.equal(searchPartner("civil"), null);
 });
+
+test("the nearest known city to a position, for Use my current location", async () => {
+  const { nearestCity } = await import("../src/lib/pincode-core");
+  assert.deepEqual(nearestCity(19.12, 72.85), { city: "Mumbai", km: 6 });
+  assert.equal(nearestCity(18.99, 73.2)?.city, "Panvel");
+  assert.equal(nearestCity(12.95, 77.6)?.city, "Bengaluru"); // Bangalore and Bengaluru are one city
+  assert.equal(nearestCity(0, 0), null); // nowhere near a listed city
+  assert.equal(nearestCity(Number.NaN, 77), null);
+});

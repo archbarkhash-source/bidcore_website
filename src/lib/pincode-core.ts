@@ -80,6 +80,19 @@ export function searchCentre(typed: string | undefined): { city: string; at: [nu
   return at ? { city: name, at } : null;
 }
 
+/** The known city whose centre is nearest to a position (for "Use my current location"), as it is written in the directory; null when none is within 150 km or the position is not valid. */
+export function nearestCity(lat: number, lng: number, maxKm = 150): { city: string; km: number } | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  let best: { city: string; km: number } | null = null;
+  for (const [name, at] of Object.entries(CITY_CENTRE)) {
+    if (name === "bangalore" || name === "gurgaon" || name === "new delhi") continue; // the same city under its other name
+    const km = kmBetween([lat, lng], at);
+    if (!best || km < best.km) best = { city: name, km };
+  }
+  if (!best || best.km > maxKm) return null;
+  return { city: best.city.replace(/\b\w/g, (c) => c.toUpperCase()), km: Math.round(best.km) };
+}
+
 /** The cities (lower case) whose centre lies within `km` of the searched place, the place itself included; empty when the place is not known. */
 export function citiesWithin(typed: string | undefined, km: number): string[] {
   const c = searchCentre(typed);
