@@ -141,11 +141,12 @@ export async function awardFacets(): Promise<{ states: string[]; categories: str
   }
 }
 
-export async function awardBySlug(slug: string): Promise<PublicAward | null> {
+/** One award by its address. `anyStatus` is for the admin's preview of a draft; the public pages never pass it. */
+export async function awardBySlug(slug: string, anyStatus = false): Promise<PublicAward | null> {
   if (!/^[a-z0-9][a-z0-9-]{0,200}$/.test(slug)) return null;
   try {
     await ensure();
-    const r = (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM tender_awards WHERE slug = $1 AND status = 'published'`, slug))[0];
+    const r = (await db.$queryRawUnsafe<Row[]>(`SELECT ${COLS} FROM tender_awards WHERE slug = $1${anyStatus ? "" : " AND status = 'published'"}`, slug))[0];
     return r ? toAward(r) : null;
   } catch {
     return null;

@@ -5,11 +5,11 @@ import { opportunityKind } from "@/lib/opportunity-kind";
 import { normaliseName, pickTenderContact, type CompanyCandidate, type TenderContactInfo } from "@/lib/tender-contact-core";
 
 /** The contact of one published tender, or null. Never throws: a tender page works without it. */
-export async function getTenderContact(slug: string): Promise<TenderContactInfo | null> {
+export async function getTenderContact(slug: string, anyStatus = false): Promise<TenderContactInfo | null> {
   try {
     const t = (
       await db.$queryRawUnsafe<{ source_key: string; organization: string | null; detail: Record<string, unknown> | null }[]>(
-        `SELECT source_key, organization, detail FROM site_tenders WHERE slug = $1 AND status = 'published' LIMIT 1`,
+        `SELECT source_key, organization, detail FROM site_tenders WHERE slug = $1${anyStatus ? "" : " AND status = 'published'"} LIMIT 1`,
         slug,
       )
     )[0];

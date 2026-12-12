@@ -199,9 +199,10 @@ export async function getTenderFacets(status = "open"): Promise<TenderFacets> {
   }
 }
 
-export async function getTender(slug: string): Promise<ApiResult<Tender & { canonical_slug: string }>> {
+/** One tender by its address. `anyStatus` is for the admin's preview of a draft or a withdrawn tender; the public pages never pass it. */
+export async function getTender(slug: string, anyStatus = false): Promise<ApiResult<Tender & { canonical_slug: string }>> {
   try {
-    const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM site_tenders WHERE slug = $1 AND status = 'published' LIMIT 1`, slug);
+    const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM site_tenders WHERE slug = $1${anyStatus ? "" : " AND status = 'published'"} LIMIT 1`, slug);
     return rows[0] ? { ok: true, data: { ...toTender(rows[0], true), canonical_slug: rows[0].slug } } : { ok: false, status: 404 };
   } catch {
     return { ok: false, status: 0 };

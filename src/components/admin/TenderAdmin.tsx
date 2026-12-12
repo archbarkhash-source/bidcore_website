@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Eye, X } from "lucide-react";
 import { EXTRA_KEYS, type ExtraKey } from "@/lib/admin-tenders-core";
 import type { Tender as PublicTender } from "@/lib/bidcore-api";
@@ -25,7 +25,7 @@ interface Tender {
   summary: string | null;
   closing_date: string | null;
   published_at: string | null;
-  status: "published" | "withdrawn";
+  status: "published" | "draft" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
   detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string } & Partial<Record<ExtraKey, string | number>>;
@@ -174,6 +174,8 @@ export default function TenderAdmin() {
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [open, setOpen] = useState<string[]>(["basic", "dates"]); // the sections shown open
   const [preview, setPreview] = useState(false);
+  const publishNext = useRef(false); // set by "Save and publish": the next submit of the form also publishes
+  const editingStatus = tenders.find((t) => t.id === editing)?.status; // the status of the tender being edited
   // Filters of the list below (applied on this page, to the tenders already loaded).
   const [search, setSearch] = useState("");
   const [fCategory, setFCategory] = useState("");
@@ -215,7 +217,7 @@ export default function TenderAdmin() {
     return () => window.removeEventListener("keydown", onKey);
   }, [preview]);
 
-  async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
+  async function send(body: Record<string, unknown>, done: string, publishAfter = false): Promise<boolean> {
     setBusy(true);
     setMsg(null);
     try {
@@ -227,6 +229,16 @@ export default function TenderAdmin() {
         if (section) setOpen((o) => (o.includes(section.id) ? o : [...o, section.id])); // show the section holding the wrong field
         return false;
       }
+      if (publishAfter) {
+        // saved: now publish it (a new tender has its id in the answer, an edited one already has it)
+        const id = j.tender?.id ?? (typeof body.id === "number" ? body.id : null);
+        const p = id === null ? null : await fetch("/api/admin/tenders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "restore", id }) });
+        if (!p || !p.ok) {
+          setMsg({ ok: false, text: "Saved as a draft, but it could not be published. Try Publish in the list below." });
+          await load();
+          return true;
+        }
+      }
       setMsg({ ok: true, text: done });
       await load();
       return true;
@@ -237,7 +249,14 @@ export default function TenderAdmin() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const ok = await send({ action: editing ? "update" : "create", id: editing, ...form }, editing ? "Tender updated." : "Tender added. It shows on the public tender pages within a minute.");
+    const publish = publishNext.current;
+    publishNext.current = false;
+    // A new tender is saved as a draft unless "Save and publish" was pressed: a draft is not on the public pages until it is published.
+    const ok = await send(
+      { action: editing ? "update" : "create", id: editing, ...(editing ? {} : { draft: !publish }), ...form },
+      publish ? "Saved and published. It shows on the public tender pages within a minute." : editing ? "Tender updated." : "Saved as a draft. Preview it, then publish it from the list below.",
+      publish,
+    );
     if (ok) {
       setForm(EMPTY);
       setEditing(null);
@@ -516,9 +535,14 @@ export default function TenderAdmin() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="submit" disabled={busy} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-            {editing ? "Save changes" : "Add tender"}
+          <button type="submit" disabled={busy} onClick={() => { publishNext.current = false; }} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+            {editing ? "Save changes" : "Save as draft"}
           </button>
+          {(!editing || editingStatus === "draft") && (
+            <button type="submit" disabled={busy} onClick={() => { publishNext.current = true; }} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+              Save and publish
+            </button>
+          )}
           <button type="button" className={btn + " inline-flex items-center gap-1.5 px-4 py-2 text-sm"} onClick={() => setPreview(true)}>
             <Eye className="h-4 w-4" aria-hidden /> Preview
           </button>
@@ -599,17 +623,22 @@ export default function TenderAdmin() {
                 {shown.map((t) => (
                   <tr key={t.id} className="border-t border-slate-100 align-top">
                     <td className="px-3 py-2">
-                      <a className="font-medium text-slate-900 underline-offset-2 hover:underline" href={`/tenders/${t.slug}`} target="_blank" rel="noreferrer">{t.title}</a>
+                      <a className="font-medium text-slate-900 underline-offset-2 hover:underline" href={t.status === "published" ? `/tenders/${t.slug}` : `/admin/preview/tender/${t.slug}`} target="_blank" rel="noreferrer">{t.title}</a>
                       <div className="text-xs text-slate-500">{[t.organization, [t.city, t.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</div>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{t.closing_date ?? "-"}</td>
-                    <td className="px-3 py-2">{t.status === "published" ? "Public" : "Withdrawn"}</td>
+                    <td className="px-3 py-2">{t.status === "published" ? "Public" : t.status === "draft" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Draft</span> : "Withdrawn"}</td>
                     <td className="px-3 py-2">{t.origin === "admin" ? "This page" : "BidcoreAI software"}</td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1.5">
                         {t.actions.includes("update") && <button className={btn} disabled={busy} onClick={() => edit(t)}>Edit</button>}
                         {t.status === "published" ? (
                           <button className={btn} disabled={busy} onClick={() => send({ action: "withdraw", id: t.id }, "Withdrawn from the public pages.")}>Withdraw</button>
+                        ) : t.status === "draft" ? (
+                          <>
+                            <a className={btn} href={`/admin/preview/tender/${t.slug}`} target="_blank" rel="noreferrer">Preview</a>
+                            <button className={btn + " border-emerald-500 text-emerald-800"} disabled={busy} onClick={() => send({ action: "restore", id: t.id }, "Published. It shows on the public tender pages within a minute.")}>Publish</button>
+                          </>
                         ) : (
                           <button className={btn} disabled={busy} onClick={() => send({ action: "restore", id: t.id }, "Shown on the public pages again.")}>Restore</button>
                         )}

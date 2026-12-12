@@ -76,7 +76,7 @@ export interface AdminTender {
   closing_date: string | null;
   published_at: string | null;
   amendment_count: number;
-  status: "published" | "withdrawn";
+  status: "published" | "draft" | "withdrawn";
   origin: "admin" | "software";
   actions: string[];
   detail: { official_url?: string; eligibility?: string; issuer_published_date?: string; clarification_deadline?: string; site_visit_date?: string; online_bid_date?: string; offline_bid_date?: string; opening_time?: string; closing_time?: string; etender_url?: string; bid_security?: string; required_documents?: string[]; tender_type?: string; contact_name?: string; contact_designation?: string; contact_email?: string; contact_phone?: string } & Extra;
@@ -98,7 +98,7 @@ const toAdmin = (r: Row): AdminTender => {
     closing_date: day(r.closing_date),
     published_at: r.published_at ? new Date(r.published_at).toISOString() : null,
     amendment_count: r.amendment_count,
-    status: r.status === "published" ? "published" : "withdrawn",
+    status: r.status === "published" ? "published" : r.status === "draft" ? "draft" : "withdrawn",
     origin,
     actions: allowedActions(origin),
     detail: (r.detail ?? {}) as AdminTender["detail"],
@@ -151,16 +151,17 @@ const detailOf = (t: TenderInput) => {
   return d;
 };
 
-export async function createTender(t: TenderInput, admin: string): Promise<AdminTender> {
+/** Adds a tender. A draft is saved but not shown on the public pages until it is published (`setStatus(id, "published")`). */
+export async function createTender(t: TenderInput, admin: string, status: "published" | "draft" = "published"): Promise<AdminTender> {
   await ensure();
   const base = slugify(t.title) || "tender";
   const slug = `${base}-${randomUUID().slice(0, 6)}`;
   const rows = await db.$queryRawUnsafe<Row[]>(
     `INSERT INTO site_tenders (source_key, slug, title, reference_no, organization, category, state, city, value_inr, summary, closing_date, published_at, status, submission_mode, notice_type, detail)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, COALESCE($13::timestamptz, now()), 'published', 'external', 'tender', $12::jsonb) RETURNING ${COLS}`,
-    `admin:${randomUUID()}`, slug, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)), publishedAtOf(t.published_date),
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, COALESCE($13::timestamptz, now()), $14, 'external', 'tender', $12::jsonb) RETURNING ${COLS}`,
+    `admin:${randomUUID()}`, slug, t.title, t.reference_no, t.organization, t.category, t.state, t.city, t.value_inr, t.summary, t.closing_date, JSON.stringify(detailOf(t)), publishedAtOf(t.published_date), status,
   );
-  await audit(admin, "create", rows[0].id, null, toAdmin(rows[0]));
+  await audit(admin, status === "draft" ? "create_draft" : "create", rows[0].id, null, toAdmin(rows[0]));
   return toAdmin(rows[0]);
 }
 
@@ -181,7 +182,7 @@ export async function setStatus(id: number, status: "published" | "withdrawn", a
   await ensure();
   const before = await get(id);
   const rows = await db.$queryRawUnsafe<Row[]>(`UPDATE site_tenders SET status = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, id, status);
-  await audit(admin, status === "withdrawn" ? "withdraw" : "restore", id, { status: before.status }, { status });
+  await audit(admin, status === "withdrawn" ? "withdraw" : before.status === "draft" ? "publish" : "restore", id, { status: before.status }, { status });
   return toAdmin(rows[0]);
 }
 

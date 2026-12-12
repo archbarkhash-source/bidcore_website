@@ -1,6 +1,6 @@
 // The tender admin API. Only the signed-in admin (user ID + password, see /api/admin/login) may use it; everyone else gets "not found".
 //   GET   -> every tender (published and withdrawn) with what the admin may do to it, and the recent audit entries
-//   POST  -> {action: create | update | withdraw | restore | delete, id?, ...fields}   (same-site requests only)
+//   POST  -> {action: create | update | withdraw | restore | delete, id?, draft?, ...fields}   (create with draft: true saves it hidden; restore publishes a draft)   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     if (action === "create" || action === "update") {
       const p = parseTenderInput(body);
       if (!p.ok) return json(400, { error: p.message, field: p.field });
-      result = action === "create" ? await createTender(p.value, admin) : await updateTender(idOf(id), p.value, admin);
+      result = action === "create" ? await createTender(p.value, admin, body.draft === true ? "draft" : "published") : await updateTender(idOf(id), p.value, admin);
     } else if (action === "withdraw" || action === "restore") {
       result = await setStatus(idOf(id), action === "withdraw" ? "withdrawn" : "published", admin);
     } else if (action === "delete") {

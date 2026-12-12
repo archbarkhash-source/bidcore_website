@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_ATTRIBUTION, SHARE_COMMENT, SHARE_TARGETS, adminShare, sharePost, shareMessage, shareSignOff, waNumber, channelOf, describeClient, mergeAttribution, parseAttribution, readAttribution, signupPage, withSrc } from "../src/lib/acquisition-core";
+import { NO_ATTRIBUTION, SHARE_COMMENT, SHARE_GROUPS, SHARE_TARGETS, adminShare, sharePost, shareMessage, shareSignOff, waNumber, channelOf, describeClient, mergeAttribution, parseAttribution, readAttribution, signupPage, withSrc } from "../src/lib/acquisition-core";
 
 const OWN = "www.bidcore.in";
 
@@ -150,4 +150,13 @@ test("outreach for developers, EPC and general contractors is about finding subc
   assert.ok(!li.includes("free company profile"), "not the listing pitch");
   assert.ok(sharePost(t).includes("Tender Connect") && sharePost(t) !== sharePost("/free-listing"));
   assert.ok(shareMessage("email", t).subject.includes("subcontractors"));
+});
+
+test("outreach categories: every kind of reader is in a group, and each group's pages are shareable", () => {
+  assert.ok(SHARE_GROUPS.length >= 3);
+  const values: string[] = SHARE_GROUPS.flatMap((g) => g.targets.map((t) => t.value));
+  assert.equal(new Set(values).size, values.length, "no page twice");
+  assert.deepEqual(values, SHARE_TARGETS.map((t) => t.value));
+  for (const g of SHARE_GROUPS) assert.ok(g.group && g.targets.length > 0);
+  for (const v of ["/free-listing", "/add-company?for=builders", "/add-company?for=architects", "/add-company?for=suppliers", "/products/tender-connect"]) assert.ok(values.includes(v), v);
 });

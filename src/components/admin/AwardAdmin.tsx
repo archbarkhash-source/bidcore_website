@@ -2,7 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { awardValueText, againstEstimate, OUTCOME_LABEL, OUTCOMES, TENDER_TYPE_LABEL, TENDER_TYPES, type AwardStatus, type PublicAward } from "@/lib/awards-core";
+import { Eye, X } from "lucide-react";
+import AwardPageView from "@/components/AwardPageView";
+import { awardValueText, againstEstimate, OUTCOME_LABEL, OUTCOMES, parseAward, TENDER_TYPE_LABEL, TENDER_TYPES, type AwardStatus, type PublicAward } from "@/lib/awards-core";
 
 // The admin's awarded government tenders: add one, edit it, publish or take it back to draft, delete it. Talks only to /api/admin/awards.
 interface List {
@@ -41,6 +43,7 @@ export default function AwardAdmin() {
   const [rows, setRows] = useState<BidRow[]>(EMPTY_ROWS);
   const [winnerChoice, setWinnerChoice] = useState("");
   const publishNext = useRef(false); // set by "Save and publish": the next submit of the form also publishes
+  const [previewing, setPreviewing] = useState<PublicAward | null>(null); // the result page as it will look, built from the form
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(
@@ -115,6 +118,25 @@ export default function AwardAdmin() {
     }
   }
 
+  // The result page as it will look, from what is typed now (nothing is saved). The same checks as saving, so a mistake is shown here first.
+  function openPreview() {
+    const bids = rows.filter((r) => r.company.trim() || r.amount.trim()).map((r) => ({ company: r.company.trim(), amount: r.amount.trim() }));
+    const r = parseAward({ ...form, bids });
+    if (!r.ok) {
+      setMsg({ ok: false, text: r.message });
+      return;
+    }
+    setMsg(null);
+    setPreviewing({ ...r.value, id: 0, slug: "preview", status: "draft", updated_at: new Date().toISOString() });
+  }
+  // Escape closes the preview.
+  useEffect(() => {
+    if (!previewing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPreviewing(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewing]);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     const bids = rows.filter((r) => r.company.trim() || r.amount.trim()).map((r) => ({ company: r.company.trim(), amount: r.amount.trim() }));
@@ -171,6 +193,29 @@ export default function AwardAdmin() {
 
   return (
     <div className="mt-4 space-y-6">
+      {previewing && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Preview of the award result page" onClick={(e) => e.target === e.currentTarget && setPreviewing(null)}>
+          <div className="w-full max-w-4xl rounded-lg bg-white shadow-xl">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-lg border-b border-slate-200 bg-amber-50 px-4 py-2.5">
+              <p className="text-sm text-amber-900">
+                <strong>Preview.</strong> This is how the result page will look on bidcore.in. Nothing is saved yet.
+              </p>
+              <button type="button" className={btn + " inline-flex items-center gap-1"} onClick={() => setPreviewing(null)}>
+                <X className="h-3.5 w-3.5" aria-hidden /> Close preview
+              </button>
+            </div>
+            {/* Links inside the preview do not leave the form. */}
+            <div
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a")) e.preventDefault();
+              }}
+            >
+              <AwardPageView a={previewing} companyHref={previewing.company_slug ? `/contractor/${previewing.company_slug}` : null} />
+            </div>
+          </div>
+        </div>
+      )}
+
       <form id="add" onSubmit={submit} className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit award result" : "Add a tender award result"}</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -272,6 +317,9 @@ export default function AwardAdmin() {
           >
             {busy ? "Saving..." : "Save and publish"}
           </button>
+          <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-slate-400 bg-white px-5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" onClick={openPreview}>
+            <Eye className="h-4 w-4" aria-hidden /> Preview
+          </button>
           {editing && (
             <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); setRows(EMPTY_ROWS); setWinnerChoice(""); }}>
               Cancel
@@ -330,9 +378,14 @@ export default function AwardAdmin() {
                   </button>
                 </>
               ) : (
-                <button className={btn + " border-emerald-500 text-emerald-800"} disabled={busy} onClick={() => send({ action: "publish", id: a.id }, "Published. It is on the Tender Award Results page now.")}>
-                  Publish
-                </button>
+                <>
+                  <Link className={btn} href={`/admin/preview/award/${a.slug}`} target="_blank">
+                    Preview
+                  </Link>
+                  <button className={btn + " border-emerald-500 text-emerald-800"} disabled={busy} onClick={() => send({ action: "publish", id: a.id }, "Published. It is on the Tender Award Results page now.")}>
+                    Publish
+                  </button>
+                </>
               )}
               <button className={btn} disabled={busy} onClick={() => edit(a)}>
                 Edit

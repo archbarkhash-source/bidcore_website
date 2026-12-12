@@ -179,17 +179,32 @@ export const parsePeriod = (v: unknown, fallback: Period = "7d"): Period => {
 /** Whether the day-by-day chart suits a period (otherwise month by month), and how many bars it has. */
 export const seriesFor = (p: Period): { unit: "day" | "month"; count: number } => (p === "year" || p === "365d" || p === "all" ? { unit: "month", count: 12 } : p === "month" || p === "30d" ? { unit: "day", count: 30 } : { unit: "day", count: 14 });
 
-/** What the admin can share: the pages a new company should land on. */
-export const SHARE_TARGETS = [
-  { value: "/free-listing", label: "Free listing (explains the free company profile)" },
-  { value: "/add-company", label: "Add your company (the form)" },
-  { value: "/products/tender-connect", label: "Tender Connect for developers, EPC and general contractors (find subcontractors)" },
-  { value: "/add-company?for=builders", label: "Builders (get found, and find subcontractors and suppliers)" },
-  { value: "/add-company?for=architects", label: "Architects and engineers (list their practice)" },
-  { value: "/add-company?for=suppliers", label: "Suppliers (list their products)" },
-  { value: "/sign-in?product=tender-connect", label: "Tender Connect sign-up" },
-  { value: "/contractors", label: "Find contractors (the directory)" },
+/** What the admin can share, in categories for the drop-down: who the outreach is for, and the page its link opens. */
+export const SHARE_GROUPS = [
+  {
+    group: "Invite them to list their company",
+    targets: [
+      { value: "/free-listing", label: "Contractors and subcontractors (free listing page)" },
+      { value: "/add-company?for=builders", label: "Builders (get found, and find subcontractors and suppliers)" },
+      { value: "/add-company?for=architects", label: "Architects and engineers (list their practice)" },
+      { value: "/add-company?for=suppliers", label: "Suppliers (list their products)" },
+      { value: "/add-company", label: "Any company (the add-company form)" },
+    ],
+  },
+  {
+    group: "Invite them to use Tender Connect",
+    targets: [
+      { value: "/products/tender-connect", label: "Developers, EPC and general contractors (find subcontractors)" },
+      { value: "/sign-in?product=tender-connect", label: "Tender Connect sign-up" },
+    ],
+  },
+  {
+    group: "Help them find companies",
+    targets: [{ value: "/contractors", label: "Search the contractor directory" }],
+  },
 ] as const;
+/** Every page the admin can share, in one list. */
+export const SHARE_TARGETS: readonly { value: string; label: string; group: string }[] = SHARE_GROUPS.flatMap((g) => g.targets.map((t) => ({ ...t, group: g.group })));
 
 /** Who a message is for, and who sends it. All optional: a blank one reads naturally without it. */
 export interface ShareWho {

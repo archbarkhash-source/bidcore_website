@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Mail, MessageCircle } from "lucide-react";
-import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_TARGETS, adminShare, shareMessage, sharePost, shareSignOff, SHARE_COMMENT, type Channel, type Period } from "@/lib/acquisition-core";
+import { CHANNELS, CHANNEL_LABELS, PERIODS, SHARE_GROUPS, SHARE_TARGETS, adminShare, shareMessage, sharePost, shareSignOff, SHARE_COMMENT, type Channel, type Period } from "@/lib/acquisition-core";
 
 // The admin's acquisition dashboard: how many joined and added a profile, through which channel, and the links to share the free listing. Talks only to /api/admin/acquisition.
 interface Top {
@@ -270,6 +270,16 @@ export default function Acquisition({ site }: { site: string }) {
   const mine = edits.sig === sig ? edits.v : {};
   const text = { ...written, ...mine };
   const edit = (k: keyof typeof written, v: string) => setEdits({ sig, v: { ...mine, [k]: v } });
+  // The categories of outreach, as a drop-down with the chevron: each group holds the kinds of reader and the page the link opens. Used by the link selector and by the LinkedIn card.
+  const targetOptions = SHARE_GROUPS.map((g) => (
+    <optgroup key={g.group} label={g.group}>
+      {g.targets.map((t) => (
+        <option key={t.value} value={t.value}>
+          {t.label}
+        </option>
+      ))}
+    </optgroup>
+  ));
   const share = adminShare(site, target, text, { phone, email: mailTo, subject: text.subject, signOff: shareSignOff(who), post: text.post, comment: text.comment });
   async function copy(what: string, text: string) {
     try {
@@ -294,11 +304,7 @@ export default function Acquisition({ site }: { site: string }) {
           <label className="text-xs font-medium text-slate-600">
             Where the link opens
             <select className={input} value={target} onChange={(e) => setTarget(e.target.value)}>
-              {SHARE_TARGETS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
+              {targetOptions}
             </select>
           </label>
           <label className="text-xs font-medium text-slate-600">
@@ -332,6 +338,12 @@ export default function Acquisition({ site }: { site: string }) {
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
               <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] bg-sky-700 text-[9px] font-bold leading-none text-white">in</span> LinkedIn message
             </p>
+            <label className="mt-1 text-[11px] font-medium text-slate-500">
+              Outreach category (also sets the WhatsApp and e-mail text)
+              <select aria-label="LinkedIn outreach category" className={input} value={target} onChange={(e) => setTarget(e.target.value)}>
+                {targetOptions}
+              </select>
+            </label>
             <textarea aria-label="LinkedIn message" rows={9} maxLength={1200} className={`${input} flex-1`} value={text.linkedin} onChange={(e) => edit("linkedin", e.target.value)} />
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
