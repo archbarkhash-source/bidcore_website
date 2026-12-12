@@ -1,8 +1,13 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import AccessForm from "@/components/AccessForm";
+import StartTrialCard from "@/components/StartTrialCard";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
 import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
+import { db } from "@/lib/db";
 import { inviterOf } from "@/lib/invites";
+import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 
 const COPY: Record<SignUpIntent, { title: string; body: React.ReactNode }> = {
   company: {
@@ -100,18 +105,41 @@ export default async function SignInPage({
   const tab = (active: boolean) =>
     `rounded-md px-4 py-1.5 text-sm font-medium ${active ? "bg-white text-brand-navy shadow-sm" : "text-slate-600 hover:text-brand-navy"}`;
 
+  const tabs = isTenderConnect ? (
+    <div className="mb-6 inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Tender Connect on the web or on the desktop">
+      <Link href={switchHref("web")} role="tab" aria-selected={!desktop} className={tab(!desktop)}>
+        Web
+      </Link>
+      <Link href={switchHref("desktop")} role="tab" aria-selected={desktop} className={tab(desktop)}>
+        Desktop
+      </Link>
+    </div>
+  ) : null;
+
+  // Already signed in: no sign-up form. Tender Connect on the web: start the free trial on this account (or go straight to the workspace if it has started).
+  if (isTenderConnect && !desktop) {
+    const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
+    const member = userId ? await db.user.findUnique({ where: { id: userId }, select: { name: true, tenderTrialStartedAt: true } }).catch(() => null) : null;
+    if (member?.tenderTrialStartedAt) redirect(explicitNext ?? "/workspace");
+    if (member) {
+      return (
+        <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+          {tabs}
+          <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Start your Tender Connect free trial</h1>
+          <p className="mt-2 text-slate-600">
+            You are signed in{member.name ? ` as ${member.name}` : ""}. Start a 30-day free trial of Tender Connect on the web, with no credit card. Your account and company details are already here.
+          </p>
+          <div className="mt-6">
+            <StartTrialCard next={explicitNext ?? "/workspace"} />
+          </div>
+        </div>
+      );
+    }
+  }
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-      {isTenderConnect && (
-        <div className="mb-6 inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Tender Connect on the web or on the desktop">
-          <Link href={switchHref("web")} role="tab" aria-selected={!desktop} className={tab(!desktop)}>
-            Web
-          </Link>
-          <Link href={switchHref("desktop")} role="tab" aria-selected={desktop} className={tab(desktop)}>
-            Desktop
-          </Link>
-        </div>
-      )}
+      {tabs}
       {desktop ? (
         <>
           <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Tender Connect for Desktop</h1>
