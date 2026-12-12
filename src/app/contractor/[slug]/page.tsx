@@ -120,8 +120,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-start gap-3">
-            <OpenInTenderConnect target={{ kind: "company", slug, name: c.name }} />
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             {c.website && (
               <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-navy">
                 <Globe className="h-4 w-4" aria-hidden />
@@ -271,6 +270,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               <h2 className="text-sm font-semibold text-slate-900">Contact {c.name}</h2>
               <p className="mt-1 text-sm text-slate-600">Ask for a quote or more details. Your message goes to the company by email.</p>
               <EnquireButton slug={slug} company={c.name} className="mt-3 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700" />
+              <OpenInTenderConnect full target={{ kind: "company", slug, name: c.name }} />
+            </div>
+          )}
+          {!c.can_enquire && (
+            <div className="rounded-lg border border-slate-200 bg-white p-5">
+              <OpenInTenderConnect full target={{ kind: "company", slug, name: c.name }} />
             </div>
           )}
           {c.contact?.available && <DirectoryContact slug={slug} masked={{ phone: c.contact.phone, email: c.contact.email, address: c.contact.address, person: c.contact.person }} />}
