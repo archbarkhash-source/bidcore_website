@@ -405,9 +405,9 @@ export const PRODUCT_PAGES: ProductPage[] = [
     metaTitle: "BidcoreAI Scale and Scale+ | AI Takeoff and Cost Estimating Software for Indian Contractors",
     metaDescription:
       "BidcoreAI Scale is AI-powered takeoff and auto takeoff from PDF drawings. Scale+ adds cost estimating with CPWD Civil, CPWD E&M and MoRTH cost models, your own rates and AI agents, for Indian EPC and general contractors.",
-    headline: "Count in Minutes, Price on Your Own Numbers",
+    headline: "Complete AI Takeoff in Minutes, Price on Your Own Numbers",
     intro:
-      "Scale is AI-powered takeoff and auto takeoff for India and the Asian market. It solves the slow, error-prone part of bidding: counting and measuring drawings by hand. Scale+ adds cost estimating: pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
+      "Scale is complete AI takeoff for India and the Asian market: counts, lengths and areas taken off your PDF drawings, with auto takeoff for repeat items. It solves the slow, error-prone part of bidding: taking off drawings by hand. Scale+ adds cost estimating: pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
     atAGlance: [
       "Scale: AI-powered takeoff from PDF drawings",
       "Scale: auto takeoff, count a symbol once, find the rest",
