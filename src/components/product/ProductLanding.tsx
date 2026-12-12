@@ -15,6 +15,7 @@ export default function ProductLanding({ page }: { page: ProductPage }) {
     <div className="bg-white">
       <Hero page={page} />
       <ValueProps items={page.valueProps} />
+      {page.getIt && <GetIt getIt={page.getIt} />}
       {page.editions && <Editions editions={page.editions} />}
       {page.problem && <Problem problem={page.problem} />}
       {page.guide && <Guide guide={page.guide} />}
@@ -126,6 +127,45 @@ function ValueProps({ items }: { items: ProductPage["valueProps"] }) {
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{v.body}</p>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function GetIt({ getIt }: { getIt: NonNullable<ProductPage["getIt"]> }) {
+  return (
+    <section id="get-it" className="scroll-mt-20 border-b border-slate-200 bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight text-brand-navy">{getIt.heading}</h2>
+        <p className="mt-3 max-w-3xl text-slate-600">{getIt.lead}</p>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {getIt.items.map((it) => (
+            <div key={it.name} className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small local tile */}
+                <img src={it.logo} alt={`${it.name} logo`} width={64} height={64} className="h-16 w-16 shrink-0 rounded-2xl" />
+                <h3 className="text-xl font-bold text-brand-navy">{it.name}</h3>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-slate-700">{it.text}</p>
+              <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
+                {it.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    {pt}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                {it.cta.disabled ? (
+                  <span className="inline-flex w-full justify-center rounded-sm bg-slate-200 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-slate-500 sm:w-auto">{it.cta.label}</span>
+                ) : (
+                  <CtaLink cta={it.cta} variant="dark" />
+                )}
+                {it.second && <CtaLink cta={it.second} variant="ghost-dark" />}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

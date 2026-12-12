@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { TENDER_CONNECT_URL } from "@/lib/app-host";
+import { SOFTWARE, downloadUrl } from "@/lib/software";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
 // Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff with Scale+ = takeoff and cost estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
@@ -96,6 +97,12 @@ export interface ProductPage {
     items: { logo: string; name: string; tagline: string; definition: string; bestFor: string }[];
     /** One row per feature; `values` has one entry per item, true or false for a tick or a dash, or short text. */
     compare: { feature: string; values: (boolean | string)[] }[];
+  };
+  /** Two separate ways to get the product (web and desktop), each with its own button. `disabled` shows the label as a grey, non-clickable note. */
+  getIt?: {
+    heading: string;
+    lead: string;
+    items: { name: string; logo: string; text: string; points: string[]; cta: Cta & { disabled?: boolean }; second?: Cta }[];
   };
   valueProps: { title: string; body: string }[];
   audiences: { title: string; points: string[] }[];
@@ -180,6 +187,29 @@ export const PRODUCT_PAGES: ProductPage[] = [
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
       tertiary: { label: "Sign Up Free", href: TENDER_CONNECT_URL }, // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
+    },
+    getIt: {
+      heading: "Two ways to use Tender Connect",
+      lead: "Use it in your browser with nothing to install, or install it on your Windows computer. Each is separate: choose the one that suits you.",
+      items: [
+        {
+          name: "Tender Connect on the web",
+          logo: "/images/products/tender-connect-v2.webp",
+          text: "Open it in your browser and start a 30-day free trial. No download, no credit card.",
+          points: ["Sign up with a one-time code sent to your email", "Works on any computer or tablet", "Your company account is ready as soon as you sign up"],
+          cta: { label: "Start free trial", href: TENDER_CONNECT_URL },
+        },
+        {
+          name: "Tender Connect for Desktop",
+          logo: "/images/products/tender-connect-v2.webp",
+          text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
+          points: ["30-day free trial from the first time you open it", "Windows installer, one file", "Then a yearly subscription by licence file"],
+          cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
+            ? { label: "Download for Windows", href: downloadUrl(SOFTWARE[0]) }
+            : { label: "Download coming soon", href: "#", disabled: true },
+          second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
+        },
+      ],
     },
     problem: {
       heading: "The problem Tender Connect solves",
