@@ -186,7 +186,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     ctas: {
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-      tertiary: WEB_APP_OPEN ? { label: "Sign Up Free", href: TENDER_CONNECT_URL } : { label: "Web app: coming soon", href: "#", disabled: true }, // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
+      tertiary: WEB_APP_OPEN ? { label: "Sign Up Free", href: TENDER_CONNECT_URL } : undefined, // no "coming soon" button in the hero while the web app is closed; // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
     },
     getIt: {
       heading: "Two ways to use Tender Connect",
