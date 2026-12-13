@@ -1,14 +1,15 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import CompanyProfileEditor from "@/components/CompanyProfileEditor";
+import CoverSlideshow from "@/components/CoverSlideshow";
+import CompanyProfileEditor, { type ProfilePart } from "@/components/CompanyProfileEditor";
 import TradePicker from "@/components/TradePicker";
 import { DIRECTORY_TYPES, typeLabel } from "@/lib/directory-core";
 import { STATES } from "@/lib/data";
 import { COUNTRIES } from "@/lib/roles";
 import { shrinkImage } from "@/lib/shrink-image";
-import { imageUrl } from "@/lib/company-profile-core";
+import { MAX_COVERS, imageUrl } from "@/lib/company-profile-core";
 import AskToComplete from "@/components/admin/AskToComplete";
 import CompanyActions from "@/components/admin/CompanyActions";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
@@ -45,7 +46,7 @@ interface Company {
   products?: number;
 }
 
-const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "", about: "" };
+const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "" };
 type Form = typeof EMPTY;
 
 const FIELDS: [keyof Form, string, number, string?][] = [
@@ -56,6 +57,20 @@ const FIELDS: [keyof Form, string, number, string?][] = [
   ["designation", "Designation", 100, "Managing Partner, Estimator"],
   ["email", "Contact email *", 200],
   ["phone", "Contact phone *", 40, "+91"],
+];
+
+// The company screen's tabs, in the order of the public company page. Basic details come first; the rest need the company to be saved.
+type Slide = { id?: string; url: string; data?: string };
+type Tab = "basic" | Exclude<ProfilePart, "all"> | "reviews";
+const TABS: [Tab, string][] = [
+  ["basic", "Basic details"],
+  ["about", "About Us"],
+  ["projects", "Projects"],
+  ["business", "Business"],
+  ["services", "Services"],
+  ["areas", "Areas"],
+  ["credentials", "Credentials"],
+  ["reviews", "Reviews"],
 ];
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
@@ -75,11 +90,14 @@ export default function CompanyAdmin() {
   const [editing, setEditing] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [profileOf, setProfileOf] = useState<{ id: number; name: string } | null>(null); // whose logo, keywords and products are open
-  // The cover picture and logo chosen in the form (shrunk, sent once the company is saved), the ones the edited company already has, and its other business details (kept as they are when About changes).
-  const [cover, setCover] = useState("");
+  const [tab, setTab] = useState<Tab>("basic");
+  const [current, setCurrent] = useState<{ name: string; slug: string; listed: boolean } | null>(null); // the company being edited
+  // The cover picture and logo chosen in the form (shrunk, sent once the company is saved) and the ones the edited company already has.
+  // The cover slideshow: the pictures the company has (id) and the ones just chosen (data, sent when it is saved); the ids taken out are removed on save.
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [removedSlides, setRemovedSlides] = useState<string[]>([]);
   const [logo, setLogo] = useState("");
-  const [saved, setSaved] = useState<{ cover: string | null; logo: string | null; business: Record<string, unknown> | null }>({ cover: null, logo: null, business: null });
+  const [saved, setSaved] = useState<{ logo: string | null }>({ logo: null });
   const [pictureError, setPictureError] = useState("");
 
   const load = useCallback(
@@ -102,9 +120,7 @@ export default function CompanyAdmin() {
       .then((r) => (r.ok ? (r.json() as Promise<{ companies: Company[] }>) : null))
       .then((j) => {
         const c = j?.companies[0];
-        if (!c) return;
-        if (wantEdit) edit(c);
-        else setProfileOf({ id: c.id, name: c.name });
+        if (c) edit(c, wantEdit ? "basic" : "services");
       })
       .catch(() => undefined);
   }, []);
@@ -125,7 +141,6 @@ export default function CompanyAdmin() {
         return null;
       }
       setMsg({ ok: true, text: done });
-      if (body.action === "create" && j.company) setProfileOf({ id: j.company.id, name: j.company.name }); // go on to its keywords, business details and products
       await load(filter);
       return j.company ?? { id: Number(body.id), name: "" };
     } catch {
@@ -145,26 +160,49 @@ export default function CompanyAdmin() {
     }
   };
 
+  /** Opens a company for editing on the tab asked for. */
+  async function openCompany(id: number, to: Tab) {
+    try {
+      const r = await fetch(`/api/admin/companies?id=${id}`, { cache: "no-store" });
+      const c = r.ok ? ((await r.json()) as { companies: Company[] }).companies[0] : null;
+      if (c) edit(c, to, false);
+    } catch {
+      /* the list below still has it: Edit opens it */
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const adding = !editing;
     const company = await send({ action: editing ? "update" : "create", id: editing, ...form }, editing ? "Company updated." : "Company added to the directory.");
     if (!company) return;
-    // The picture and About go on the saved company. A failure here does not undo the company.
+    // The pictures go on the saved company. A failure here does not undo the company.
     const failed: string[] = [];
     if (logo && !(await profile(company.id, { action: "logo", image: logo }))) failed.push("logo");
-    if (cover && !(await profile(company.id, { action: "cover", image: cover }))) failed.push("cover picture");
-    const b = saved.business ?? {};
-    if (form.about.trim() !== String(b.summary ?? "")) {
-      const lakh = (n: unknown) => (typeof n === "number" ? n / 100000 : "");
-      const business = { ...b, summary: form.about, project_min_lakh: lakh(b.project_min), project_max_lakh: lakh(b.project_max) };
-      if (!(await profile(company.id, { action: "business", ...business }))) failed.push("About text");
-    }
-    if (failed.length) setMsg({ ok: false, text: `The company was saved, but the ${failed.join(" and ")} could not be saved. Open Logo & products to add ${failed.length > 1 ? "them" : "it"} again.` });
-    setForm(EMPTY);
+    // Taken-out pictures go first so the five-picture limit leaves room for the new ones, then the new ones in the order they were chosen.
+    let coverFailed = false;
+    for (const id of removedSlides) if (!(await profile(company.id, { action: "cover_remove", image_id: id }))) coverFailed = true;
+    for (const sl of slides) if (sl.data && !(await profile(company.id, { action: "cover_add", image: sl.data }))) coverFailed = true;
+    if (coverFailed) failed.push("cover pictures");
+    // Stay on the company: a new one goes on to About Us, the rest of its profile.
+    await openCompany(company.id, adding ? "about" : "basic");
+    setMsg(
+      failed.length
+        ? { ok: false, text: `The company was saved, but the ${failed.join(" and ")} could not be saved. Add ${failed.length > 1 ? "them" : "it"} again under Basic details.` }
+        : { ok: true, text: adding ? "Company added to the directory. Now complete its profile: About Us, Projects, Business, Services, Areas and Credentials." : "Company updated." },
+    );
+  }
+
+  function close() {
     setEditing(null);
-    setCover("");
+    setCurrent(null);
+    setTab("basic");
+    setForm(EMPTY);
+    setMsg(null);
+    setSlides([]);
+    setRemovedSlides([]);
     setLogo("");
-    setSaved({ cover: null, logo: null, business: null });
+    setSaved({ logo: null });
   }
 
   async function pick(file: File | undefined, sizes: number[] | undefined, apply: (image: string) => void) {
@@ -177,8 +215,10 @@ export default function CompanyAdmin() {
     }
   }
 
-  function edit(c: Company) {
+  function edit(c: Company, to: Tab = "basic", scroll = true) {
     setEditing(c.id);
+    setCurrent({ name: c.name, slug: c.slug, listed: c.listed });
+    setTab(to);
     setMsg(null);
     setForm({
       name: c.name,
@@ -194,21 +234,21 @@ export default function CompanyAdmin() {
       email: c.email ?? "",
       phone: c.phone ?? "",
       address: c.address ?? "",
-      about: "",
     });
-    setCover("");
+    setSlides([]);
+    setRemovedSlides([]);
     setLogo("");
-    setSaved({ cover: null, logo: null, business: null });
-    // Its logo, cover picture and About text, to show and to keep when only something else is changed.
+    setSaved({ logo: null });
+    // Its logo and cover pictures, to show and to keep when only something else is changed.
     fetch(`/api/admin/companies/profile?id=${c.id}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((p: { cover_id: string | null; logo_id: string | null; business: Record<string, unknown> } | null) => {
+      .then((p: { cover_ids?: string[]; logo_id: string | null } | null) => {
         if (!p) return;
-        setSaved({ cover: imageUrl(p.cover_id), logo: imageUrl(p.logo_id), business: p.business });
-        setForm((f) => (f.name === c.name ? { ...f, about: String(p.business?.summary ?? "") } : f));
+        setSaved({ logo: imageUrl(p.logo_id) });
+        setSlides((p.cover_ids ?? []).map((id) => ({ id, url: imageUrl(id)! })));
       })
       .catch(() => {});
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -216,26 +256,109 @@ export default function CompanyAdmin() {
 
   return (
     <div className="mt-6 space-y-8">
-      <form id="add" onSubmit={submit} className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-slate-900">{editing ? "Edit company" : "Add a company"}</h2>
-        <div className="mt-3">
-          <div className="relative h-32 overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-slate-700 to-slate-400 sm:h-40">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
-            {(cover || saved.cover) && <img src={cover || saved.cover!} alt="Cover picture" className="h-full w-full object-cover" />}
-            <div className="absolute bottom-3 right-3 flex items-center gap-2">
-              {cover && (
-                <button type="button" onClick={() => setCover("")} className="rounded-md bg-white/90 px-3 py-1.5 text-sm font-medium text-slate-700 shadow hover:bg-white">
-                  Remove
-                </button>
+      <section id="add" className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-900">{editing && current ? `Edit company: ${current.name}` : "Add a company"}</h2>
+          {editing && (
+            <button type="button" className={btn} onClick={close}>
+              Close
+            </button>
+          )}
+        </div>
+        <nav className="mt-3 flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Company profile">
+          {TABS.map(([key, label], i) => {
+            const locked = !editing && key !== "basic";
+            const on = tab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={locked}
+                aria-current={on ? "page" : undefined}
+                title={locked ? "Save the basic details first" : undefined}
+                onClick={() => { setTab(key); setMsg(null); }}
+                className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm ${on ? "border-slate-900 font-semibold text-slate-900" : "border-transparent text-slate-600 hover:text-slate-900"} disabled:cursor-not-allowed disabled:text-slate-300`}
+              >
+                <span className="mr-1 text-xs text-slate-400">{i + 1}</span>
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+        {!editing && <p className="mt-2 text-xs text-slate-500">Start with the basic details. Once the company is added, the other tabs open: About Us, Projects, Business, Services, Areas, Credentials and Reviews.</p>}
+        {msg && tab !== "basic" && (
+          <p role="status" className={`mt-3 rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
+            {msg.text}
+          </p>
+        )}
+
+        {tab === "reviews" && editing && current && (
+          <div className="mt-4 text-sm text-slate-700">
+            <p>Reviews are written by signed-in members on the company page and show there at once. You cannot write one here. Hide one that is abusive, off topic or not genuine.</p>
+            <p className="mt-3 flex flex-wrap gap-3">
+              <a className="font-medium text-slate-900 underline underline-offset-2" href="/admin/reviews">
+                Open the reviews to hide or show
+              </a>
+              {current.listed && (
+                <a className="font-medium text-slate-900 underline underline-offset-2" href={`/contractor/${current.slug}#reviews`} target="_blank" rel="noreferrer">
+                  See them on the company page
+                </a>
               )}
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow hover:bg-slate-100">
-                <ImagePlus className="h-4 w-4" aria-hidden />
-                {cover || saved.cover ? "Change cover picture" : "Add cover picture"}
-                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload a cover picture" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0], [1600, 1280, 1000, 760], setCover); e.target.value = ""; }} />
-              </label>
-            </div>
+            </p>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">Cover picture <span className="text-slate-400">(optional)</span>: a wide picture of the company&apos;s work or office, shown across the top of its page.</p>
+        )}
+        {tab !== "basic" && tab !== "reviews" && editing && (
+          <div className="mt-4">
+            <CompanyProfileEditor key={`${editing}-${tab}`} endpoint="/api/admin/companies/profile" companyId={editing} part={tab} />
+          </div>
+        )}
+
+        {tab === "basic" && (
+        <form onSubmit={submit}>
+        <div className="mt-3">
+          <div className="relative">
+            <CoverSlideshow images={slides.map((x) => x.url)} alt="Cover picture" className="h-48 rounded-lg border border-slate-200 sm:h-72" />
+            <label className={`absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow ${slides.length >= MAX_COVERS ? "opacity-60" : "cursor-pointer hover:bg-slate-100"}`}>
+              <ImagePlus className="h-4 w-4" aria-hidden />
+              {slides.length ? "Add another picture" : "Add cover picture"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Add a cover picture"
+                disabled={slides.length >= MAX_COVERS}
+                className="sr-only"
+                onChange={(e) => {
+                  void pick(e.target.files?.[0], [1600, 1280, 1000, 760], (image) => setSlides((list) => (list.length >= MAX_COVERS ? list : [...list, { url: image, data: image }])));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+          {slides.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {slides.map((x, i) => (
+                <li key={x.id ?? x.url.slice(-40) + i} className="relative h-16 w-24 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
+                  <img src={x.url} alt={`Cover picture ${i + 1}`} className="h-full w-full object-cover" />
+                  <span className="absolute bottom-0 left-0 bg-black/60 px-1.5 text-[10px] font-medium text-white">{i + 1}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove cover picture ${i + 1}`}
+                    onClick={() => {
+                      if (x.id) setRemovedSlides((r) => [...r, x.id!]);
+                      setSlides((list) => list.filter((y) => y !== x));
+                    }}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
+                  >
+                    <X className="h-3 w-3" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1.5 text-xs text-slate-500">
+            Cover pictures <span className="text-slate-400">(optional)</span>: up to {MAX_COVERS} wide pictures of the company&apos;s work or office. With more than one, the top of its page shows them as a slideshow ({slides.length} of {MAX_COVERS} added). Saved when you save the company.
+          </p>
           <div className="mt-3 flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white text-xs text-slate-400">
               {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
@@ -313,10 +436,6 @@ export default function CompanyAdmin() {
             Address *
             <textarea className={input + bad("address")} required rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={400} />
           </label>
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            About the company <span className="font-normal text-slate-400">(shown on the company page)</span>
-            <textarea className={input} rows={3} value={form.about} onChange={(e) => set("about", e.target.value)} maxLength={2000} />
-          </label>
         </div>
         <p className="mt-2 text-xs text-slate-500">In the directory, signed-in members see the contact in full and visitors a masked part. On tenders published under this company&apos;s name, everyone sees it. Add contact details only when the company publishes them or agreed.</p>
         {msg && (
@@ -329,24 +448,14 @@ export default function CompanyAdmin() {
             {editing ? "Save changes" : "Add company"}
           </button>
           {editing && (
-            <button type="button" className={btn} onClick={() => { setEditing(null); setForm(EMPTY); setMsg(null); setCover(""); setLogo(""); setSaved({ cover: null, logo: null, business: null }); }}>
+            <button type="button" className={btn} onClick={close}>
               Cancel
             </button>
           )}
         </div>
-      </form>
-
-      {profileOf && (
-        <section className="rounded-lg border border-slate-300 bg-white p-4">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-slate-900">More for {profileOf.name}: keywords, business details, products and projects</h2>
-            <button type="button" className={btn} onClick={() => setProfileOf(null)}>
-              Close
-            </button>
-          </div>
-          <CompanyProfileEditor key={profileOf.id} endpoint="/api/admin/companies/profile" companyId={profileOf.id} />
-        </section>
-      )}
+        </form>
+        )}
+      </section>
 
       <section>
         <h2 className="text-base font-semibold text-slate-900">Companies</h2>
@@ -403,7 +512,7 @@ export default function CompanyAdmin() {
                         c={c}
                         onChanged={() => void load(filter)}
                         onEdit={() => edit(c)}
-                        onProducts={() => setProfileOf({ id: c.id, name: c.name })}
+                        onProducts={() => edit(c, "services")}
                         onMessage={(m) => setMsg(m)}
                       />
                     </td>

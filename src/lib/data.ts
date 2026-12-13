@@ -95,6 +95,11 @@ export function normaliseCompanyType(type: string | null | undefined): { type: s
   return former ? { type: "Specialty Contractor", specialty: former } : { type: type ?? null, specialty: null };
 }
 
+/** The trades the owner asked to have on every company profile, listed first in the picker for contractors (and available to every type). */
+export const CORE_TRADES = [
+  "Civil", "Buildings", "Building Construction", "Industrial Construction", "Pre-Engineered Buildings (PEB)", "Structural Steel", "RCC & Concrete Works", "Roofing",
+  "Industrial Flooring", "Painting & Coating", "Interior & Finishing Works", "Effluent Treatment Plant (ETP)", "Sewage Treatment Plant (STP)", "Machinery Foundations", "Fire Hydrant Civil Works",
+];
 const WORK_TRADES = [
   "Civil", "Buildings", "Building Construction", "Roads & Highways", "Bridges & Flyovers", "Railways", "Metro", "Water supply", "Irrigation", "Power", "Hydro Power", "Solar",
   "Infrastructure", "Housing", "Industrial", "Institutional", "Renovation", "Earthwork", "Demolition", "Scaffolding", "Crane Rental",
@@ -115,7 +120,8 @@ export function tradesFor(type: string | null | undefined): string[] {
   const t = (type ?? "").toLowerCase();
   const group = t.includes("supplier") ? "supplier" : t.includes("specialty") ? "specialty" : t.includes("consultant") || t === "pmc" ? "consultant" : t.includes("architect") ? "architect" : t.includes("developer") ? "developer" : null;
   const first = group ? TRADES_BY_GROUP[group] : WORK_TRADES;
-  return [...new Set([...first, ...WORK_TRADES, ...TRADES_BY_GROUP.specialty])];
+  const works = !group || group === "specialty"; // a supplier, consultant, architect or developer sees its own trades first
+  return [...new Set(works ? [...CORE_TRADES, ...first, ...WORK_TRADES, ...TRADES_BY_GROUP.specialty] : [...first, ...CORE_TRADES, ...WORK_TRADES, ...TRADES_BY_GROUP.specialty])];
 }
 
 export const SUPPLIER_TYPES: CompanyType[] = [

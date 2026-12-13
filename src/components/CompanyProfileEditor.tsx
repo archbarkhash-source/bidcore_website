@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePlus } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import BusinessDetailsForm from "@/components/BusinessDetailsForm";
 import { RATE_UNITS, imageUrl, rateText, type BusinessDetails } from "@/lib/company-profile-core";
@@ -37,16 +38,46 @@ interface Profile {
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 const primary = "rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
+/** The picture of a project or a product: a preview, with Add image / Change image and Remove. The chosen file reaches `onFile`; the form keeps the shrunk picture. */
+function PictureField({ value, onFile, onClear }: { value: string; onFile: (file: File | undefined) => void; onClear: () => void }) {
+  return (
+    <div className="sm:col-span-2">
+      <span className="block text-sm font-medium text-slate-700">
+        Image <span className="font-normal text-slate-400">(optional; JPG, PNG or WebP)</span>
+      </span>
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <div className="flex h-24 w-32 items-center justify-center overflow-hidden rounded-md border border-dashed border-slate-300 bg-white text-xs text-slate-400">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, before it is saved */}
+          {value ? <img src={value} alt="Chosen image" className="h-full w-full object-cover" /> : "No image yet"}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:border-slate-700">
+          <ImagePlus className="h-4 w-4" aria-hidden />
+          {value ? "Change image" : "Add image"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Add an image" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        {value && (
+          <button type="button" onClick={onClear} className="text-sm font-medium text-slate-600 hover:underline">
+            Remove image
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const EMPTY_PROJECT = { title: "", location: "", year: "", description: "", image: "" };
 const EMPTY_PRODUCT = { kind: "product", name: "", rate: "", unit: "sq.ft", description: "", image: "" };
 
-export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint: string; companyId?: number }) {
+/** Which part of the profile to show: the whole editor, or one tab of the admin's company screen (About Us, Projects, Business, Services, Areas, Credentials). */
+export type ProfilePart = "all" | "about" | "projects" | "business" | "services" | "areas" | "credentials";
+
+export default function CompanyProfileEditor({ endpoint, companyId, part = "all" }: { endpoint: string; companyId?: number; part?: ProfilePart }) {
+  const show = (p: ProfilePart) => part === "all" || part === p;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [keywords, setKeywords] = useState("");
   const [radius, setRadius] = useState("");
   const [product, setProduct] = useState(EMPTY_PRODUCT);
   const [project, setProject] = useState(EMPTY_PROJECT);
-  const [fileKey, setFileKey] = useState(0); // a new key empties the file box
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const url = companyId ? `${endpoint}?id=${companyId}` : endpoint;
@@ -108,7 +139,6 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
     e.preventDefault();
     if (await send({ action: "add_product", ...product, image: product.image || undefined }, "Added to your list.")) {
       setProduct(EMPTY_PRODUCT);
-      setFileKey((k) => k + 1);
     }
   }
 
@@ -116,7 +146,6 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
     e.preventDefault();
     if (await send({ action: "add_project", ...project, image: project.image || undefined }, "Project added.")) {
       setProject(EMPTY_PROJECT);
-      setFileKey((k) => k + 1);
     }
   }
 
@@ -133,6 +162,7 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
         </p>
       )}
 
+      {part === "all" && (
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Company logo</h3>
         <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -148,7 +178,9 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
           )}
         </div>
       </section>
+      )}
 
+      {part === "all" && (
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Cover picture</h3>
         <p className="text-xs text-slate-500">The wide picture at the top of your company page: your best work or your team.</p>
@@ -165,7 +197,9 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
           )}
         </div>
       </section>
+      )}
 
+      {show("areas") && (
       <form onSubmit={(e) => { e.preventDefault(); void send({ action: "details", keywords, radius_km: radius }, "Saved."); }} className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <KeywordPicker value={keywords} onChange={setKeywords} />
         <label className="block text-sm font-medium text-slate-700">
@@ -178,9 +212,13 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
           </button>
         </div>
       </form>
+      )}
 
-      {profile && <BusinessDetailsForm initial={profile.business} busy={busy} save={(business) => void send({ action: "business", ...business }, "Business details saved.")} />}
+      {profile && (part === "all" || part === "about" || part === "business" || part === "credentials") && (
+        <BusinessDetailsForm key={part} part={part} initial={profile.business} busy={busy} save={(business) => void send({ action: "business", ...business }, part === "about" ? "About us saved." : part === "credentials" ? "Credentials saved." : "Business details saved.")} />
+      )}
 
+      {show("services") && (
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Products and services</h3>
         {profile && profile.products.length > 0 && (
@@ -235,10 +273,7 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
             Description
             <input className={input} value={product.description} onChange={(e) => set("description", e.target.value)} maxLength={400} />
           </label>
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Picture
-            <input key={fileKey} type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(e) => void picture(e.target.files?.[0], (image) => set("image", image))} />
-          </label>
+          <PictureField value={product.image} onFile={(f) => void picture(f, (image) => set("image", image))} onClear={() => set("image", "")} />
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy || !profile} className={primary}>
               Add to the list
@@ -246,7 +281,9 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
           </div>
         </form>
       </section>
+      )}
 
+      {show("projects") && (
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Projects</h3>
         <p className="text-xs text-slate-500">Work you have done, with a picture. Shown on your company page as you describe it.</p>
@@ -286,10 +323,7 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
             Description
             <input className={input} value={project.description} onChange={(e) => setP("description", e.target.value)} maxLength={600} />
           </label>
-          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-            Picture
-            <input key={fileKey} type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(e) => void picture(e.target.files?.[0], (image) => setP("image", image))} />
-          </label>
+          <PictureField value={project.image} onFile={(f) => void picture(f, (image) => setP("image", image))} onClear={() => setP("image", "")} />
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy || !profile} className={primary}>
               Add project
@@ -297,6 +331,7 @@ export default function CompanyProfileEditor({ endpoint, companyId }: { endpoint
           </div>
         </form>
       </section>
+      )}
     </div>
   );
 }

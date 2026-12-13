@@ -41,3 +41,14 @@ test("a picture is accepted by its own first bytes only", () => {
   big.set([0xff, 0xd8, 0xff]);
   assert.equal(parseImage(dataUrl(big, "image/jpeg")).ok, false);
 });
+
+test("every company type can pick the fifteen core trades, contractors see them first", async () => {
+  const { CORE_TRADES, tradesFor } = await import("../src/lib/data");
+  assert.equal(CORE_TRADES.length, 15);
+  assert.deepEqual(tradesFor("General Contractor").slice(0, 15), [...CORE_TRADES]);
+  for (const type of ["Supplier", "Consultant", "Architect", "Developer", "Specialty Contractor", null]) {
+    const list = tradesFor(type);
+    for (const t of CORE_TRADES) assert.ok(list.includes(t), `${type}: ${t}`);
+    assert.equal(new Set(list).size, list.length, "no trade twice");
+  }
+});

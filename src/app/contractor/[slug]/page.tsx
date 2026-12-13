@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Globe, MapPin } from "lucide-react";
 import DirectoryContact from "@/components/DirectoryContact";
+import CoverSlideshow from "@/components/CoverSlideshow";
 import BusinessDetailsSection from "@/components/BusinessDetailsSection";
 import CompanyReviews from "@/components/CompanyReviews";
 import EnquireButton from "@/components/EnquireButton";
@@ -65,7 +66,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     ["Udyam registration", business?.udyam],
     ["Year of establishment", business?.established ? String(business.established) : null],
   ].filter((r): r is [string, string] => Boolean(r[1]));
-  const cover = imageUrl(c.cover_id);
   const logo = imageUrl(c.logo_id);
 
   return (
@@ -99,10 +99,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       </nav>
 
       {/* The cover picture; without one, a plain band so the page keeps its shape. */}
-      <div className="mt-4 h-40 overflow-hidden rounded-xl bg-gradient-to-br from-slate-800 to-slate-500 sm:h-64">
-        {/* eslint-disable-next-line @next/next/no-img-element -- served from this site's database */}
-        {cover && <img src={cover} alt={`${c.name} cover`} className="h-full w-full object-cover" />}
-      </div>
+      <CoverSlideshow images={c.cover_ids.map((id) => imageUrl(id)!).filter(Boolean)} alt={`${c.name} cover`} className="mt-4 h-40 rounded-xl sm:h-64" />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div>

@@ -4,7 +4,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { ensureTables } from "@/lib/directory";
-import { MAX_PRODUCTS, MAX_PROJECTS, type BusinessDetails, type ImageFile, type ProductInput, type ProfileInput, type ProjectInput } from "@/lib/company-profile-core";
+import { MAX_COVERS, MAX_PRODUCTS, MAX_PROJECTS, type BusinessDetails, type ImageFile, type ProductInput, type ProfileInput, type ProjectInput } from "@/lib/company-profile-core";
 
 export interface CompanyProduct extends ProductInput {
   id: number;
@@ -19,6 +19,7 @@ export interface CompanyProject extends ProjectInput {
 export interface CompanyProfile {
   business: BusinessDetails;
   cover_id: string | null;
+  cover_ids: string[]; // the whole cover slideshow, in order; the first is cover_id
   projects: CompanyProject[];
   keywords: string[];
   radius_km: number | null;
@@ -35,8 +36,8 @@ export class ProfileError extends Error {
 export async function readProfile(key: string): Promise<CompanyProfile> {
   await ensureTables();
   const e = (
-    await db.$queryRawUnsafe<(Partial<BusinessDetails> & { keywords: string[] | null; radius_km: number | null; logo_id: string | null; cover_id: string | null })[]>(
-      `SELECT keywords, radius_km, logo_id, cover_id, summary, project_min, project_max, office_address AS address, established, employees, turnover, gstin, udyam, payment_modes, property_types FROM company_extras WHERE company_key = $1`,
+    await db.$queryRawUnsafe<(Partial<BusinessDetails> & { keywords: string[] | null; radius_km: number | null; logo_id: string | null; cover_id: string | null; cover_extra_ids: string[] | null })[]>(
+      `SELECT keywords, radius_km, logo_id, cover_id, cover_extra_ids, summary, project_min, project_max, office_address AS address, established, employees, turnover, gstin, udyam, payment_modes, property_types FROM company_extras WHERE company_key = $1`,
       key,
     )
   )[0];
@@ -55,7 +56,7 @@ export async function readProfile(key: string): Promise<CompanyProfile> {
   };
   const products = await db.$queryRawUnsafe<CompanyProduct[]>(`SELECT id, kind, name, description, rate, unit, image_id FROM company_products WHERE company_key = $1 ORDER BY id`, key);
   const projects = await db.$queryRawUnsafe<CompanyProject[]>(`SELECT id, title, location, year, description, image_id FROM company_projects WHERE company_key = $1 ORDER BY id`, key);
-  return { business, cover_id: e?.cover_id ?? null, projects, keywords: e?.keywords ?? [], radius_km: e?.radius_km ?? null, logo_id: e?.logo_id ?? null, products };
+  return { business, cover_id: e?.cover_id ?? null, cover_ids: e?.cover_id ? [e.cover_id, ...(e.cover_extra_ids ?? [])] : [], projects, keywords: e?.keywords ?? [], radius_km: e?.radius_km ?? null, logo_id: e?.logo_id ?? null, products };
 }
 
 /** The company's street address, on its own: saving the company card must not touch the other business details. null or empty clears it. */
@@ -130,13 +131,48 @@ export async function saveLogo(key: string, image: ImageFile | null): Promise<vo
   await dropImage(key, old);
 }
 
-/** A new cover picture, or null to remove it. */
+const coversOf = async (key: string): Promise<string[]> => {
+  const r = (await db.$queryRawUnsafe<{ cover_id: string | null; cover_extra_ids: string[] | null }[]>(`SELECT cover_id, cover_extra_ids FROM company_extras WHERE company_key = $1`, key))[0];
+  return r?.cover_id ? [r.cover_id, ...(r.cover_extra_ids ?? [])] : [];
+};
+const setCovers = (key: string, ids: string[]) =>
+  db.$executeRawUnsafe(
+    `INSERT INTO company_extras (company_key, cover_id, cover_extra_ids) VALUES ($1, $2, $3::text[])
+     ON CONFLICT (company_key) DO UPDATE SET cover_id = EXCLUDED.cover_id, cover_extra_ids = EXCLUDED.cover_extra_ids, updated_at = now()`,
+    key,
+    ids[0] ?? null,
+    ids.slice(1),
+  );
+
+/** A new first cover picture (the slides after it stay), or null to remove the whole slideshow. */
 export async function saveCover(key: string, image: ImageFile | null): Promise<void> {
   await ensureTables();
-  const old = (await db.$queryRawUnsafe<{ cover_id: string | null }[]>(`SELECT cover_id FROM company_extras WHERE company_key = $1`, key))[0]?.cover_id;
-  const id = image ? await storeImage(key, image) : null;
-  await db.$executeRawUnsafe(`INSERT INTO company_extras (company_key, cover_id) VALUES ($1, $2) ON CONFLICT (company_key) DO UPDATE SET cover_id = EXCLUDED.cover_id, updated_at = now()`, key, id);
-  await dropImage(key, old);
+  const old = await coversOf(key);
+  if (!image) {
+    await setCovers(key, []);
+    for (const id of old) await dropImage(key, id);
+    return;
+  }
+  const id = await storeImage(key, image);
+  await setCovers(key, [id, ...old.slice(1)]);
+  await dropImage(key, old[0]);
+}
+
+/** Adds a picture to the end of the cover slideshow (up to MAX_COVERS). */
+export async function addCoverSlide(key: string, image: ImageFile): Promise<void> {
+  await ensureTables();
+  const old = await coversOf(key);
+  if (old.length >= MAX_COVERS) throw new ProfileError(409, `The cover can show up to ${MAX_COVERS} pictures. Remove one first.`);
+  await setCovers(key, [...old, await storeImage(key, image)]);
+}
+
+/** Takes one picture out of the cover slideshow; the next one becomes the first when the first is removed. */
+export async function removeCoverSlide(key: string, imageId: string): Promise<void> {
+  await ensureTables();
+  const old = await coversOf(key);
+  if (!old.includes(imageId)) throw new ProfileError(404, "No such cover picture.");
+  await setCovers(key, old.filter((x) => x !== imageId));
+  await dropImage(key, imageId);
 }
 
 export async function addProject(key: string, p: ProjectInput, image: ImageFile | null): Promise<void> {

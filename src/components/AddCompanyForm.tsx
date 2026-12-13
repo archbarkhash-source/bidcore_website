@@ -384,7 +384,7 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
       <section className="space-y-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Company</h2>
         <div>
-          <div className="relative h-32 overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-brand-navy to-slate-500 sm:h-40">
+          <div className="relative h-48 overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-brand-navy to-slate-500 sm:h-72">
             {/* eslint-disable-next-line @next/next/no-img-element -- the chosen picture, or one served from this site's database */}
             {(cover || savedCover) && <img src={cover || savedCover!} alt="Cover picture" className="h-full w-full object-cover" />}
             <div className="absolute bottom-3 right-3 flex items-center gap-2">

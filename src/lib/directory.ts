@@ -24,6 +24,7 @@ export interface DirectoryCompany {
   radius_km: number | null;
   logo_id: string | null;
   cover_id: string | null;
+  cover_ids: string[]; // the cover slideshow in order (the first is cover_id)
   summary: string | null;
   pincode: string | null;
   can_enquire: boolean; // there is an e-mail an enquiry can be delivered to (it is not necessarily shown)
@@ -58,6 +59,7 @@ type Row = {
   radius_km: number | null;
   logo_id: string | null;
   cover_id: string | null;
+  cover_extra_ids: string[] | null;
   summary: string | null;
   pincode: string | null;
   can_enquire: boolean;
@@ -79,6 +81,7 @@ const toPublic = (r: Row): DirectoryCompany => {
     radius_km: r.radius_km ?? null,
     logo_id: r.logo_id ?? null,
     cover_id: r.cover_id ?? null,
+    cover_ids: r.cover_id ? [r.cover_id, ...(r.cover_extra_ids ?? [])] : [],
     summary: r.summary ?? null,
     pincode: r.pincode ?? null,
     can_enquire: Boolean(r.can_enquire),
@@ -89,7 +92,7 @@ const toPublic = (r: Row): DirectoryCompany => {
 };
 
 const extra = (column: string) => `(SELECT e.${column} FROM company_extras e WHERE e.company_key = directory_companies.key) AS ${column}`;
-const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("summary")}`;
+const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("cover_extra_ids")}, ${extra("summary")}`;
 
 type Filters = { q?: string; city?: string; radius?: string; state?: string; types?: string[]; trades?: string[] };
 

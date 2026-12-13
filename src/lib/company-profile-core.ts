@@ -3,6 +3,7 @@
 export const MAX_KEYWORDS = 20;
 export const MAX_PRODUCTS = 40;
 export const MAX_PROJECTS = 30;
+export const MAX_COVERS = 5; // pictures in a company's cover slideshow
 export const MAX_IMAGE_BYTES = 300 * 1024; // the browser shrinks a picture before sending it
 export const MAX_RADIUS_KM = 3000;
 

@@ -53,6 +53,8 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
    )`,
   // Business details a company may add to its profile. The GSTIN and Udyam number are kept whole and shown only partly (company-profile-core.ts).
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS cover_id TEXT`,
+  // The cover picture is a slideshow of up to five pictures: cover_id is the first, these are the others in order.
+  `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS cover_extra_ids TEXT[] NOT NULL DEFAULT '{}'`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS summary TEXT`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS project_min DOUBLE PRECISION`,
   `ALTER TABLE company_extras ADD COLUMN IF NOT EXISTS project_max DOUBLE PRECISION`,
