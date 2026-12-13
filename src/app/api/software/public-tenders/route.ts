@@ -1,7 +1,7 @@
 // Public tenders for the installed Tender Connect program: GET /api/software/public-tenders?q=&category=&state=&city=&page=
-// Same records www.bidcore.in/tenders lists (public data only), read with the program's access token so the program talks to bidcore.in and nowhere else.
+// Same records and same functions as www.bidcore.in/tenders (src/lib/site-tenders.ts, the site_tenders table; public data only), read with the program's access token so the program talks to bidcore.in and nowhere else.
 import { NextRequest, NextResponse } from "next/server";
-import { getTenders } from "@/lib/bidcore-api";
+import { getTenders } from "@/lib/site-tenders";
 import { DIRECTORY_PRODUCTS } from "@/lib/software-licence-core";
 import { PUBLIC_TENDER_HOURLY_LIMIT, brief } from "@/lib/software-public-tenders";
 import { authenticate, clientIpHash, logCall, underHourlyLimit } from "@/lib/software-gateway";

@@ -1,6 +1,6 @@
 // One public tender for the installed program: GET /api/software/public-tenders/<slug> (see ../route.ts).
 import { NextRequest, NextResponse } from "next/server";
-import { getTender } from "@/lib/bidcore-api";
+import { getTender } from "@/lib/site-tenders";
 import { DIRECTORY_PRODUCTS } from "@/lib/software-licence-core";
 import { authenticate, clientIpHash, logCall, underHourlyLimit } from "@/lib/software-gateway";
 import { PUBLIC_TENDER_HOURLY_LIMIT, brief } from "@/lib/software-public-tenders";
