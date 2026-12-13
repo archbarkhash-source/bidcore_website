@@ -15,6 +15,10 @@ export default function WebAppComingSoon() {
         <Link href="/products/tender-connect" className="rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">Tender Connect for Windows</Link>
         <Link href={TENDER_CONNECT_DEMO} className="rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-brand-navy hover:border-slate-400">Request a demo</Link>
       </div>
+      <p className="mt-6 text-sm text-slate-500">
+        Already use the Windows program?{" "}
+        <Link href="/connect-program" className="font-medium text-brand-accent hover:underline">Connect it to your Bidcore.in account</Link>
+      </p>
     </div>
   );
 }
