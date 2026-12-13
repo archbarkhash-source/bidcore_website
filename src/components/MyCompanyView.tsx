@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
-import CompanyProfileEditor from "@/components/CompanyProfileEditor";
+import MyProfileSteps from "@/components/MyProfileSteps";
 import ContactChoiceForm from "@/components/ContactChoiceForm";
 import ListingSwitch from "@/components/ListingSwitch";
 import ReceivedEnquiries from "@/components/ReceivedEnquiries";
 import type { ReceivedEnquiry } from "@/lib/enquiry";
 import type { ContactChoice } from "@/lib/directory-core";
 import { profileStatus } from "@/lib/profile-status";
+import type { ProfileStepKey } from "@/lib/profile-steps";
 
 export interface MyCompanyProps {
   company: { companyName: string; companyType: string | null; city: string | null; state: string | null; trades: string[]; website: string | null; about: string | null; listed: boolean };
@@ -15,10 +16,11 @@ export interface MyCompanyProps {
   choice: ContactChoice;
   slug: string | null; // the public page, when the company is listed
   enquiries: ReceivedEnquiry[];
+  step?: ProfileStepKey; // the profile step to open (from ?step=)
 }
 
 // The My Company page: the saved details and contact switches, with the profile's status beside them (above them on a phone).
-export default function MyCompanyView({ company, contact, user, choice, slug, enquiries }: MyCompanyProps) {
+export default function MyCompanyView({ company, contact, user, choice, slug, enquiries, step = "basic" }: MyCompanyProps) {
   const { items, percent } = profileStatus(company, contact, Boolean(slug));
   const rows = [
     ["Company type", company.companyType],
@@ -73,27 +75,11 @@ export default function MyCompanyView({ company, contact, user, choice, slug, en
         </aside>
 
         <div>
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="text-lg font-semibold text-brand-navy">{company.companyName}</h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              {rows.map(([label, value]) => (
-                <div key={label} className="sm:flex sm:gap-4">
-                  <dt className="shrink-0 text-slate-500 sm:w-32">{label}</dt>
-                  <dd className="break-words text-slate-800">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
           <ReceivedEnquiries enquiries={enquiries} listed={Boolean(slug)} />
 
           {user && <ContactChoiceForm person={[contact?.contactName, contact?.designation].filter(Boolean).join(", ")} phone={user.phone} email={user.email} initial={choice} />}
 
-          <div className="mt-4 rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="mb-1 text-sm font-semibold text-slate-900">Logo, search keywords, business details and products</h2>
-            <p className="mb-4 text-xs text-slate-500">These show to everyone on your company page and help people find you when they search. Your GSTIN and Udyam number show only partly.</p>
-            <CompanyProfileEditor endpoint="/api/company-profile" />
-          </div>
+          <MyProfileSteps initial={step} companyName={company.companyName} rows={rows} slug={slug} />
         </div>
       </div>
     </div>

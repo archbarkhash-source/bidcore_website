@@ -124,7 +124,7 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     where.push(
       `(name ILIKE ${n} OR ${typeMatch} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
         OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${n})
-        OR EXISTS (SELECT 1 FROM company_products p WHERE p.company_key = directory_companies.key AND p.name ILIKE ${n}))`,
+        OR EXISTS (SELECT 1 FROM company_products p WHERE p.company_key = directory_companies.key AND (p.name ILIKE ${n} OR array_to_string(p.keywords, ' ') ILIKE ${n})))`,
     );
   }
   // The location box takes a 6-digit PIN code or a place name. A code finds the companies with that code, then the others in its postal area (same first 3 digits),
@@ -224,6 +224,7 @@ export interface DirectoryProduct {
   description: string | null;
   rate: number | null;
   unit: string | null;
+  keywords: string[] | null; // what a buyer would type to find it
   image_id: string | null;
 }
 
@@ -231,7 +232,7 @@ export interface DirectoryProduct {
 export async function getDirectoryProducts(slug: string, includeHidden = false): Promise<DirectoryProduct[]> {
   try {
     return await db.$queryRawUnsafe<DirectoryProduct[]>(
-      `SELECT p.id, p.name, p.description, p.rate, p.unit, p.image_id FROM company_products p JOIN directory_companies c ON c.key = p.company_key
+      `SELECT p.id, p.name, p.description, p.rate, p.unit, p.keywords, p.image_id FROM company_products p JOIN directory_companies c ON c.key = p.company_key
         WHERE c.slug = $1 AND (c.listed = TRUE OR $2::boolean) ORDER BY p.id`,
       slug,
       includeHidden,
@@ -244,7 +245,8 @@ export async function getDirectoryProducts(slug: string, includeHidden = false):
 export interface DirectoryProject {
   id: number;
   title: string;
-  location: string | null;
+  client: string | null;
+  location: string | null; // the city
   year: number | null;
   description: string | null;
   image_id: string | null;
@@ -254,7 +256,7 @@ export interface DirectoryProject {
 export async function getDirectoryProjects(slug: string, includeHidden = false): Promise<DirectoryProject[]> {
   try {
     return await db.$queryRawUnsafe<DirectoryProject[]>(
-      `SELECT p.id, p.title, p.location, p.year, p.description, p.image_id FROM company_projects p JOIN directory_companies c ON c.key = p.company_key
+      `SELECT p.id, p.title, p.client, p.location, p.year, p.description, p.image_id FROM company_projects p JOIN directory_companies c ON c.key = p.company_key
         WHERE c.slug = $1 AND (c.listed = TRUE OR $2::boolean) ORDER BY p.id`,
       slug,
       includeHidden,

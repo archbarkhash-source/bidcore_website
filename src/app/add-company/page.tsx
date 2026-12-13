@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AddCompanyForm from "@/components/AddCompanyForm";
+import ProfileStepNav from "@/components/ProfileStepNav";
 import ProfileTips from "@/components/ProfileTips";
 
 export const metadata: Metadata = {
@@ -16,7 +17,13 @@ export default async function AddCompanyPage({ searchParams }: { searchParams: P
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">List your company</h1>
       <p className="mt-2 text-slate-600">Contractors, builders, subcontractors, vendors and suppliers: list your company so contractors can find you.</p>
-      <div className="mt-8">
+      <div className="mt-6">
+        <ProfileStepNav current="basic" />
+        <p className="mt-3 text-sm text-slate-600">
+          <b>Step 1 of 8: Basic details.</b> Fill these in and save. Then you add the rest of your profile one step at a time: About Us, Projects, Business, Services, Areas and Credentials. You can stop after any step and come back.
+        </p>
+      </div>
+      <div className="mt-6">
         <ProfileTips />
         <AddCompanyForm continueTo={continueTo} />
       </div>

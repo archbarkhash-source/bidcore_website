@@ -3,7 +3,7 @@
 import { ImagePlus } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import BusinessDetailsForm from "@/components/BusinessDetailsForm";
-import { RATE_UNITS, imageUrl, rateText, type BusinessDetails } from "@/lib/company-profile-core";
+import { MAX_COVERS, MAX_PRODUCT_KEYWORDS, RATE_UNITS, imageUrl, rateText, type BusinessDetails } from "@/lib/company-profile-core";
 import { shrinkImage } from "@/lib/shrink-image";
 import KeywordPicker from "@/components/KeywordPicker";
 
@@ -15,11 +15,13 @@ interface Product {
   description: string | null;
   rate: number | null;
   unit: string | null;
+  keywords: string[] | null;
   image_id: string | null;
 }
 interface Project {
   id: number;
   title: string;
+  client: string | null;
   location: string | null;
   year: number | null;
   description: string | null;
@@ -28,6 +30,7 @@ interface Project {
 interface Profile {
   business: BusinessDetails;
   cover_id: string | null;
+  cover_ids: string[];
   projects: Project[];
   keywords: string[];
   radius_km: number | null;
@@ -65,11 +68,11 @@ function PictureField({ value, onFile, onClear }: { value: string; onFile: (file
   );
 }
 
-const EMPTY_PROJECT = { title: "", location: "", year: "", description: "", image: "" };
-const EMPTY_PRODUCT = { kind: "product", name: "", rate: "", unit: "sq.ft", description: "", image: "" };
+const EMPTY_PROJECT = { title: "", client: "", location: "", year: "", description: "", image: "" };
+const EMPTY_PRODUCT = { kind: "product", name: "", rate: "", unit: "sq.ft", description: "", keywords: "", image: "" };
 
-/** Which part of the profile to show: the whole editor, or one tab of the admin's company screen (About Us, Projects, Business, Services, Areas, Credentials). */
-export type ProfilePart = "all" | "about" | "projects" | "business" | "services" | "areas" | "credentials";
+/** Which part of the profile to show: the whole editor, or one step of it (Basic details' pictures, About Us, Projects, Business, Services, Areas, Credentials) on the admin's company screen and My Company. */
+export type ProfilePart = "all" | "basic" | "about" | "projects" | "business" | "services" | "areas" | "credentials";
 
 export default function CompanyProfileEditor({ endpoint, companyId, part = "all" }: { endpoint: string; companyId?: number; part?: ProfilePart }) {
   const show = (p: ProfilePart) => part === "all" || part === p;
@@ -77,6 +80,9 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
   const [keywords, setKeywords] = useState("");
   const [radius, setRadius] = useState("");
   const [product, setProduct] = useState(EMPTY_PRODUCT);
+  // The item being edited (its id) and the picture it already has: kept unless a new one is chosen or Remove image is pressed.
+  const [editProduct, setEditProduct] = useState<{ id: number; imageId: string | null } | null>(null);
+  const [editProject, setEditProject] = useState<{ id: number; imageId: string | null } | null>(null);
   const [project, setProject] = useState(EMPTY_PROJECT);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,21 +143,43 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
 
   async function addProduct(e: FormEvent) {
     e.preventDefault();
-    if (await send({ action: "add_product", ...product, image: product.image || undefined }, "Added to your list.")) {
+    const ok = editProduct
+      ? await send({ action: "update_product", product_id: editProduct.id, ...product, image: product.image || (editProduct.imageId ? undefined : null) }, "Changes saved.")
+      : await send({ action: "add_product", ...product, image: product.image || undefined }, "Added to your list.");
+    if (ok) {
       setProduct(EMPTY_PRODUCT);
+      setEditProduct(null);
     }
   }
 
   async function addProject(e: FormEvent) {
     e.preventDefault();
-    if (await send({ action: "add_project", ...project, image: project.image || undefined }, "Project added.")) {
+    const ok = editProject
+      ? await send({ action: "update_project", project_id: editProject.id, ...project, image: project.image || (editProject.imageId ? undefined : null) }, "Changes saved.")
+      : await send({ action: "add_project", ...project, image: project.image || undefined }, "Project added.");
+    if (ok) {
       setProject(EMPTY_PROJECT);
+      setEditProject(null);
     }
+  }
+
+  /** Puts an item into its form for editing, and brings the form into view. */
+  function startEditProduct(p: Product) {
+    setProduct({ kind: p.kind, name: p.name, rate: p.rate === null ? "" : String(p.rate), unit: p.unit ?? "sq.ft", description: p.description ?? "", keywords: (p.keywords ?? []).join(", "), image: "" });
+    setEditProduct({ id: p.id, imageId: p.image_id });
+    setMsg(null);
+    document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function startEditProject(p: Project) {
+    setProject({ title: p.title, client: p.client ?? "", location: p.location ?? "", year: p.year ? String(p.year) : "", description: p.description ?? "", image: "" });
+    setEditProject({ id: p.id, imageId: p.image_id });
+    setMsg(null);
+    document.getElementById("project-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   const setP = (k: keyof typeof EMPTY_PROJECT, v: string) => setProject((p) => ({ ...p, [k]: v }));
   const set = (k: keyof typeof EMPTY_PRODUCT, v: string) => setProduct((p) => ({ ...p, [k]: v }));
-  const cover = imageUrl(profile?.cover_id);
+  const covers = profile?.cover_ids ?? [];
   const logo = imageUrl(profile?.logo_id);
 
   return (
@@ -162,7 +190,7 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
         </p>
       )}
 
-      {part === "all" && (
+      {show("basic") && (
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Company logo</h3>
         <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -180,20 +208,28 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
       </section>
       )}
 
-      {part === "all" && (
+      {show("basic") && (
       <section>
-        <h3 className="text-sm font-semibold text-slate-900">Cover picture</h3>
-        <p className="text-xs text-slate-500">The wide picture at the top of your company page: your best work or your team.</p>
-        <div className="mt-2 flex flex-wrap items-center gap-4">
-          <div className="flex h-20 w-44 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white text-xs text-slate-400">
-            {/* eslint-disable-next-line @next/next/no-img-element -- served from this site's database */}
-            {cover ? <img src={cover} alt="Cover" className="h-full w-full object-cover" /> : "No cover"}
-          </div>
-          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload a cover picture" disabled={busy} className="text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) { void shrinkImage(f, [1600, 1280, 1000, 760]).then((image) => send({ action: "cover", image }, "Cover picture saved."), () => setMsg({ ok: false, text: "This picture could not be used. Choose a JPG, PNG or WebP picture." })); } e.target.value = ""; }} />
-          {cover && (
-            <button type="button" className={btn} disabled={busy} onClick={() => send({ action: "cover", image: null }, "Cover picture removed.")}>
-              Remove cover
-            </button>
+        <h3 className="text-sm font-semibold text-slate-900">Cover pictures</h3>
+        <p className="text-xs text-slate-500">The wide pictures at the top of your company page: your best work or your team. Add up to {MAX_COVERS}; with more than one they show as a slideshow.</p>
+        {covers.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {covers.map((id, i) => (
+              <li key={id} className="relative h-16 w-28 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                {/* eslint-disable-next-line @next/next/no-img-element -- served from this site's database */}
+                <img src={imageUrl(id)!} alt={`Cover picture ${i + 1}`} className="h-full w-full object-cover" />
+                <button type="button" disabled={busy} aria-label={`Remove cover picture ${i + 1}`} onClick={() => send({ action: "cover_remove", image_id: id }, "Cover picture removed.")} className="absolute right-0.5 top-0.5 rounded-full bg-black/60 px-1.5 text-xs font-semibold leading-5 text-white hover:bg-black/80 disabled:opacity-50">
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-2">
+          {covers.length < MAX_COVERS ? (
+            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Add a cover picture" disabled={busy} className="text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) { void shrinkImage(f, [1600, 1280, 1000, 760]).then((image) => send({ action: "cover_add", image }, "Cover picture added."), () => setMsg({ ok: false, text: "This picture could not be used. Choose a JPG, PNG or WebP picture." })); } e.target.value = ""; }} />
+          ) : (
+            <p className="text-xs text-slate-500">{MAX_COVERS} of {MAX_COVERS} added. Remove one to add another.</p>
           )}
         </div>
       </section>
@@ -234,8 +270,12 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
                   <p className="text-xs text-slate-500">
                     {p.kind === "service" ? "Service" : "Product"} · {rateText(p)}
                   </p>
+                  {p.keywords && p.keywords.length > 0 && <p className="mt-0.5 text-xs text-slate-400">Keywords: {p.keywords.join(", ")}</p>}
                 </div>
-                <button type="button" className={btn} disabled={busy} onClick={() => send({ action: "remove_product", product_id: p.id }, "Removed.")}>
+                <button type="button" className={btn} disabled={busy} onClick={() => startEditProduct(p)}>
+                  Edit
+                </button>
+                <button type="button" className={btn} disabled={busy} onClick={() => { if (editProduct?.id === p.id) { setEditProduct(null); setProduct(EMPTY_PRODUCT); } void send({ action: "remove_product", product_id: p.id }, "Removed."); }}>
                   Remove
                 </button>
               </li>
@@ -243,7 +283,8 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
           </ul>
         )}
 
-        <form onSubmit={addProduct} className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+        <form id="product-form" onSubmit={addProduct} className="mt-3 grid scroll-mt-4 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+          <p className="text-sm font-semibold text-slate-900 sm:col-span-2">{editProduct ? `Edit: ${product.name || "product or service"}` : "Add a product or service"}</p>
           <label className="block text-sm font-medium text-slate-700">
             Type
             <select className={input} value={product.kind} onChange={(e) => set("kind", e.target.value)}>
@@ -273,11 +314,19 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
             Description
             <input className={input} value={product.description} onChange={(e) => set("description", e.target.value)} maxLength={400} />
           </label>
-          <PictureField value={product.image} onFile={(f) => void picture(f, (image) => set("image", image))} onClear={() => set("image", "")} />
+          <div className="sm:col-span-2">
+            <KeywordPicker compact max={MAX_PRODUCT_KEYWORDS} label="Keywords for this item" hint="what a buyer would type to find it" value={product.keywords} onChange={(v) => set("keywords", v)} />
+          </div>
+          <PictureField value={product.image || (editProduct?.imageId ? imageUrl(editProduct.imageId)! : "")} onFile={(f) => void picture(f, (image) => set("image", image))} onClear={() => { set("image", ""); setEditProduct((e) => (e ? { ...e, imageId: null } : e)); }} />
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy || !profile} className={primary}>
-              Add to the list
+              {editProduct ? "Save changes" : "Add to the list"}
             </button>
+            {editProduct && (
+              <button type="button" className={`${btn} ml-2`} onClick={() => { setEditProduct(null); setProduct(EMPTY_PRODUCT); }}>
+                Cancel
+              </button>
+            )}
           </div>
         </form>
       </section>
@@ -297,23 +346,31 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium text-slate-900">{p.title}</p>
-                  <p className="text-xs text-slate-500">{[p.location, p.year].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-slate-500">{[p.client, p.location, p.year].filter(Boolean).join(" · ")}</p>
                 </div>
-                <button type="button" className={btn} disabled={busy} onClick={() => send({ action: "remove_project", project_id: p.id }, "Project removed.")}>
+                <button type="button" className={btn} disabled={busy} onClick={() => startEditProject(p)}>
+                  Edit
+                </button>
+                <button type="button" className={btn} disabled={busy} onClick={() => { if (editProject?.id === p.id) { setEditProject(null); setProject(EMPTY_PROJECT); } void send({ action: "remove_project", project_id: p.id }, "Project removed."); }}>
                   Remove
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <form onSubmit={addProject} className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+        <form id="project-form" onSubmit={addProject} className="mt-3 grid scroll-mt-4 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+          <p className="text-sm font-semibold text-slate-900 sm:col-span-2">{editProject ? `Edit: ${project.title || "project"}` : "Add a project"}</p>
           <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
             Project name *
             <input className={input} value={project.title} onChange={(e) => setP("title", e.target.value)} maxLength={120} placeholder="Epoxy flooring, 12,000 sq.ft warehouse" required />
           </label>
+          <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+            Client <span className="font-normal text-slate-400">(who the work was done for)</span>
+            <input className={input} value={project.client} onChange={(e) => setP("client", e.target.value)} maxLength={120} placeholder="WEG Industries (India) Pvt Ltd" />
+          </label>
           <label className="block text-sm font-medium text-slate-700">
-            Location
-            <input className={input} value={project.location} onChange={(e) => setP("location", e.target.value)} maxLength={120} placeholder="Pune" />
+            City
+            <input className={input} value={project.location} onChange={(e) => setP("location", e.target.value)} maxLength={120} placeholder="Hosur" />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Year
@@ -323,11 +380,16 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
             Description
             <input className={input} value={project.description} onChange={(e) => setP("description", e.target.value)} maxLength={600} />
           </label>
-          <PictureField value={project.image} onFile={(f) => void picture(f, (image) => setP("image", image))} onClear={() => setP("image", "")} />
+          <PictureField value={project.image || (editProject?.imageId ? imageUrl(editProject.imageId)! : "")} onFile={(f) => void picture(f, (image) => setP("image", image))} onClear={() => { setP("image", ""); setEditProject((e) => (e ? { ...e, imageId: null } : e)); }} />
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy || !profile} className={primary}>
-              Add project
+              {editProject ? "Save changes" : "Add project"}
             </button>
+            {editProject && (
+              <button type="button" className={`${btn} ml-2`} onClick={() => { setEditProject(null); setProject(EMPTY_PROJECT); }}>
+                Cancel
+              </button>
+            )}
           </div>
         </form>
       </section>

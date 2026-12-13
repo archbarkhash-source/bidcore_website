@@ -3,6 +3,7 @@
 export const MAX_KEYWORDS = 20;
 export const MAX_PRODUCTS = 40;
 export const MAX_PROJECTS = 30;
+export const MAX_PRODUCT_KEYWORDS = 10; // search keywords of one product or service
 export const MAX_COVERS = 5; // pictures in a company's cover slideshow
 export const MAX_IMAGE_BYTES = 300 * 1024; // the browser shrinks a picture before sending it
 export const MAX_RADIUS_KM = 3000;
@@ -20,6 +21,7 @@ export interface ProductInput {
   description: string | null;
   rate: number | null; // rupees; null = "Rate on request"
   unit: string | null;
+  keywords: string[]; // what a buyer would type to find it
 }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; field: string; message: string };
@@ -55,7 +57,7 @@ export function parseProduct(b: Record<string, unknown>): Checked<ProductInput> 
     rate = Number(raw);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 1e10) return { ok: false, field: "rate", message: "Enter the rate in rupees as a number, or leave it empty." };
   }
-  return { ok: true, value: { kind: b.kind === "service" ? "service" : "product", name, description: text(b.description, 400), rate, unit: rate === null ? null : text(b.unit, 30) } };
+  return { ok: true, value: { kind: b.kind === "service" ? "service" : "product", name, description: text(b.description, 400), rate, unit: rate === null ? null : text(b.unit, 30), keywords: parseKeywords(b.keywords).slice(0, MAX_PRODUCT_KEYWORDS) } };
 }
 
 export const EMPLOYEE_RANGES = ["Up to 10 people", "11 to 50 people", "51 to 200 people", "201 to 500 people", "More than 500 people"] as const;
@@ -143,7 +145,8 @@ export const maskUdyam = (v: string | null | undefined): string | null => {
 
 export interface ProjectInput {
   title: string;
-  location: string | null;
+  client: string | null; // who the work was done for
+  location: string | null; // the city
   year: number | null;
   description: string | null;
 }
@@ -156,7 +159,7 @@ export function parseProject(b: Record<string, unknown>, thisYear = new Date().g
     year = Number(b.year);
     if (!Number.isInteger(year) || year < 1950 || year > thisYear) return { ok: false, field: "year", message: `Enter the year the project was done, from 1950 to ${thisYear}.` };
   }
-  return { ok: true, value: { title, location: text(b.location, 120), year, description: text(b.description, 600) } };
+  return { ok: true, value: { title, client: text(b.client, 120), location: text(b.location, 120), year, description: text(b.description, 600) } };
 }
 
 export interface ImageFile {

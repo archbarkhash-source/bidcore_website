@@ -52,3 +52,32 @@ test("every company type can pick the fifteen core trades, contractors see them 
     assert.equal(new Set(list).size, list.length, "no trade twice");
   }
 });
+
+test("the profile steps run in the order of the public company page", async () => {
+  const { PROFILE_STEPS, isProfileStep } = await import("../src/lib/profile-steps");
+  assert.deepEqual(PROFILE_STEPS.map((s) => s.key), ["basic", "about", "projects", "business", "services", "areas", "credentials", "reviews"]);
+  assert.ok(isProfileStep("projects"));
+  assert.ok(!isProfileStep("../x") && !isProfileStep(undefined));
+});
+
+test("a product or service keeps its own keywords, up to ten, and its description", () => {
+  const p = parseProduct({ name: "Roofing", kind: "service", description: "PPGI and PUF panels", keywords: "Roofing, PPGI roofing; roofing,PUF panels" });
+  assert.ok(p.ok);
+  if (p.ok) {
+    assert.deepEqual(p.value.keywords, ["Roofing", "PPGI roofing", "PUF panels"]);
+    assert.equal(p.value.description, "PPGI and PUF panels");
+  }
+  const many = parseProduct({ name: "X", keywords: Array.from({ length: 15 }, (_, i) => `k${i}`) });
+  assert.ok(many.ok && many.value.keywords.length === 10);
+  const none = parseProduct({ name: "X" });
+  assert.ok(none.ok && none.value.keywords.length === 0);
+});
+
+test("a project keeps its client and city", async () => {
+  const { parseProject } = await import("../src/lib/company-profile-core");
+  const p = parseProject({ title: "LPG Yard Works", client: " WEG Industries (India) Pvt Ltd ", location: "Hosur", year: "2025" }, 2026);
+  assert.ok(p.ok);
+  if (p.ok) assert.deepEqual(p.value, { title: "LPG Yard Works", client: "WEG Industries (India) Pvt Ltd", location: "Hosur", year: 2025, description: null });
+  const bare = parseProject({ title: "Roofing" }, 2026);
+  assert.ok(bare.ok && bare.value.client === null && bare.value.location === null);
+});

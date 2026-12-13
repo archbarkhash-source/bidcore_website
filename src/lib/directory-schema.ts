@@ -90,6 +90,8 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
   `CREATE INDEX IF NOT EXISTS company_products_key ON company_products (company_key)`,
+  // Search keywords of one product or service (what a buyer would type to find it).
+  `ALTER TABLE company_products ADD COLUMN IF NOT EXISTS keywords TEXT[] NOT NULL DEFAULT '{}'`,
   // Past projects a company shows on its page, as the company describes them. The picture is in company_images.
   `CREATE TABLE IF NOT EXISTS company_projects (
      id          SERIAL PRIMARY KEY,
@@ -102,6 +104,8 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
      created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
   `CREATE INDEX IF NOT EXISTS company_projects_key ON company_projects (company_key)`,
+  // The client the project was done for (location holds the city).
+  `ALTER TABLE company_projects ADD COLUMN IF NOT EXISTS client TEXT`,
   `CREATE TABLE IF NOT EXISTS company_images (
      id          TEXT PRIMARY KEY,
      company_key TEXT NOT NULL,

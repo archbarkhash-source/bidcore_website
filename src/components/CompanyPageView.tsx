@@ -180,6 +180,7 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
                     )}
                     <div className="p-3">
                       <p className="text-sm font-semibold text-slate-900">{p.title}</p>
+                      {p.client && <p className="text-xs text-slate-600">Client: {p.client}</p>}
                       {(p.location || p.year) && <p className="text-xs text-slate-500">{[p.location, p.year].filter(Boolean).join(" · ")}</p>}
                       {p.description && <p className="mt-1 text-xs text-slate-600">{p.description}</p>}
                     </div>
@@ -210,6 +211,15 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
                       <p className="text-sm font-semibold text-slate-900">{p.name}</p>
                       <p className="mt-1 text-sm font-medium text-brand-navy">{rateText(p)}</p>
                       {p.description && <p className="mt-1 text-xs text-slate-500">{p.description}</p>}
+                      {p.keywords && p.keywords.length > 0 && (
+                        <ul className="mt-2 flex flex-wrap gap-1">
+                          {p.keywords.map((k) => (
+                            <li key={k} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                              {k}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     {c.can_enquire && (
                       <div className="px-3 pb-3">

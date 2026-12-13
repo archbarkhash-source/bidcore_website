@@ -54,8 +54,8 @@ export async function readProfile(key: string): Promise<CompanyProfile> {
     payment_modes: e?.payment_modes ?? [],
     property_types: e?.property_types ?? [],
   };
-  const products = await db.$queryRawUnsafe<CompanyProduct[]>(`SELECT id, kind, name, description, rate, unit, image_id FROM company_products WHERE company_key = $1 ORDER BY id`, key);
-  const projects = await db.$queryRawUnsafe<CompanyProject[]>(`SELECT id, title, location, year, description, image_id FROM company_projects WHERE company_key = $1 ORDER BY id`, key);
+  const products = await db.$queryRawUnsafe<CompanyProduct[]>(`SELECT id, kind, name, description, rate, unit, keywords, image_id FROM company_products WHERE company_key = $1 ORDER BY id`, key);
+  const projects = await db.$queryRawUnsafe<CompanyProject[]>(`SELECT id, title, client, location, year, description, image_id FROM company_projects WHERE company_key = $1 ORDER BY id`, key);
   return { business, cover_id: e?.cover_id ?? null, cover_ids: e?.cover_id ? [e.cover_id, ...(e.cover_extra_ids ?? [])] : [], projects, keywords: e?.keywords ?? [], radius_km: e?.radius_km ?? null, logo_id: e?.logo_id ?? null, products };
 }
 
@@ -180,7 +180,7 @@ export async function addProject(key: string, p: ProjectInput, image: ImageFile 
   const n = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM company_projects WHERE company_key = $1`, key))[0]?.n ?? 0);
   if (n >= MAX_PROJECTS) throw new ProfileError(409, `A company can show up to ${MAX_PROJECTS} projects. Remove one first.`);
   const imageId = image ? await storeImage(key, image) : null;
-  await db.$executeRawUnsafe(`INSERT INTO company_projects (company_key, title, location, year, description, image_id) VALUES ($1, $2, $3, $4, $5, $6)`, key, p.title, p.location, p.year, p.description, imageId);
+  await db.$executeRawUnsafe(`INSERT INTO company_projects (company_key, title, client, location, year, description, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7)`, key, p.title, p.client, p.location, p.year, p.description, imageId);
 }
 
 export async function removeProject(key: string, id: number): Promise<void> {
@@ -196,15 +196,40 @@ export async function addProduct(key: string, p: ProductInput, image: ImageFile 
   if (n >= MAX_PRODUCTS) throw new ProfileError(409, `A company can list up to ${MAX_PRODUCTS} products and services. Remove one first.`);
   const imageId = image ? await storeImage(key, image) : null;
   await db.$executeRawUnsafe(
-    `INSERT INTO company_products (company_key, kind, name, description, rate, unit, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    `INSERT INTO company_products (company_key, kind, name, description, rate, unit, keywords, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7::text[], $8)`,
     key,
     p.kind,
     p.name,
     p.description,
     p.rate,
     p.unit,
+    p.keywords,
     imageId,
   );
+}
+
+/** The picture of an edited item: kept when `image` is undefined, taken out when null, replaced when a file is given. Returns the picture id to store and the old one to drop. */
+async function nextImage(key: string, oldId: string | null, image: ImageFile | null | undefined): Promise<{ id: string | null; drop: string | null }> {
+  if (image === undefined) return { id: oldId, drop: null };
+  return { id: image ? await storeImage(key, image) : null, drop: oldId };
+}
+
+export async function updateProduct(key: string, id: number, p: ProductInput, image: ImageFile | null | undefined): Promise<void> {
+  await ensureTables();
+  const row = (await db.$queryRawUnsafe<{ image_id: string | null }[]>(`SELECT image_id FROM company_products WHERE id = $1 AND company_key = $2`, id, key))[0];
+  if (!row) throw new ProfileError(404, "No such product or service.");
+  const next = await nextImage(key, row.image_id, image);
+  await db.$executeRawUnsafe(`UPDATE company_products SET kind = $3, name = $4, description = $5, rate = $6, unit = $7, keywords = $8::text[], image_id = $9 WHERE id = $1 AND company_key = $2`, id, key, p.kind, p.name, p.description, p.rate, p.unit, p.keywords, next.id);
+  await dropImage(key, next.drop);
+}
+
+export async function updateProject(key: string, id: number, p: ProjectInput, image: ImageFile | null | undefined): Promise<void> {
+  await ensureTables();
+  const row = (await db.$queryRawUnsafe<{ image_id: string | null }[]>(`SELECT image_id FROM company_projects WHERE id = $1 AND company_key = $2`, id, key))[0];
+  if (!row) throw new ProfileError(404, "No such project.");
+  const next = await nextImage(key, row.image_id, image);
+  await db.$executeRawUnsafe(`UPDATE company_projects SET title = $3, client = $4, location = $5, year = $6, description = $7, image_id = $8 WHERE id = $1 AND company_key = $2`, id, key, p.title, p.client, p.location, p.year, p.description, next.id);
+  await dropImage(key, next.drop);
 }
 
 export async function removeProduct(key: string, id: number): Promise<void> {

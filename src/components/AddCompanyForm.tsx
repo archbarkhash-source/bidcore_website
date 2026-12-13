@@ -275,16 +275,19 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
             ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. ${show.showPhone && show.showEmail ? "Signed-in members can see your phone and email." : show.showPhone ? "Signed-in members can see your phone; your email is hidden." : show.showEmail ? "Signed-in members can see your email; your phone is hidden." : "Your phone and email are hidden."}`
             : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, either because you chose not to list it or because the directory could not be updated; save again to retry.`}
         </p>
-        {done.coverFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your cover picture could not be saved. Add it again on My Company.</p>}
-        {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company.</p>}
-        <p className="mt-2 text-sm text-emerald-700">Next, on My Company: add your logo, search keywords, business details, and products or services with rates.</p>
+        {done.coverFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your cover picture could not be saved. Add it again on My Company, under Basic details.</p>}
+        {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company, under Basic details.</p>}
+        <p className="mt-2 text-sm text-emerald-700">Step 1 of 8 is done. Next, on My Company: About Us, Projects, Business, Services, Areas and Credentials, one step at a time.</p>
         <div className="mt-5 flex flex-wrap gap-3">
+          <Link href="/my-company?step=about" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+            Next: About Us
+          </Link>
           {continueTo && (
             <Link href={continueTo} className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
               Continue to your free trial
             </Link>
           )}
-          <Link href="/my-company" className={continueTo ? "px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent" : "rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"}>
+          <Link href="/my-company" className="px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent">
             View my company
           </Link>
           <Link href="/contractors" className="px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent">
@@ -417,7 +420,7 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
             </div>
           </div>
           <p className="mt-1.5 text-xs text-slate-500">
-            Cover picture <span className="text-slate-400">(optional)</span>: a wide picture of your work or your office, shown across the top of your company page.
+            Cover picture <span className="text-slate-400">(optional)</span>: a wide picture of your work or your office, shown across the top of your company page. You can add up to 5 later, under My Company, Basic details.
           </p>
           {coverError && <p className="mt-1 text-xs text-red-700">{coverError}</p>}
         </div>

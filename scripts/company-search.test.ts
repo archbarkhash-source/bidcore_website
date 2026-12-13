@@ -41,7 +41,7 @@ test("project size is typed in lakh and shown in lakh or crore", () => {
 
 test("a project needs a name; its year must be real", () => {
   const ok = parseProject({ title: " Tower fit-out ", year: "2024", location: "Pune" }, 2026);
-  assert.deepEqual(ok.ok && ok.value, { title: "Tower fit-out", location: "Pune", year: 2024, description: null });
+  assert.deepEqual(ok.ok && ok.value, { title: "Tower fit-out", client: null, location: "Pune", year: 2024, description: null });
   for (const bad of [{ title: "" }, { title: "x", year: "1800" }, { title: "x", year: "2030" }]) assert.equal(parseProject(bad, 2026).ok, false, JSON.stringify(bad));
 });
 
