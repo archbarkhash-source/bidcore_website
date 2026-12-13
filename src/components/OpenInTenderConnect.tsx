@@ -46,10 +46,11 @@ export default function OpenInTenderConnect({ target, className, label = "Open i
       {missed && (
         <div role="status" className="mt-2 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-600 shadow-sm">
           <p className="font-medium text-slate-800">Tender Connect did not open.</p>
-          <p className="mt-1">It opens only if the desktop program is installed on this computer.</p>
+          <p className="mt-1">It opens only when Tender Connect for Windows is installed on this computer, in a version that supports this button.</p>
+          <p className="mt-2">Already installed? Open Tender Connect yourself and use Find Opportunities. This button needs a newer version of the program than the one you have.</p>
           <p className="mt-2">
             <Link href={TENDER_CONNECT_PRODUCT} className="font-semibold text-brand-accent hover:underline">
-              Sign up to Tender Connect
+              Get Tender Connect for Windows
             </Link>{" "}
             · <Link href="/send-tender-invite" className="font-medium text-brand-accent hover:underline">How it works</Link>
           </p>
