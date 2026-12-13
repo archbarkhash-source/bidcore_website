@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus, X } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import CoverSlideshow from "@/components/CoverSlideshow";
 import CompanyProfileEditor, { type ProfilePart } from "@/components/CompanyProfileEditor";
 import TradePicker from "@/components/TradePicker";
@@ -91,7 +91,8 @@ export default function CompanyAdmin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("basic");
-  const [current, setCurrent] = useState<{ name: string; slug: string; listed: boolean } | null>(null); // the company being edited
+  const formRef = useRef<HTMLFormElement>(null);
+  const [current, setCurrent] = useState<{ name: string; slug: string; listed: boolean; member: boolean } | null>(null); // the company being edited
   // The cover picture and logo chosen in the form (shrunk, sent once the company is saved) and the ones the edited company already has.
   // The cover slideshow: the pictures the company has (id) and the ones just chosen (data, sent when it is saved); the ids taken out are removed on save.
   const [slides, setSlides] = useState<Slide[]>([]);
@@ -130,7 +131,7 @@ export default function CompanyAdmin() {
     return () => clearTimeout(t);
   }, [filter, load]);
 
-  async function send(body: Record<string, unknown>, done: string): Promise<{ id: number; name: string } | null> {
+  async function send(body: Record<string, unknown>, done: string): Promise<{ id: number; name: string; slug?: string } | null> {
     setBusy(true);
     setMsg(null);
     try {
@@ -171,11 +172,16 @@ export default function CompanyAdmin() {
     }
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  /**
+   * Saves the form. "publish" puts the company on the public pages (a draft is published); "draft" saves it hidden, so it can be finished and previewed first.
+   * A company a member added cannot be hidden or shown from here, so it is only saved.
+   */
+  async function save(mode: "publish" | "draft"): Promise<{ id: number; slug?: string } | null> {
     const adding = !editing;
+    const wasListed = current?.listed ?? true;
+    const ownRecord = !current?.member;
     const company = await send({ action: editing ? "update" : "create", id: editing, ...form }, editing ? "Company updated." : "Company added to the directory.");
-    if (!company) return;
+    if (!company) return null;
     // The pictures go on the saved company. A failure here does not undo the company.
     const failed: string[] = [];
     if (logo && !(await profile(company.id, { action: "logo", image: logo }))) failed.push("logo");
@@ -184,13 +190,28 @@ export default function CompanyAdmin() {
     for (const id of removedSlides) if (!(await profile(company.id, { action: "cover_remove", image_id: id }))) coverFailed = true;
     for (const sl of slides) if (sl.data && !(await profile(company.id, { action: "cover_add", image: sl.data }))) coverFailed = true;
     if (coverFailed) failed.push("cover pictures");
+    let note = adding ? "Company added to the directory. Now complete its profile: About Us, Projects, Business, Services, Areas and Credentials." : "Company updated.";
+    if (ownRecord && mode === "draft" && (adding || wasListed) && (await send({ action: "hide", id: company.id }, ""))) note = `${adding ? "Saved" : "Saved and hidden"} as a draft. It is not on the public pages until you publish it.${adding ? " Now complete its profile: About Us, Projects, Business, Services, Areas and Credentials." : ""}`;
+    else if (ownRecord && mode === "draft") note = "Draft saved. It is not on the public pages until you publish it.";
+    else if (ownRecord && mode === "publish" && !adding && !wasListed && (await send({ action: "show", id: company.id }, ""))) note = "Company published.";
     // Stay on the company: a new one goes on to About Us, the rest of its profile.
     await openCompany(company.id, adding ? "about" : "basic");
-    setMsg(
-      failed.length
-        ? { ok: false, text: `The company was saved, but the ${failed.join(" and ")} could not be saved. Add ${failed.length > 1 ? "them" : "it"} again under Basic details.` }
-        : { ok: true, text: adding ? "Company added to the directory. Now complete its profile: About Us, Projects, Business, Services, Areas and Credentials." : "Company updated." },
-    );
+    setMsg(failed.length ? { ok: false, text: `The company was saved, but the ${failed.join(" and ")} could not be saved. Add ${failed.length > 1 ? "them" : "it"} again under Basic details.` } : { ok: true, text: note });
+    return company;
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void save("publish");
+  }
+
+  /** The preview page of the real company page, in a new tab. A company not saved yet is saved as a draft first; one that is saved is shown as it was last saved. */
+  async function preview() {
+    if (!editing && !formRef.current?.reportValidity()) return;
+    const tabWindow = window.open("about:blank", "_blank"); // opened now, while the click still counts, and pointed at the page once it is saved
+    const slug = editing ? current?.slug : (await save("draft"))?.slug;
+    if (slug && tabWindow) tabWindow.location.href = `/admin/preview/company/${slug}`;
+    else tabWindow?.close();
   }
 
   function close() {
@@ -217,7 +238,7 @@ export default function CompanyAdmin() {
 
   function edit(c: Company, to: Tab = "basic", scroll = true) {
     setEditing(c.id);
-    setCurrent({ name: c.name, slug: c.slug, listed: c.listed });
+    setCurrent({ name: c.name, slug: c.slug, listed: c.listed, member: c.member });
     setTab(to);
     setMsg(null);
     setForm({
@@ -258,7 +279,7 @@ export default function CompanyAdmin() {
     <div className="mt-6 space-y-8">
       <section id="add" className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">{editing && current ? `Edit company: ${current.name}` : "Add a company"}</h2>
+          <h2 className="text-base font-semibold text-slate-900">{editing && current ? `Edit company: ${current.name}` : "Add a company"}{editing && current && !current.listed && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Draft: hidden</span>}</h2>
           {editing && (
             <button type="button" className={btn} onClick={close}>
               Close
@@ -314,7 +335,7 @@ export default function CompanyAdmin() {
         )}
 
         {tab === "basic" && (
-        <form onSubmit={submit}>
+        <form ref={formRef} onSubmit={submit}>
         <div className="mt-3">
           <div className="relative">
             <CoverSlideshow images={slides.map((x) => x.url)} alt="Cover picture" className="h-48 rounded-lg border border-slate-200 sm:h-72" />
@@ -443,9 +464,29 @@ export default function CompanyAdmin() {
             {msg.text}
           </p>
         )}
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-            {editing ? "Save changes" : "Add company"}
+            {editing ? (current && !current.listed && !current.member ? "Publish" : "Save changes") : "Add company"}
+          </button>
+          {!current?.member && (
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              title={current?.listed ? "Saves your changes and takes the company off the public pages until you publish it" : "Saves the company without putting it on the public pages"}
+              onClick={() => { if (formRef.current?.reportValidity()) void save("draft"); }}
+            >
+              {editing && current && !current.listed ? "Save draft" : "Save as draft"}
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            title={editing ? "Opens the company page as it was last saved" : "Saves the company as a draft and opens its page"}
+            onClick={() => void preview()}
+          >
+            Preview
           </button>
           {editing && (
             <button type="button" className={btn} onClick={close}>
@@ -453,6 +494,9 @@ export default function CompanyAdmin() {
             </button>
           )}
         </div>
+        <p className="mt-2 text-xs text-slate-500">
+          A draft is saved but hidden: it is not on the public pages, and only you can see its preview. {editing ? "Preview shows what is saved, so save first to see your latest changes." : "Preview saves a new company as a draft first."}
+        </p>
         </form>
         )}
       </section>

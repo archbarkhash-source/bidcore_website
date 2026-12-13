@@ -207,10 +207,11 @@ export async function directorySitemap(): Promise<{ slug: string; updatedAt: Dat
   }
 }
 
-export async function getDirectoryCompany(slug: string): Promise<{ ok: true; data: DirectoryCompany } | { ok: false; status: number }> {
+/** `includeHidden` is for the admin's preview of a draft (a company not listed yet). */
+export async function getDirectoryCompany(slug: string, includeHidden = false): Promise<{ ok: true; data: DirectoryCompany } | { ok: false; status: number }> {
   try {
     await ensureTables();
-    const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM directory_companies WHERE slug = $1 AND listed = TRUE LIMIT 1`, slug);
+    const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS} FROM directory_companies WHERE slug = $1 AND (listed = TRUE OR $2::boolean) LIMIT 1`, slug, includeHidden);
     return rows[0] ? { ok: true, data: toPublic(rows[0]) } : { ok: false, status: 404 };
   } catch {
     return { ok: false, status: 0 };
@@ -227,12 +228,13 @@ export interface DirectoryProduct {
 }
 
 /** The products and services of a listed company; empty when it has none or they cannot be read. */
-export async function getDirectoryProducts(slug: string): Promise<DirectoryProduct[]> {
+export async function getDirectoryProducts(slug: string, includeHidden = false): Promise<DirectoryProduct[]> {
   try {
     return await db.$queryRawUnsafe<DirectoryProduct[]>(
       `SELECT p.id, p.name, p.description, p.rate, p.unit, p.image_id FROM company_products p JOIN directory_companies c ON c.key = p.company_key
-        WHERE c.slug = $1 AND c.listed = TRUE ORDER BY p.id`,
+        WHERE c.slug = $1 AND (c.listed = TRUE OR $2::boolean) ORDER BY p.id`,
       slug,
+      includeHidden,
     );
   } catch {
     return [];
@@ -249,12 +251,13 @@ export interface DirectoryProject {
 }
 
 /** The projects a listed company shows; empty when it has none or they cannot be read. */
-export async function getDirectoryProjects(slug: string): Promise<DirectoryProject[]> {
+export async function getDirectoryProjects(slug: string, includeHidden = false): Promise<DirectoryProject[]> {
   try {
     return await db.$queryRawUnsafe<DirectoryProject[]>(
       `SELECT p.id, p.title, p.location, p.year, p.description, p.image_id FROM company_projects p JOIN directory_companies c ON c.key = p.company_key
-        WHERE c.slug = $1 AND c.listed = TRUE ORDER BY p.id`,
+        WHERE c.slug = $1 AND (c.listed = TRUE OR $2::boolean) ORDER BY p.id`,
       slug,
+      includeHidden,
     );
   } catch {
     return [];
@@ -262,13 +265,14 @@ export async function getDirectoryProjects(slug: string): Promise<DirectoryProje
 }
 
 /** The business details of a listed company, with the GSTIN and Udyam number already partly hidden; null when it has none or they cannot be read. */
-export async function getDirectoryBusiness(slug: string): Promise<BusinessDetails | null> {
+export async function getDirectoryBusiness(slug: string, includeHidden = false): Promise<BusinessDetails | null> {
   try {
     const r = (
       await db.$queryRawUnsafe<BusinessDetails[]>(
         `SELECT e.summary, e.project_min, e.project_max, e.office_address AS address, e.established, e.employees, e.turnover, e.gstin, e.udyam, e.payment_modes, e.property_types
-           FROM company_extras e JOIN directory_companies c ON c.key = e.company_key WHERE c.slug = $1 AND c.listed = TRUE`,
+           FROM company_extras e JOIN directory_companies c ON c.key = e.company_key WHERE c.slug = $1 AND (c.listed = TRUE OR $2::boolean)`,
         slug,
+        includeHidden,
       )
     )[0];
     if (!r) return null;
