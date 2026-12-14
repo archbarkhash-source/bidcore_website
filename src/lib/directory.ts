@@ -101,7 +101,7 @@ const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phon
 /** The company types a place search falls back on (see searchClause): the ones that carry out or run construction work. */
 const SCOPE_TYPES = ["general contractor", "epc contractor", "works subcontractor", "subcontractor", "design-build contractor"];
 
-type Filters = { q?: string; city?: string; radius?: string; state?: string; types?: string[]; trades?: string[] };
+type Filters = { q?: string; city?: string; cityIs?: string; radius?: string; state?: string; types?: string[]; trades?: string[] };
 
 /** The WHERE clause (and the order) of a search, shared by the list and by the counts beside it. `skip` leaves one filter out, so the counts of a filter show what each of its values would give. */
 function searchClause(f: Filters, skip?: keyof Filters) {
@@ -167,6 +167,7 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     where.push(near.length ? `(city ILIKE $${params.length} OR ${nearSql()})` : `city ILIKE $${params.length}`);
     placed = true;
   }
+  if (f.cityIs?.trim()) add("LOWER(city) = LOWER(?)", f.cityIs.trim().slice(0, 80)); // exactly this city (the SEO place pages: "Delhi" must not also bring "New Delhi")
   if (f.state?.trim() && skip !== "state") add("LOWER(state) = LOWER(?)", f.state.trim());
   // company types: a company is found when it is of ANY of those chosen (the names are the stored directory types)
   const types = (f.types ?? []).map((t) => t.trim().slice(0, 60).toLowerCase()).filter(Boolean).slice(0, 10);
