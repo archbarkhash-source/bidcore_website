@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, X } from "lucide-react";
 import { BiddersBoardGraphic } from "@/components/graphics/TenderConnectGraphics";
 import { BeforeAfterGraphic, StepGraphic } from "@/components/graphics/TenderConnectSteps";
 import { ProcurementGraphic, ProjectGraphic, SiteGraphic, TenderManagementGraphic } from "@/components/graphics/ProductGraphics";
+import CtaText from "@/components/product/CtaText";
 import type { Capability, Cta, FeatureStatus, ProductPage, Workflow } from "@/lib/product-pages";
 
 // Shared landing page for every BidcoreAI product. Content lives in lib/product-pages.ts; the site header and footer come from the root layout.
@@ -40,15 +41,16 @@ function CtaLink({ cta, variant }: { cta: Cta; variant: "solid" | "outline" | "d
     "ghost-dark": "border border-slate-300 text-brand-navy hover:border-slate-400",
   }[variant];
   const cls = `w-full justify-center sm:w-auto inline-flex items-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold uppercase tracking-wider transition ${styles}`;
-  const external = /^https?:\/\//.test(cta.href) || cta.href.startsWith("#");
+  // a download address answers with the file (or the sign-in page), so it is never a client-side link: the page would otherwise ask for it in advance, and that counts as a download
+  const external = /^https?:\/\//.test(cta.href) || cta.href.startsWith("#") || cta.href.startsWith("/download/");
   // Sign-up, sign-in and in-page anchors are full navigations / hash jumps; everything else is a client-side link.
   return external ? (
     <a href={cta.href} className={cls}>
-      {cta.label}
+      <CtaText label={cta.label} signedInLabel={cta.signedInLabel} />
     </a>
   ) : (
     <Link href={cta.href} className={cls}>
-      {cta.label}
+      <CtaText label={cta.label} signedInLabel={cta.signedInLabel} />
     </Link>
   );
 }

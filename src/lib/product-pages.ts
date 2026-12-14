@@ -44,6 +44,7 @@ export type FeatureStatus = "live" | "coming-soon" | "planned";
 export interface Cta {
   label: string;
   href: string;
+  signedInLabel?: string; // what the button says to a visitor who is signed in (the next step instead of "sign up")
 }
 
 export interface Capability {
@@ -205,10 +206,10 @@ export const PRODUCT_PAGES: ProductPage[] = [
           text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
           points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). Windows may show a SmartScreen warning: choose More info, then Run anyway", "Then a yearly subscription by licence file"],
           cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
-            ? { label: "Sign up free to download", href: downloadPath(SOFTWARE[0]) }
+            ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
             : { label: "Download coming soon", href: "#", disabled: true },
           second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
-          note: 'Windows may show "Windows protected your PC" for a program it has not seen often. Click More info, then Run anyway. The release page lists the file\'s SHA-256 so you can check your download.',
+          note: 'Windows may show "Windows protected your PC" for a program it has not seen often. Click More info, then Run anyway.',
         },
       ],
     },
