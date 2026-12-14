@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { memberDirectorySlug } from "@/lib/directory";
 import { receivedEnquiries } from "@/lib/enquiry";
 import { readContactChoice, readMemberContact } from "@/lib/member-contact";
-import { isProfileStep } from "@/lib/profile-steps";
+import { isProfileStep, safeContinue } from "@/lib/profile-steps";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 // The signed-in member's own saved company. A visitor, or a member who has not added one, goes to the Add company form.
-export default async function MyCompanyPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
-  const { step } = await searchParams;
+export default async function MyCompanyPage({ searchParams }: { searchParams: Promise<{ step?: string; setup?: string; continue?: string }> }) {
+  const { step, setup, continue: rawContinue } = await searchParams;
   const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
   const company = userId ? await db.memberCompany.findUnique({ where: { userId } }) : null;
   if (!userId || !company) redirect("/add-company");
@@ -26,6 +26,8 @@ export default async function MyCompanyPage({ searchParams }: { searchParams: Pr
       slug={await memberDirectorySlug(userId)}
       enquiries={await receivedEnquiries(`member:${userId}`)}
       step={isProfileStep(step) ? step : undefined}
+      guided={setup === "1"}
+      continueTo={safeContinue(rawContinue)}
     />
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ImagePlus } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { notifySessionChange, useSession } from "@/lib/use-session";
@@ -11,6 +12,7 @@ import { COUNTRIES, dialCodeFor, marketForCountry } from "@/lib/roles";
 import { startingChoice } from "@/lib/listing-start";
 import { shrinkImage } from "@/lib/shrink-image";
 import { imageUrl } from "@/lib/company-profile-core";
+import { setupHref } from "@/lib/profile-steps";
 
 // One page to add a company to the Bidcore directory: the company, and the person to contact for tender invites (name, designation, verified email, mobile).
 // There is no app account to create. Verifying the e-mail with a one-time code is what keeps the directory real (the mobile number is not verified); the saved company is copied to
@@ -70,6 +72,8 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
   const [logo, setLogo] = useState(""); // a newly chosen logo (shrunk), sent after the company is saved
   const [savedLogo, setSavedLogo] = useState<string | null>(null); // the logo already on the company
   const [logoError, setLogoError] = useState("");
+  const router = useRouter();
+  const hadCompany = useRef(false); // the member already had a saved company when the form opened: they are editing, not setting up
   const verifiedHere = useRef(false); // signed in from this form: what was typed must not be replaced by what the server holds
   const sentTo = useRef(""); // email and mobile the last code was asked for
 
@@ -90,6 +94,7 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
         const kind = normaliseCompanyType(c?.companyType);
         const savedTrades: string[] = c?.trades ?? [];
         if (kind.specialty && !savedTrades.some((x) => x.toLowerCase() === kind.specialty!.toLowerCase())) savedTrades.unshift(kind.specialty);
+        if (c) hadCompany.current = true;
         if (c)
           setCard({
             companyName: c.companyName ?? "",
@@ -188,6 +193,8 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
     setDone({ listedInDirectory: !!json.listedInDirectory, logoFailed, coverFailed });
     const saved = json.listedInDirectory ? "Company added to the Bidcore directory." : "Company details saved.";
     showToast(verifiedHere.current ? `Sign-up successful! ${saved}` : saved);
+    // A company added for the first time goes straight on to step 2 (About Us) and the steps after it, each with Skip and Exit. A failed picture keeps this page so the message is read.
+    if (!hadCompany.current && !logoFailed && !coverFailed) router.push(setupHref("about", continueTo));
   }
 
   async function requestCode() {
@@ -279,7 +286,7 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
         {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company, under Basic details.</p>}
         <p className="mt-2 text-sm text-emerald-700">Step 1 of 8 is done. Next, on My Company: About Us, Projects, Business, Services, Areas and Credentials, one step at a time.</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/my-company?step=about" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+          <Link href={setupHref("about", continueTo)} className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
             Next: About Us
           </Link>
           {continueTo && (

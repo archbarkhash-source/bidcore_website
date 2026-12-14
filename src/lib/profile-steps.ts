@@ -13,3 +13,12 @@ export const PROFILE_STEPS = [
 export type ProfileStepKey = (typeof PROFILE_STEPS)[number]["key"];
 
 export const isProfileStep = (v: unknown): v is ProfileStepKey => PROFILE_STEPS.some((s) => s.key === v);
+
+/** The guided set-up: a member who has just added a company is taken through About Us ... Credentials one step at a time, with Skip and Exit on every step. */
+export const GUIDED_STEPS: ProfileStepKey[] = ["about", "projects", "business", "services", "areas", "credentials"];
+
+/** The address of a guided step; `continueTo` (a page of this site) is where Exit and Finish lead when the member came from somewhere, such as the free-trial sign-up. */
+export const setupHref = (step: ProfileStepKey, continueTo?: string): string => `/my-company?step=${step}&setup=1${continueTo ? `&continue=${encodeURIComponent(continueTo)}` : ""}`;
+
+/** A `continue` address is only ever a page of this site. */
+export const safeContinue = (v: unknown): string | undefined => (typeof v === "string" && v.startsWith("/") && !v.startsWith("//") ? v : undefined);

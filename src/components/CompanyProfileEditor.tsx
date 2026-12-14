@@ -74,7 +74,7 @@ const EMPTY_PRODUCT = { kind: "product", name: "", rate: "", unit: "sq.ft", desc
 /** Which part of the profile to show: the whole editor, or one step of it (Basic details' pictures, About Us, Projects, Business, Services, Areas, Credentials) on the admin's company screen and My Company. */
 export type ProfilePart = "all" | "basic" | "about" | "projects" | "business" | "services" | "areas" | "credentials";
 
-export default function CompanyProfileEditor({ endpoint, companyId, part = "all" }: { endpoint: string; companyId?: number; part?: ProfilePart }) {
+export default function CompanyProfileEditor({ endpoint, companyId, part = "all", onSaved }: { endpoint: string; companyId?: number; part?: ProfilePart; onSaved?: () => void }) {
   const show = (p: ProfilePart) => part === "all" || part === p;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [keywords, setKeywords] = useState("");
@@ -123,6 +123,7 @@ export default function CompanyProfileEditor({ endpoint, companyId, part = "all"
       }
       setMsg({ ok: true, text: done });
       await load();
+      if (body.action === "details" || body.action === "business") onSaved?.(); // the one-form steps (About Us, Business, Areas, Credentials): the guided set-up moves on
       return true;
     } catch {
       setMsg({ ok: false, text: "That did not work. Check your connection and try again." });
