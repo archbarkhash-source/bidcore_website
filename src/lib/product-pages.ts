@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { TENDER_CONNECT_URL, WEB_APP_OPEN } from "@/lib/app-host";
-import { SOFTWARE, downloadUrl } from "@/lib/software";
+import { SOFTWARE, downloadPath } from "@/lib/software";
 import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
 
 // Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff with Scale+ = takeoff and cost estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
@@ -205,7 +205,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
           text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
           points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). Windows may show a SmartScreen warning: choose More info, then Run anyway", "Then a yearly subscription by licence file"],
           cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
-            ? { label: "Download for Windows", href: downloadUrl(SOFTWARE[0]) }
+            ? { label: "Sign up free to download", href: downloadPath(SOFTWARE[0]) }
             : { label: "Download coming soon", href: "#", disabled: true },
           second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
           note: 'Windows may show "Windows protected your PC" for a program it has not seen often. Click More info, then Run anyway. The release page lists the file\'s SHA-256 so you can check your download.',

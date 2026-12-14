@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Download } from "lucide-react";
-import { SOFTWARE, TRIAL_DAYS, downloadUrl } from "@/lib/software";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
+import { SOFTWARE, TRIAL_DAYS, downloadPath } from "@/lib/software";
 
 export const metadata: Metadata = {
   title: "Download Starter Lite software | Bidcore",
@@ -10,7 +12,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true }, // not linked or indexed until the downloads go live (FREE_TRIAL_OPEN in src/lib/app-links.ts)
 };
 
-export default function SoftwarePage() {
+export const dynamic = "force-dynamic"; // the button depends on whether the visitor is signed in
+
+export default async function SoftwarePage() {
+  const signedIn = !!readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div className="text-center">
@@ -37,8 +42,8 @@ export default function SoftwarePage() {
             </ul>
             <p className="mt-4 text-sm font-semibold text-brand-navy">{TRIAL_DAYS}-day free trial, then a yearly subscription</p>
             {p.available ? (
-              <a href={downloadUrl(p)} className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-accent-light">
-                <Download className="h-4 w-4" /> Download for Windows
+              <a href={downloadPath(p)} className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-accent-light">
+                <Download className="h-4 w-4" /> {signedIn ? "Download for Windows" : "Sign up free to download"}
               </a>
             ) : (
               <span className="mt-4 block rounded-full bg-slate-100 px-5 py-2.5 text-center text-sm font-semibold text-slate-500">Download coming soon</span>
@@ -53,7 +58,7 @@ export default function SoftwarePage() {
       <div className="mx-auto mt-10 max-w-3xl rounded-lg bg-slate-50 p-5 text-sm text-slate-600">
         <p className="font-semibold text-slate-800">How it works</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>Download and install the program. It starts your {TRIAL_DAYS}-day free trial the first time you open it.</li>
+          <li>Sign up or sign in on bidcore.in (free), then download and install the program. Your {TRIAL_DAYS}-day free trial starts the moment you open it.</li>
           <li>Create your local account and start working. Everything is saved on your computer.</li>
           <li>Before the trial ends, request the yearly subscription. You receive a licence file by email; open the program, choose Import licence file, and carry on.</li>
         </ol>

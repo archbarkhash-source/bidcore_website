@@ -47,3 +47,15 @@ export const TRIAL_DAYS = 30;
 export const RELEASES_REPO = "archbarkhash-source/bidcore_website";
 export const downloadUrl = (p: SoftwareProduct) => `https://github.com/${RELEASES_REPO}/releases/latest/download/${p.installer}`;
 export const productOf = (key: string | undefined | null) => SOFTWARE.find((p) => p.key === key);
+
+/** The address the Download buttons point to: our own route, which asks for a website account first and only then sends the visitor to the installer. */
+export const downloadPath = (p: SoftwareProduct) => `/download/${p.key}`;
+
+/** What /download/<product> does: no account -> sign up / sign in first (and come back to this download); an unknown or unpublished program -> not found; otherwise the installer. */
+export type DownloadDecision = { kind: "sign-in"; to: string } | { kind: "installer"; to: string; product: SoftwareProduct["key"] } | { kind: "not-found" };
+export function downloadDecision(key: string, signedIn: boolean): DownloadDecision {
+  const p = productOf(key);
+  if (!p || !p.available) return { kind: "not-found" };
+  if (!signedIn) return { kind: "sign-in", to: `/sign-in?product=tender-connect&next=${encodeURIComponent(downloadPath(p))}` };
+  return { kind: "installer", to: downloadUrl(p), product: p.key };
+}
