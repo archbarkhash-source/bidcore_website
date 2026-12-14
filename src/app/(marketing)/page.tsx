@@ -35,7 +35,7 @@ const H2 = "text-balance text-2xl font-bold tracking-tight sm:text-4xl";
 const WRAP = "mx-auto max-w-7xl px-4 sm:px-6";
 
 export default async function Home() {
-  const opportunities = await getHomeOpportunities(6);
+  const opportunities = await getHomeOpportunities(3);
   return (
     <div className="bg-white">
       <Hero />
@@ -225,7 +225,7 @@ function Opportunities({ ok, items }: { ok: boolean; items: HomeOpportunity[] })
           </div>
         ) : (
           <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((t) => (
+            {items.slice(0, 3).map((t) => (
               <OpportunityCard key={t.id} t={t} />
             ))}
           </ul>
