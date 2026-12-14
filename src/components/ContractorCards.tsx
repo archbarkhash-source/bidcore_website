@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import TenderConnectAction from "@/components/TenderConnectAction";
@@ -11,17 +12,27 @@ import Stars from "@/components/Stars";
 import { summariesFor } from "@/lib/reviews";
 
 // The rows of the company list (Houzz-style: picture, name, type and specialties, a line about the company, where it is). A visitor gets the contact MASKED and sees it
-// blurred. For a signed-in member the server sends the real phone and e-mail. The whole row links to the company page; "View profile" is the visible button for it.
+// blurred. With a typed search the rows come in groups (match_tier, see directory.ts) and each group has a heading. For a signed-in member the server sends the real phone and e-mail. The whole row links to the company page; "View profile" is the visible button for it.
+const TIER_HEADINGS: Record<number, string> = {
+  1: "Best match for your search",
+  2: "Also relevant: matches part of your search",
+  3: "Other contractors in this place",
+};
+
 export default async function ContractorCards({ items, member, tradeHref }: { items: DirectoryCompany[]; member: boolean; tradeHref?: (trade: string) => string }) {
   const value = member ? "break-all" : "select-none blur-[4px]";
   const ratings = await summariesFor(items.map((c) => c.slug));
   return (
     <ul className="mt-3 space-y-4">
-      {items.map((c) => {
+      {items.map((c, i) => {
+        const tier = c.match_tier ?? 0;
+        const head = tier && tier !== (items[i - 1]?.match_tier ?? 0) ? TIER_HEADINGS[tier] : null;
         const tags = (c.trades.length > 0 ? c.trades : c.keywords).slice(0, 5);
         const place = [c.city, c.state].filter(Boolean).join(", ") + (c.pincode ? ` ${c.pincode}` : "");
         return (
-          <li key={c.slug} className="relative flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 transition hover:border-brand-accent/40 hover:shadow-sm sm:flex-row sm:p-5">
+          <Fragment key={c.slug}>
+          {head && <li className="pt-2 text-xs font-bold uppercase tracking-wider text-slate-500 first:pt-0" aria-hidden>{head}</li>}
+          <li className="relative flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 transition hover:border-brand-accent/40 hover:shadow-sm sm:flex-row sm:p-5">
             <div className="h-28 w-full shrink-0 overflow-hidden rounded-md border border-slate-100 bg-gradient-to-br from-brand-navy to-slate-600 sm:h-32 sm:w-44">
               {c.cover_id || c.logo_id ? (
                 // eslint-disable-next-line @next/next/no-img-element -- served from this site's database
@@ -100,6 +111,7 @@ export default async function ContractorCards({ items, member, tradeHref }: { it
               )}
             </div>
           </li>
+          </Fragment>
         );
       })}
     </ul>

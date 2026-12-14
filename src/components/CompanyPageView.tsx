@@ -17,6 +17,7 @@ import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
 import { imageUrl, rateText } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
+import { companyJsonLd, seoOf } from "@/lib/company-seo";
 import { SITE_URL } from "@/lib/bidcore-api";
 import { summaryFor } from "@/lib/reviews";
 import { awardsOfCompany } from "@/lib/awards";
@@ -61,6 +62,7 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      {!preview && companyJsonLd(seoOf(c), SITE_URL).map((ld, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />)}
       {banner}
       <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-brand-accent">

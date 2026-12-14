@@ -30,6 +30,8 @@ export interface DirectoryCompany {
   can_enquire: boolean; // there is an e-mail an enquiry can be delivered to (it is not necessarily shown)
   verified: boolean; // the website admin checked the company and gave it the Verified badge
   tcUser: boolean; // the company has a Tender Connect account (a free trial counts)
+  /** With a typed search: 1 = every word is in its name, place, trades or keywords (best match), 2 = a word is found elsewhere on its card (second best), 3 = not a keyword match but a contractor in the searched place (by scope). Null without a typed search. */
+  match_tier?: number | null;
 }
 
 export interface DirectoryPage {
@@ -65,6 +67,7 @@ type Row = {
   can_enquire: boolean;
   verified: boolean;
   tc_user: boolean;
+  match_tier?: number | null;
 };
 
 const toPublic = (r: Row): DirectoryCompany => {
@@ -87,12 +90,16 @@ const toPublic = (r: Row): DirectoryCompany => {
     can_enquire: Boolean(r.can_enquire),
     verified: Boolean(r.verified),
     tcUser: Boolean(r.tc_user),
+    match_tier: r.match_tier ?? null,
     ...(contact ? { contact, verified_on: r.verified_on ? r.verified_on.toISOString().slice(0, 10) : null } : {}),
   };
 };
 
 const extra = (column: string) => `(SELECT e.${column} FROM company_extras e WHERE e.company_key = directory_companies.key) AS ${column}`;
 const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("cover_extra_ids")}, ${extra("summary")}`;
+
+/** The company types a place search falls back on (see searchClause): the ones that carry out or run construction work. */
+const SCOPE_TYPES = ["general contractor", "epc contractor", "works subcontractor", "subcontractor", "design-build contractor"];
 
 type Filters = { q?: string; city?: string; radius?: string; state?: string; types?: string[]; trades?: string[] };
 
@@ -112,6 +119,8 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     where.push(`name ILIKE $${params.length}`);
     words.length = 0;
   }
+  const weak: string[] = []; // the word found anywhere on the card
+  const strong: string[] = []; // the word found in the name, the place, a trade or a search keyword
   for (const word of words) {
     params.push(`%${word}%`);
     const n = `$${params.length}`;
@@ -121,9 +130,11 @@ function searchClause(f: Filters, skip?: keyof Filters) {
       params.push(`%${partner}%`);
       typeMatch += ` OR type ILIKE $${params.length}`;
     }
-    where.push(
-      `(name ILIKE ${n} OR ${typeMatch} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
-        OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${n})
+    const core = `name ILIKE ${n} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
+        OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${n})`;
+    strong.push(`(${core})`);
+    weak.push(
+      `(${core} OR ${typeMatch}
         OR EXISTS (SELECT 1 FROM company_products p WHERE p.company_key = directory_companies.key AND (p.name ILIKE ${n} OR array_to_string(p.keywords, ' ') ILIKE ${n})))`,
     );
   }
@@ -131,6 +142,7 @@ function searchClause(f: Filters, skip?: keyof Filters) {
   // and, for a large city's code, a company that has only that city on file. A place name may be part of a name: "Mumbai" finds "Navi Mumbai".
   const pin = skip === "city" ? null : pincodeSearch(f.city);
   let order = "name ASC";
+  let placed = false; // a place or PIN code was typed
   // with a radius, the companies of every known city whose centre is that near also count (see pincode-core)
   const km = cleanRadius(f.radius);
   const near = skip === "city" || !km ? [] : citiesWithin(f.city, km);
@@ -149,9 +161,11 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     if (near.length) match += ` OR ${nearSql()}`;
     where.push(`(${match})`);
     order = `CASE WHEN ${PIN_SQL} = ${p} THEN 0 WHEN LEFT(${PIN_SQL}, 3) = ${a} THEN 1 ELSE 2 END, name ASC`;
+    placed = true;
   } else if (f.city?.trim() && skip !== "city") {
     params.push(`%${f.city.trim().slice(0, 60)}%`);
     where.push(near.length ? `(city ILIKE $${params.length} OR ${nearSql()})` : `city ILIKE $${params.length}`);
+    placed = true;
   }
   if (f.state?.trim() && skip !== "state") add("LOWER(state) = LOWER(?)", f.state.trim());
   // company types: a company is found when it is of ANY of those chosen (the names are the stored directory types)
@@ -172,19 +186,30 @@ function searchClause(f: Filters, skip?: keyof Filters) {
         OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND EXISTS (SELECT 1 FROM unnest(e.keywords) x WHERE LOWER(x) = ANY(${t}))))`,
     );
   }
-  return { clause: where.join(" AND "), params, order };
+  // The typed words RANK the companies, they do not only filter: best match first (the words are in the name, a trade or a keyword), then the second best (a word is found
+  // anywhere on the card), then - only when a place was typed - the contractors of that place by scope (a works / EPC / specialty / design-build contractor), nearest first.
+  let tier: string | null = null;
+  if (weak.length) {
+    const anyWord = weak.join(" OR ");
+    params.push(SCOPE_TYPES);
+    const scope = `LOWER(type) = ANY($${params.length}::text[])`;
+    where.push(placed ? `((${anyWord}) OR ${scope})` : `(${anyWord})`);
+    tier = `(CASE WHEN ${strong.join(" AND ")} THEN 1 WHEN ${anyWord} THEN 2 ELSE 3 END)`;
+    order = `${tier}, ${order}`;
+  }
+  return { clause: where.join(" AND "), params, order, tier };
 }
 
 /** `member`: the caller has checked that a signed-in member is asking, so the cards carry the real contact instead of the masked one. */
 export async function listDirectory(f: Filters & { page?: number; page_size?: number }, member = false): Promise<{ ok: true; data: DirectoryPage } | { ok: false; status: number }> {
   const page = Math.max(1, f.page ?? 1);
   const size = Math.min(60, Math.max(1, f.page_size ?? 24));
-  const { clause, params, order } = searchClause(f);
+  const { clause, params, order, tier } = searchClause(f);
   try {
     await ensureTables(); // the columns read below may be newer than the table
     const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${clause}`, ...params))[0]?.n ?? 0);
     const rows = await db.$queryRawUnsafe<Row[]>(
-      `SELECT ${COLUMNS} FROM directory_companies WHERE ${clause} ORDER BY ${order} LIMIT ${size} OFFSET ${(page - 1) * size}`,
+      `SELECT ${COLUMNS}, ${tier ?? "NULL::int"} AS match_tier FROM directory_companies WHERE ${clause} ORDER BY ${order} LIMIT ${size} OFFSET ${(page - 1) * size}`,
       ...params,
     );
     const items = rows.map((r) => {

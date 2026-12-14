@@ -1,0 +1,2827 @@
+{
+ "electrical industrial chennai": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 2,
+   "potential": 3,
+   "not_eligible": 3
+  },
+  "results": [
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 97.7,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical works."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": 0.9,
+      "status": "met",
+      "note": "2 similar projects recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Handles projects up to ₹12 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Verified by Bidcore."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Holds Class A Electrical Licence."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": 1,
+      "status": "met",
+      "note": "Available."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical works.",
+     "Relevant project experience: 2 similar projects recorded.",
+     "Geographical coverage: Based in Chennai.",
+     "Project execution capacity: Handles projects up to ₹12 crore (needed ₹5 crore).",
+     "Verification: Verified by Bidcore.",
+     "Licences and certifications: Holds Class A Electrical Licence.",
+     "Availability: Available."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [
+     "Factory electrification, Sriperumbudur",
+     "Warehouse substation"
+    ],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, relevant project experience, geographical coverage, project execution capacity, verification, licences and certifications, availability); match 97.7% on 100% evidence."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "eligible",
+    "rank": 2,
+    "label": "Second best match",
+    "score": 70,
+    "evidence": 74.3,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical works."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": 0,
+      "status": "unknown",
+      "note": "No similar project among the recorded ones."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Based in Tamil Nadu, another city."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Handles projects up to ₹6 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Verified by Bidcore."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Holds Class A Electrical Licence."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "Availability not confirmed."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical works.",
+     "Geographical coverage: Based in Tamil Nadu, another city.",
+     "Project execution capacity: Handles projects up to ₹6 crore (needed ₹5 crore).",
+     "Verification: Verified by Bidcore.",
+     "Licences and certifications: Holds Class A Electrical Licence."
+    ],
+    "partial": [],
+    "missing": [
+     "Relevant project experience: No similar project among the recorded ones.",
+     "Availability: Availability not confirmed."
+    ],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage, project execution capacity, verification, licences and certifications); match 70% on 74.3% evidence."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 38.6,
+    "evidence": 68.6,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "Handles projects up to ₹3 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Verified by Bidcore."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": null,
+      "status": "unknown",
+      "note": "No licences or certifications recorded."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "Availability not confirmed."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Chennai.",
+     "Verification: Verified by Bidcore."
+    ],
+    "partial": [
+     "Trade and scope of work: Partly: related work only.",
+     "Project execution capacity: Handles projects up to ₹3 crore (needed ₹5 crore)."
+    ],
+    "missing": [
+     "Relevant project experience: No completed projects recorded.",
+     "Licences and certifications: No licences or certifications recorded.",
+     "Availability: Availability not confirmed."
+    ],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Project execution capacity",
+     "Licences and certifications",
+     "Trade and scope of work - Electrical works"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Project execution capacity, Licences and certifications, Trade and scope of work - Electrical works still needs to be confirmed."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 37.1,
+    "evidence": 45.7,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical works."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "Covers up to 800 km."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": null,
+      "status": "unknown",
+      "note": "Largest project value not stated."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": null,
+      "status": "unknown",
+      "note": "Not verified by Bidcore yet."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": null,
+      "status": "unknown",
+      "note": "No licences or certifications recorded."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "Availability not confirmed."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical works."
+    ],
+    "partial": [
+     "Geographical coverage: Covers up to 800 km."
+    ],
+    "missing": [
+     "Relevant project experience: No completed projects recorded.",
+     "Project execution capacity: Largest project value not stated.",
+     "Verification: Not verified by Bidcore yet.",
+     "Licences and certifications: No licences or certifications recorded.",
+     "Availability: Availability not confirmed."
+    ],
+    "failed": [],
+    "gaps": [
+     "Project execution capacity",
+     "Licences and certifications"
+    ],
+    "coverage": 100,
+    "jaccard": 33.3,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Project execution capacity, Licences and certifications still needs to be confirmed."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 7.1,
+    "evidence": 45.7,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 0,
+      "status": "failed",
+      "note": "Outside the requested area."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": null,
+      "status": "unknown",
+      "note": "Largest project value not stated."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": null,
+      "status": "unknown",
+      "note": "Not verified by Bidcore yet."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": null,
+      "status": "unknown",
+      "note": "No licences or certifications recorded."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": null,
+      "status": "unknown",
+      "note": "Availability not confirmed."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [
+     "Relevant project experience: No completed projects recorded.",
+     "Project execution capacity: Largest project value not stated.",
+     "Verification: Not verified by Bidcore yet.",
+     "Licences and certifications: No licences or certifications recorded.",
+     "Availability: Availability not confirmed."
+    ],
+    "failed": [
+     "Geographical coverage: Outside the requested area."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Project execution capacity",
+     "Licences and certifications",
+     "Trade and scope of work - Electrical works"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Trade and scope of work, Project execution capacity, Licences and certifications, Trade and scope of work - Electrical works still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 80,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical works."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": 0.75,
+      "status": "met",
+      "note": "1 similar project recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "Handles projects up to ₹4 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 0,
+      "status": "failed",
+      "note": "Verification suspended or revoked."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Holds Class A Electrical Licence."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": 1,
+      "status": "met",
+      "note": "Available."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical works.",
+     "Relevant project experience: 1 similar project recorded.",
+     "Geographical coverage: Based in Chennai.",
+     "Licences and certifications: Holds Class A Electrical Licence.",
+     "Availability: Available."
+    ],
+    "partial": [
+     "Project execution capacity: Handles projects up to ₹4 crore (needed ₹5 crore)."
+    ],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification.",
+     "Verification: Verification suspended or revoked."
+    ],
+    "gaps": [
+     "Project execution capacity"
+    ],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [
+     "Cement plant electrification"
+    ],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification. Verification: Verification suspended or revoked."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 74.3,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Does Electrical works."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": 0.75,
+      "status": "met",
+      "note": "1 similar project recorded."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Based in Tamil Nadu, another city."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Handles projects up to ₹8 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Verified by Bidcore."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not hold the required licence."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": 0,
+      "status": "failed",
+      "note": "Not available."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical works.",
+     "Relevant project experience: 1 similar project recorded.",
+     "Geographical coverage: Based in Tamil Nadu, another city.",
+     "Project execution capacity: Handles projects up to ₹8 crore (needed ₹5 crore).",
+     "Verification: Verified by Bidcore."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Licences and certifications: Does not hold the required licence.",
+     "Availability: Not available."
+    ],
+    "gaps": [
+     "Licences and certifications",
+     "Licences and certifications - Class A Electrical Licence"
+    ],
+    "coverage": 100,
+    "jaccard": 33.3,
+    "symmetric_difference": 2,
+    "relevant_projects": [
+     "Textile mill rooftop solar"
+    ],
+    "verified": true,
+    "reason": "Not eligible: Licences and certifications: Does not hold the required licence. Availability: Not available."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 42.9,
+    "evidence": 77.1,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 28.6,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "preferred",
+      "weight": 22.9,
+      "sim": 0,
+      "status": "unknown",
+      "note": "No similar project among the recorded ones."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     },
+     {
+      "key": "capacity",
+      "label": "Project execution capacity",
+      "level": "mandatory",
+      "weight": 17.1,
+      "sim": 1,
+      "status": "met",
+      "note": "Handles projects up to ₹20 crore (needed ₹5 crore)."
+     },
+     {
+      "key": "verification",
+      "label": "Verification",
+      "level": "preferred",
+      "weight": 5.7,
+      "sim": 1,
+      "status": "met",
+      "note": "Verified by Bidcore."
+     },
+     {
+      "key": "certifications",
+      "label": "Licences and certifications",
+      "level": "mandatory",
+      "weight": 5.7,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not hold the required licence."
+     },
+     {
+      "key": "availability",
+      "label": "Availability",
+      "level": "optional",
+      "weight": 2.9,
+      "sim": 1,
+      "status": "met",
+      "note": "Available."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Chennai.",
+     "Project execution capacity: Handles projects up to ₹20 crore (needed ₹5 crore).",
+     "Verification: Verified by Bidcore.",
+     "Availability: Available."
+    ],
+    "partial": [],
+    "missing": [
+     "Relevant project experience: No similar project among the recorded ones."
+    ],
+    "failed": [
+     "Trade and scope of work: Does not list this work.",
+     "Licences and certifications: Does not hold the required licence."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Licences and certifications",
+     "Trade and scope of work - Electrical works",
+     "Licences and certifications - Class A Electrical Licence"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work. Licences and certifications: Does not hold the required licence."
+   }
+  ]
+ },
+ "trade only": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 5,
+   "potential": 1,
+   "not_eligible": 2
+  },
+  "results": [
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 100% on 100% evidence."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "eligible",
+    "rank": 2,
+    "label": "Second best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 100% on 100% evidence."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "eligible",
+    "rank": 3,
+    "label": "Third best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 100% on 100% evidence."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "eligible",
+    "rank": 4,
+    "label": "Match 4",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does HVAC."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does HVAC."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 100% on 100% evidence."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "eligible",
+    "rank": 5,
+    "label": "Match 5",
+    "score": 75,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Does Electrical."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 75% on 100% evidence."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 25,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical",
+     "Trade and scope of work - HVAC"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical, Trade and scope of work - HVAC still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification."
+    ],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical",
+     "Trade and scope of work - HVAC"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 5,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   }
+  ]
+ },
+ "all trades": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 1,
+   "potential": 6,
+   "not_eligible": 1
+  },
+  "results": [
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical, Plumbing."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical, Plumbing."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 66.7,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work); match 100% on 100% evidence."
+   },
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 62.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.63,
+      "status": "partial",
+      "note": "Partly: Electrical."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: Electrical."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 50,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Plumbing still needs to be confirmed."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 62.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.63,
+      "status": "partial",
+      "note": "Partly: Electrical."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: Electrical."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 50,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Plumbing still needs to be confirmed."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 50,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "Partly: Electrical."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: Electrical."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 50,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Plumbing still needs to be confirmed."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 25,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical, Trade and scope of work - Plumbing still needs to be confirmed."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 25,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical, Trade and scope of work - Plumbing still needs to be confirmed."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 12.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.13,
+      "status": "partial",
+      "note": "Partly: related work only."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 5,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical, Trade and scope of work - Plumbing still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 62.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0.63,
+      "status": "partial",
+      "note": "Partly: Electrical."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: Electrical."
+    ],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Plumbing"
+    ],
+    "coverage": 50,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification."
+   }
+  ]
+ },
+ "tamil nadu mandatory": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 5,
+   "potential": 1,
+   "not_eligible": 2
+  },
+  "results": [
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Does RCC."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does RCC.",
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 33.3,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage); match 100% on 100% evidence."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "eligible",
+    "rank": 2,
+    "label": "Second best match",
+    "score": 37.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (geographical coverage); match 37.5% on 100% evidence."
+   },
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "eligible",
+    "rank": 3,
+    "label": "Third best match",
+    "score": 37.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (geographical coverage); match 37.5% on 100% evidence."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "eligible",
+    "rank": 4,
+    "label": "Match 4",
+    "score": 37.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (geographical coverage); match 37.5% on 100% evidence."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "eligible",
+    "rank": 5,
+    "label": "Match 5",
+    "score": 37.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (geographical coverage); match 37.5% on 100% evidence."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 18.8,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "Covers up to 800 km."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Geographical coverage: Covers up to 800 km."
+    ],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Geographical coverage"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Geographical coverage still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 37.5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Tamil Nadu."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Tamil Nadu."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification.",
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification. Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "preferred",
+      "weight": 62.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "mandatory",
+      "weight": 37.5,
+      "sim": 0,
+      "status": "failed",
+      "note": "Outside the requested area."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work.",
+     "Geographical coverage: Outside the requested area."
+    ],
+    "gaps": [
+     "Geographical coverage"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work. Geographical coverage: Outside the requested area."
+   }
+  ]
+ },
+ "custom weights": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 4,
+   "potential": 2,
+   "not_eligible": 2
+  },
+  "results": [
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Geographical coverage: Based in Chennai."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage); match 100% on 100% evidence."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "eligible",
+    "rank": 2,
+    "label": "Second best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Karnataka."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Geographical coverage: Based in Karnataka."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 33.3,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage); match 100% on 100% evidence."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "eligible",
+    "rank": 3,
+    "label": "Third best match",
+    "score": 80,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Based in Tamil Nadu, another city."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Geographical coverage: Based in Tamil Nadu, another city."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage); match 80% on 100% evidence."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "eligible",
+    "rank": 4,
+    "label": "Match 4",
+    "score": 75,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Based in Tamil Nadu, another city."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Geographical coverage: Based in Tamil Nadu, another city."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 33.3,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, geographical coverage); match 75% on 100% evidence."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 85,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Chennai."
+    ],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical still needs to be confirmed."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 5,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 0,
+      "status": "failed",
+      "note": "Outside the requested area."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [],
+    "failed": [
+     "Geographical coverage: Outside the requested area."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Trade and scope of work, Trade and scope of work - Electrical still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Geographical coverage: Based in Chennai."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification."
+    ],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 100,
+    "symmetric_difference": 0,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 80,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 20,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     },
+     {
+      "key": "geography",
+      "label": "Geographical coverage",
+      "level": "preferred",
+      "weight": 80,
+      "sim": 1,
+      "status": "met",
+      "note": "Based in Chennai."
+     }
+    ],
+    "matched": [
+     "Geographical coverage: Based in Chennai."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Electrical"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   }
+  ]
+ },
+ "alternative experience routes": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 1,
+   "potential": 6,
+   "not_eligible": 1
+  },
+  "results": [
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "eligible",
+    "rank": 1,
+    "label": "Best match",
+    "score": 100,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": 1,
+      "status": "met",
+      "note": "2 similar projects recorded."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical.",
+     "Relevant project experience: 2 similar projects recorded."
+    ],
+    "partial": [],
+    "missing": [],
+    "failed": [],
+    "gaps": [],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [
+     "Factory electrification, Sriperumbudur",
+     "Warehouse substation"
+    ],
+    "verified": true,
+    "reason": "Satisfies every mandatory requirement (trade and scope of work, relevant project experience); match 100% on 100% evidence."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 77.8,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Civil."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "1 similar project recorded."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Civil."
+    ],
+    "partial": [
+     "Relevant project experience: 1 similar project recorded."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Relevant project experience"
+    ],
+    "coverage": 100,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [
+     "Road works"
+    ],
+    "verified": true,
+    "reason": "No requirement has failed, but Relevant project experience still needs to be confirmed."
+   },
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 63.9,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 0.75,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "1 similar project recorded."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [
+     "Relevant project experience: 1 similar project recorded."
+    ],
+    "missing": [],
+    "failed": [],
+    "gaps": [
+     "Relevant project experience"
+    ],
+    "coverage": 100,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [
+     "Textile mill rooftop solar"
+    ],
+    "verified": true,
+    "reason": "No requirement has failed, but Relevant project experience still needs to be confirmed."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 55.6,
+    "evidence": 55.6,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": 0,
+      "status": "unknown",
+      "note": "No similar project among the recorded ones."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [
+     "Relevant project experience: No similar project among the recorded ones."
+    ],
+    "failed": [],
+    "gaps": [
+     "Relevant project experience"
+    ],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Relevant project experience still needs to be confirmed."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 55.6,
+    "evidence": 55.6,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [],
+    "missing": [
+     "Relevant project experience: No completed projects recorded."
+    ],
+    "failed": [],
+    "gaps": [
+     "Relevant project experience"
+    ],
+    "coverage": 100,
+    "jaccard": 25,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Relevant project experience still needs to be confirmed."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 13.9,
+    "evidence": 55.6,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [
+     "Relevant project experience: No completed projects recorded."
+    ],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Relevant project experience",
+     "Trade and scope of work - Civil",
+     "Trade and scope of work - Electrical"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "No requirement has failed, but Trade and scope of work, Relevant project experience, Trade and scope of work - Civil, Trade and scope of work - Electrical still needs to be confirmed."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "potential",
+    "rank": null,
+    "label": "Potentially eligible",
+    "score": 13.9,
+    "evidence": 55.6,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 0.25,
+      "status": "partial",
+      "note": "Partly: related work only."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": null,
+      "status": "unknown",
+      "note": "No completed projects recorded."
+     }
+    ],
+    "matched": [],
+    "partial": [
+     "Trade and scope of work: Partly: related work only."
+    ],
+    "missing": [
+     "Relevant project experience: No completed projects recorded."
+    ],
+    "failed": [],
+    "gaps": [
+     "Trade and scope of work",
+     "Relevant project experience",
+     "Trade and scope of work - Civil",
+     "Trade and scope of work - Electrical"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 3,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "No requirement has failed, but Trade and scope of work, Relevant project experience, Trade and scope of work - Civil, Trade and scope of work - Electrical still needs to be confirmed."
+   }
+  ],
+  "not_eligible": [
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 77.8,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 55.6,
+      "sim": 1,
+      "status": "met",
+      "note": "Does Electrical."
+     },
+     {
+      "key": "experience",
+      "label": "Relevant project experience",
+      "level": "mandatory",
+      "weight": 44.4,
+      "sim": 0.5,
+      "status": "partial",
+      "note": "1 similar project recorded."
+     }
+    ],
+    "matched": [
+     "Trade and scope of work: Does Electrical."
+    ],
+    "partial": [
+     "Relevant project experience: 1 similar project recorded."
+    ],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification."
+    ],
+    "gaps": [
+     "Relevant project experience"
+    ],
+    "coverage": 100,
+    "jaccard": 50,
+    "symmetric_difference": 1,
+    "relevant_projects": [
+     "Cement plant electrification"
+    ],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification."
+   }
+  ]
+ },
+ "unknown term": {
+  "version": "cmi-1",
+  "considered": 8,
+  "counts": {
+   "eligible": 0,
+   "potential": 0,
+   "not_eligible": 8
+  },
+  "results": [],
+  "not_eligible": [
+   {
+    "id": "g",
+    "name": "Eta Solar Power",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "d",
+    "name": "Delta Civil Works",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "a",
+    "name": "Alpha Power Engineers",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "b",
+    "name": "Beta Electricals",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "e",
+    "name": "Epsilon Switchgear",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Verification suspended or revoked: documented disqualification.",
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Verification suspended or revoked: documented disqualification. Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "h",
+    "name": "Theta Fire & Safety",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": true,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "c",
+    "name": "Gamma Services",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 4,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   },
+   {
+    "id": "f",
+    "name": "Zeta Mechanical",
+    "group": "not_eligible",
+    "rank": null,
+    "label": "Not eligible",
+    "score": 0,
+    "evidence": 100,
+    "criteria": [
+     {
+      "key": "trade",
+      "label": "Trade and scope of work",
+      "level": "mandatory",
+      "weight": 100,
+      "sim": 0,
+      "status": "failed",
+      "note": "Does not list this work."
+     }
+    ],
+    "matched": [],
+    "partial": [],
+    "missing": [],
+    "failed": [
+     "Trade and scope of work: Does not list this work."
+    ],
+    "gaps": [
+     "Trade and scope of work",
+     "Trade and scope of work - Zorbing arenas"
+    ],
+    "coverage": 0,
+    "jaccard": 0,
+    "symmetric_difference": 2,
+    "relevant_projects": [],
+    "verified": false,
+    "reason": "Not eligible: Trade and scope of work: Does not list this work."
+   }
+  ]
+ }
+}

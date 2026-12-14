@@ -1,0 +1,352 @@
+{
+ "profiles": [
+  {
+   "id": "a",
+   "name": "Alpha Power Engineers",
+   "trades": [
+    "Electrical",
+    "HT/LT Electrical Works"
+   ],
+   "keywords": [
+    "substation",
+    "industrial wiring"
+   ],
+   "text": "Industrial electrical contractor in Chennai",
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "radius_km": 300,
+   "projects": [
+    {
+     "title": "Factory electrification, Sriperumbudur",
+     "description": "Industrial plant HT/LT works"
+    },
+    {
+     "title": "Warehouse substation",
+     "description": "industrial"
+    },
+    {
+     "title": "Hospital wiring",
+     "description": null
+    }
+   ],
+   "verified": true,
+   "certs": [
+    "Class A Electrical Licence",
+    "ISO 9001"
+   ],
+   "max_project_value_cr": 12,
+   "turnover_cr": 30,
+   "available": true,
+   "updated_at": "2026-12-01"
+  },
+  {
+   "id": "b",
+   "name": "Beta Electricals",
+   "trades": [
+    "Electrical"
+   ],
+   "keywords": [],
+   "text": null,
+   "state": "Tamil Nadu",
+   "city": "Madurai",
+   "radius_km": 200,
+   "projects": [
+    {
+     "title": "School wiring",
+     "description": "residential"
+    }
+   ],
+   "verified": true,
+   "certs": [
+    "Class A Electrical Licence"
+   ],
+   "max_project_value_cr": 6,
+   "turnover_cr": 9,
+   "available": null,
+   "updated_at": "2026-11-01"
+  },
+  {
+   "id": "c",
+   "name": "Gamma Services",
+   "trades": [
+    "Electrical",
+    "Plumbing"
+   ],
+   "keywords": [
+    "Elevator"
+   ],
+   "text": null,
+   "state": "Karnataka",
+   "city": "Bengaluru",
+   "radius_km": 800,
+   "projects": [],
+   "verified": false,
+   "certs": null,
+   "max_project_value_cr": null,
+   "turnover_cr": null,
+   "available": null,
+   "updated_at": null
+  },
+  {
+   "id": "d",
+   "name": "Delta Civil Works",
+   "trades": [
+    "Civil",
+    "RCC",
+    "Earthwork"
+   ],
+   "keywords": [],
+   "text": "Civil contractor",
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "radius_km": null,
+   "projects": [
+    {
+     "title": "Road works",
+     "description": null
+    }
+   ],
+   "verified": true,
+   "certs": [
+    "ISO 9001"
+   ],
+   "max_project_value_cr": 20,
+   "turnover_cr": 50,
+   "available": true,
+   "updated_at": "2026-12-05"
+  },
+  {
+   "id": "e",
+   "name": "Epsilon Switchgear",
+   "trades": [
+    "Electrical"
+   ],
+   "keywords": [
+    "HT panels"
+   ],
+   "text": null,
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "radius_km": 100,
+   "projects": [
+    {
+     "title": "Cement plant electrification",
+     "description": "industrial"
+    }
+   ],
+   "verified": true,
+   "suspended": true,
+   "certs": [
+    "Class A Electrical Licence"
+   ],
+   "max_project_value_cr": 4,
+   "turnover_cr": 5,
+   "available": true,
+   "updated_at": "2026-10-01"
+  },
+  {
+   "id": "f",
+   "name": "Zeta Mechanical",
+   "trades": [
+    "HVAC",
+    "Mechanical Ventilation"
+   ],
+   "keywords": [],
+   "text": null,
+   "state": "Maharashtra",
+   "city": "Pune",
+   "radius_km": null,
+   "projects": null,
+   "verified": null,
+   "certs": [],
+   "max_project_value_cr": null,
+   "turnover_cr": null,
+   "available": null,
+   "updated_at": null
+  },
+  {
+   "id": "g",
+   "name": "Eta Solar Power",
+   "trades": [
+    "Solar EPC"
+   ],
+   "keywords": [
+    "rooftop solar",
+    "electrical balance of plant"
+   ],
+   "text": null,
+   "state": "Tamil Nadu",
+   "city": "Coimbatore",
+   "radius_km": null,
+   "projects": [
+    {
+     "title": "Textile mill rooftop solar",
+     "description": "industrial"
+    }
+   ],
+   "verified": true,
+   "certs": [
+    "ISO 9001"
+   ],
+   "max_project_value_cr": 8,
+   "turnover_cr": 14,
+   "available": false,
+   "updated_at": "2026-12-10"
+  },
+  {
+   "id": "h",
+   "name": "Theta Fire & Safety",
+   "trades": [
+    "Fire Fighting"
+   ],
+   "keywords": [
+    "fire alarm"
+   ],
+   "text": "Does MEP fire works",
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "radius_km": null,
+   "projects": [],
+   "verified": true,
+   "certs": null,
+   "max_project_value_cr": 3,
+   "turnover_cr": 4,
+   "available": null,
+   "updated_at": "2026-09-01"
+  }
+ ],
+ "requests": [
+  {
+   "name": "electrical industrial chennai",
+   "trade": {
+    "terms": [
+     "Electrical works"
+    ],
+    "level": "mandatory"
+   },
+   "experience": {
+    "terms": [
+     "industrial"
+    ],
+    "level": "preferred"
+   },
+   "geography": {
+    "places": [
+     {
+      "state": "Tamil Nadu",
+      "city": "Chennai"
+     }
+    ],
+    "level": "preferred"
+   },
+   "capacity": {
+    "min_project_value_cr": 5,
+    "level": "mandatory"
+   },
+   "verification": {
+    "level": "preferred"
+   },
+   "certifications": {
+    "terms": [
+     "Class A Electrical Licence"
+    ],
+    "level": "mandatory"
+   },
+   "availability": {
+    "level": "optional"
+   }
+  },
+  {
+   "name": "trade only",
+   "trade": {
+    "terms": [
+     "Electrical",
+     "HVAC"
+    ],
+    "mode": "any",
+    "level": "mandatory"
+   }
+  },
+  {
+   "name": "all trades",
+   "trade": {
+    "terms": [
+     "Electrical",
+     "Plumbing"
+    ],
+    "mode": "all",
+    "level": "mandatory"
+   }
+  },
+  {
+   "name": "tamil nadu mandatory",
+   "trade": {
+    "terms": [
+     "RCC"
+    ],
+    "level": "preferred"
+   },
+   "geography": {
+    "places": [
+     {
+      "state": "Tamil Nadu"
+     }
+    ],
+    "level": "mandatory"
+   }
+  },
+  {
+   "name": "custom weights",
+   "trade": {
+    "terms": [
+     "Electrical"
+    ]
+   },
+   "geography": {
+    "places": [
+     {
+      "state": "Karnataka"
+     },
+     {
+      "state": "Tamil Nadu",
+      "city": "Chennai"
+     }
+    ],
+    "level": "preferred"
+   },
+   "weights": {
+    "trade": 10,
+    "geography": 40
+   }
+  },
+  {
+   "name": "alternative experience routes",
+   "trade": {
+    "terms": [
+     "Civil",
+     "Electrical"
+    ],
+    "mode": "any",
+    "level": "mandatory"
+   },
+   "experience": {
+    "terms": [
+     "road",
+     "industrial"
+    ],
+    "mode": "any",
+    "level": "mandatory",
+    "min_projects": 2
+   }
+  },
+  {
+   "name": "unknown term",
+   "trade": {
+    "terms": [
+     "Zorbing arenas"
+    ],
+    "level": "mandatory"
+   }
+  }
+ ]
+}
