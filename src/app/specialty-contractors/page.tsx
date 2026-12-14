@@ -50,9 +50,13 @@ export default async function SpecialtyContractorsPage() {
                 return (
                   <li key={p.slug} className="rounded-lg border border-slate-200 bg-white p-4">
                     <h3 className="font-semibold text-brand-navy">
-                      <Link href={specialtyPath(p)} className="hover:underline">
-                        {contractorsOf(p)}
-                      </Link>
+                      {where.length > 0 ? ( // a trade nobody has listed has a page that is kept out of search results: it is not linked, so search engines do not crawl a page they cannot use
+                        <Link href={specialtyPath(p)} className="hover:underline">
+                          {contractorsOf(p)}
+                        </Link>
+                      ) : (
+                        contractorsOf(p)
+                      )}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600">{p.what.charAt(0).toUpperCase() + p.what.slice(1)}.</p>
                     {where.length > 0 && (

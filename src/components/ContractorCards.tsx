@@ -66,7 +66,7 @@ export default async function ContractorCards({ items, member, tradeHref }: { it
                 <p className="relative z-10 mt-2 flex flex-wrap gap-1.5">
                   {tags.map((t) =>
                     tradeHref ? (
-                      <Link key={t} href={tradeHref(t)} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-brand-accent/10 hover:text-brand-accent">
+                      <Link key={t} href={tradeHref(t)} rel="nofollow" className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-brand-accent/10 hover:text-brand-accent">
                         {t}
                       </Link>
                     ) : (

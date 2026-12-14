@@ -26,7 +26,7 @@ export default async function StatePage({ params }: { params: Promise<{ state: s
   const res = await listDirectory({ state: g.state, page: 1, page_size: 24 }, false);
   const data = res.ok ? res.data : null;
   const groups: LinkGroup[] = [
-    { title: `Cities in ${g.state}`, links: g.cities.map((c) => ({ href: cityPath(c.slug), label: `Contractors in ${c.city}`, n: c.total })) },
+    { title: `Cities in ${g.state}`, links: g.cities.filter((c) => c.total >= MIN_INDEXED).map((c) => ({ href: cityPath(c.slug), label: `Contractors in ${c.city}`, n: c.total })) },
     { title: `Trades and work in ${g.state}`, links: g.terms.filter((t) => t.n >= MIN_INDEXED).slice(0, 30).map((t) => ({ href: tradePath(t.slug), label: t.label, n: t.n })) },
     { title: "Other states", links: (await loadListing()).regions.filter((x) => x.slug !== g.slug && x.total >= MIN_INDEXED).slice(0, 20).map((x) => ({ href: statePath(x.slug), label: `Contractors in ${x.state}`, n: x.total })) },
   ];

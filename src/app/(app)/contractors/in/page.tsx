@@ -32,9 +32,15 @@ export default async function ContractorsByPlace() {
           <ul className="mt-3 flex flex-wrap gap-2">
             {g.cities.map((c) => (
               <li key={c.slug}>
-                <Link href={cityPath(c.slug)} className="inline-block rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm text-slate-700 hover:border-brand-navy hover:text-brand-navy">
-                  {c.city} <span className="ml-1 text-slate-400">{c.total}</span>
-                </Link>
+                {c.total >= MIN_INDEXED ? ( // a city with fewer companies has a page kept out of search results: shown, not linked
+                  <Link href={cityPath(c.slug)} className="inline-block rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm text-slate-700 hover:border-brand-navy hover:text-brand-navy">
+                    {c.city} <span className="ml-1 text-slate-400">{c.total}</span>
+                  </Link>
+                ) : (
+                  <span className="inline-block rounded-full border border-slate-200 px-4 py-1.5 text-sm text-slate-500">
+                    {c.city} <span className="ml-1 text-slate-400">{c.total}</span>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
