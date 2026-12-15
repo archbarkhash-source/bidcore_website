@@ -27,6 +27,7 @@ const PRODUCTS_GROUPS: NavGroup[] = [
 const NETWORK_LINKS: NavLink[] = [
   { label: "Tenders", href: "/tenders" },
   { label: "Find Contractors", href: "/contractors" },
+  { label: "Pricing", href: "/pricing" },
 ];
 
 export default function Header() {
