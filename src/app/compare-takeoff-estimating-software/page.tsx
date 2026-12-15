@@ -118,7 +118,7 @@ export default function ComparePage() {
                   <th scope="col" className="sticky left-0 z-10 bg-slate-100 px-4 py-3 text-left text-xs font-bold text-brand-navy">Features</th>
                   {COMPARE_COLS.map((c, i) => (
                     <th key={c} scope="col" className={`px-3 py-3 text-center text-xs font-bold ${i < 2 ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-brand-navy"}`}>
-                      {i < 2 ? <Link href={`/products/${i === 0 ? "scale" : "scale-plus"}`} className="underline decoration-orange-500 underline-offset-4">{c === "Scale Plus" ? "Scale+" : c}</Link> : c}
+                      {i < 2 ? <Link href={i === 0 ? "/products/scale" : "/products/scale#editions"} className="underline decoration-orange-500 underline-offset-4">{c === "Scale Plus" ? "Scale+" : c}</Link> : c}
                     </th>
                   ))}
                 </tr>
