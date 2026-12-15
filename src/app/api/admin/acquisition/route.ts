@@ -3,7 +3,7 @@
 //   GET ?view=members&period=&channel=&q=  -> the members who joined, each with their whole journey
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
-import { acquisitionDetails, acquisitionMembers, acquisitionReport } from "@/lib/acquisition";
+import { acquisitionDetails, acquisitionMembers, acquisitionReport, acquisitionUsage } from "@/lib/acquisition";
 import { parsePeriod } from "@/lib/acquisition-core";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
   const period = parsePeriod(sp.get("period"));
   try {
     if (sp.get("view") === "members") return json(200, await acquisitionMembers(period, sp.get("channel") ?? "", sp.get("q") ?? ""));
-    const [report, details] = await Promise.all([acquisitionReport(period), acquisitionDetails(period)]);
-    return json(200, { ...report, details });
+    const [report, details, usage] = await Promise.all([acquisitionReport(period), acquisitionDetails(period), acquisitionUsage(period)]);
+    return json(200, { ...report, details, usage });
   } catch {
     return json(503, { error: "The numbers are not available right now." });
   }

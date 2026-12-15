@@ -229,6 +229,61 @@ export async function acquisitionReport(period: Period): Promise<Report> {
   };
 }
 
+// ---- What people do after they arrive: downloads, trials, use of the installed program, and the contractor directory (enquiries, contact details opened).
+// Only things this website really records are counted. Clicks on the download / sign-up buttons and directory searches are NOT recorded, so they are not here.
+export interface Usage {
+  software: {
+    downloads: number; // downloads of an installer in the period (each press of Download for Windows by a signed-in member)
+    downloaders: number; // different members who downloaded in the period
+    downloadsAll: number;
+    trialsStarted: number; // programs whose 30-day trial was registered with this website in the period (the program was opened with an internet connection)
+    trialsAll: number;
+    installsSeen: number; // different computers that have connected to this website, all time
+    active7: number; // of those, connected in the last 7 days
+    active30: number; // connected in the last 30 days
+    versions: Top[]; // program versions on the computers seen in the last 30 days
+    tendersPublished: number; // tenders created from the program in the period (a sign the program is used on real work)
+    tendersAll: number;
+  };
+  directory: {
+    enquiries: number; // messages sent to a company through the Enquire button, in the period
+    enquirers: number; // different members who sent one
+    enquiriesAll: number;
+    companiesEnquired: number; // different companies that were enquired
+    topCompanies: Top[];
+    contactViews: number; // times a member opened a company's contact details (one per company per member per day), in the period
+    contactViewers: number;
+  };
+}
+
+export async function acquisitionUsage(period: Period): Promise<Usage> {
+  await ensure();
+  await safe(ensureSoftwareTables(), undefined);
+  const s = START(period);
+  const one = (sql: string) => safe(db.$queryRawUnsafe<Record<string, bigint>[]>(sql).then((r) => r[0] ?? {}), {} as Record<string, bigint>);
+  const [dl, tr, ins, ten, enq, cv, vers, top] = await Promise.all([
+    one(`SELECT COUNT(*) FILTER (WHERE at >= ${s}) AS n, COUNT(DISTINCT user_id) FILTER (WHERE at >= ${s}) AS people, COUNT(*) AS total FROM software_downloads`),
+    one(`SELECT COUNT(*) FILTER (WHERE started_at >= ${s}) AS n, COUNT(*) AS total FROM software_trials`),
+    one(`SELECT COUNT(DISTINCT machine) AS seen, COUNT(DISTINCT machine) FILTER (WHERE last_seen_at >= now() - interval '7 days') AS a7, COUNT(DISTINCT machine) FILTER (WHERE last_seen_at >= now() - interval '30 days') AS a30 FROM software_activations`),
+    one(`SELECT COUNT(*) FILTER (WHERE created_at >= ${s}) AS n, COUNT(*) AS total FROM tc_tenders`),
+    one(`SELECT COUNT(*) FILTER (WHERE created_at >= ${s}) AS n, COUNT(DISTINCT member_id) FILTER (WHERE created_at >= ${s}) AS people, COUNT(*) AS total, COUNT(DISTINCT company_key) FILTER (WHERE created_at >= ${s}) AS companies FROM company_enquiries`),
+    one(`SELECT COUNT(*) AS n, COUNT(DISTINCT member_id) AS people FROM directory_contact_views WHERE day >= (${s} AT TIME ZONE 'Asia/Kolkata')::date`),
+    safe(db.$queryRawUnsafe<{ value: string; n: bigint }[]>(`SELECT COALESCE(app_version, '(not known)') AS value, COUNT(DISTINCT machine) AS n FROM software_activations WHERE last_seen_at >= now() - interval '30 days' GROUP BY 1 ORDER BY n DESC LIMIT 8`), [] as { value: string; n: bigint }[]),
+    safe(db.$queryRawUnsafe<{ value: string; n: bigint }[]>(`SELECT COALESCE(d.name, e.company_key) AS value, COUNT(*) AS n FROM company_enquiries e LEFT JOIN directory_companies d ON d.key = e.company_key WHERE e.created_at >= ${s} GROUP BY 1 ORDER BY n DESC LIMIT 8`), [] as { value: string; n: bigint }[]),
+  ]);
+  return {
+    software: {
+      downloads: num(dl.n), downloaders: num(dl.people), downloadsAll: num(dl.total), trialsStarted: num(tr.n), trialsAll: num(tr.total),
+      installsSeen: num(ins.seen), active7: num(ins.a7), active30: num(ins.a30), versions: vers.map((r) => ({ value: r.value, n: num(r.n) })),
+      tendersPublished: num(ten.n), tendersAll: num(ten.total),
+    },
+    directory: {
+      enquiries: num(enq.n), enquirers: num(enq.people), enquiriesAll: num(enq.total), companiesEnquired: num(enq.companies), topCompanies: top.map((r) => ({ value: r.value, n: num(r.n) })),
+      contactViews: num(cv.n), contactViewers: num(cv.people),
+    },
+  };
+}
+
 // ---- Every detail of where people come from and how: a ranked list for each question, and the journey of each member.
 export interface Top {
   value: string;
