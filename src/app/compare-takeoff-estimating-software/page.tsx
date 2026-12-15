@@ -42,7 +42,7 @@ function Cell({ v, us }: { v: string; us: boolean }) {
     );
   }
   if (v === "n") return <td className={`px-3 py-3 text-center text-slate-300 ${bg}`}><span aria-label="Not included">&ndash;</span></td>;
-  return <td className={`px-3 py-3 text-center text-xs ${v === "Planned" ? "font-bold text-orange-700" : "text-slate-600"} ${bg}`}>{v}</td>;
+  return <td className={`px-3 py-3 text-center text-xs ${v === "Planned" ? "font-bold text-orange-700" : us ? "font-bold text-brand-navy" : "text-slate-600"} ${bg}`}>{v}</td>;
 }
 
 export default function ComparePage() {
@@ -106,10 +106,11 @@ export default function ComparePage() {
       <section id="table" className="scroll-mt-28 bg-[#F6F7F9] py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="text-center">
-            <h2 className={H2}>Compare Takeoff &amp; Estimating Software</h2>
+            <h2 className={H2}>Powerful Software. Simplified Workflows.</h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-600">
-              Scale and Scale+ alongside established construction software. Based on publicly documented competitor capabilities as of {COMPARE_AS_OF}, and the product specifications of Scale and Scale+.
+              Compare BidcoreAI Scale and Scale+ with leading construction takeoff and estimating software. Discover an easier way to perform quantity takeoff, build reusable assemblies and prepare detailed cost estimates with intelligent AI automation.
             </p>
+            <p className="mt-3 text-base font-bold text-brand-navy">Automated Takeoff. Simplified Assemblies. Smarter Estimating.</p>
           </div>
           <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm" role="region" aria-label="Feature comparison table" tabIndex={0}>
             <table className="w-full min-w-[1020px] border-separate border-spacing-0 text-sm">
@@ -124,16 +125,22 @@ export default function ComparePage() {
                 </tr>
               </thead>
               <tbody>
-                {COMPARE_ROWS.map((r) => (
+                {COMPARE_ROWS.map((r) =>
+                  r[0] === "#" ? (
+                    <tr key={r[1]}>
+                      <th scope="colgroup" colSpan={COMPARE_COLS.length + 1} className="sticky left-0 bg-brand-navy px-4 py-2 text-left text-xs font-bold uppercase tracking-wider text-white">{r[1]}</th>
+                    </tr>
+                  ) : (
                   <tr key={r[0]} className="border-t border-slate-100 hover:bg-slate-50">
                     <th scope="row" className="sticky left-0 z-10 min-w-[200px] border-t border-slate-100 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-800">{r[0]}</th>
                     {r.slice(1).map((v, i) => <Cell key={i} v={v} us={i < 2} />)}
                   </tr>
-                ))}
+                  ),
+                )}
               </tbody>
             </table>
           </div>
-          <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-slate-500">{COMPARE_NOTE} Scroll sideways to see every column on a small screen.</p>
+          <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-slate-500">Based on publicly documented competitor capabilities as of {COMPARE_AS_OF}, and the product specifications of Scale and Scale+. {COMPARE_NOTE} Scroll sideways to see every column on a small screen.</p>
         </div>
       </section>
 

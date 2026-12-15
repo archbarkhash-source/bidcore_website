@@ -1,26 +1,44 @@
 // Content of the "Compare Takeoff and Estimating Software" page (also built for bidcoreai.com, from tools/compare-data.js there).
-// Cell values: "y" = tick, "y|text" = tick with a note, "n" = not included, anything else is shown as text.
+// A row ["#", "Title"] is a group heading. Cell values: "y" = tick, "y|text" = tick with a note, "n" = not included, anything else is shown as text.
 // The competitor cells come from the brief supplied for this page ("publicly documented capabilities as of December 15, 2026"). They are NOT
 // independently verified: review them before the page is published. No price is shown for Scale or Scale+ until their release.
 export const COMPARE_AS_OF = "December 15, 2026";
 
-export const COMPARE_COLS = ["Scale", "Scale Plus", "Trimble Accubid", "RIB CostX", "Bluebeam Revu", "PlanSwift", "On-Screen Takeoff"] as const;
+export const COMPARE_COLS = ["Scale", "Scale Plus", "Trimble Accubid", "RIB CostX", "Bluebeam Revu", "PlanSwift", "OST"] as const;
 
 export const COMPARE_ROWS: string[][] = [
-  ["Desktop software", "y", "y", "Classic edition", "y", "y", "y", "y"],
-  ["2D quantity takeoff", "y", "y", "y", "y", "y", "y", "y"],
-  ["AI Auto Detection", "y", "y", "y", "Not confirmed", "Selected tools", "y", "y"],
-  ["Automated quantity takeoff", "y", "y", "y", "CAD/BIM", "Selected tools", "y", "y"],
+  ["#", "Ease of Use & Workflow Simplicity"],
+  ["Ease of quantity takeoff", "Simplified", "Simplified", "Trade-specific", "Measurement-based", "PDF-based", "Point-and-click", "Digital measurement"],
+  ["Ease of assembly building", "Simplified formula builder", "Simplified formula builder", "Item-based", "Rate libraries", "Custom tool sets", "Formula-based", "Via Quick Bid"],
+  ["Ease of cost estimating", "n", "Simplified", "Trade-specific", "Workbook-based", "Markup-based", "Assembly-based", "Via Quick Bid"],
+  ["#", "Takeoff Capabilities"],
+  ["Manual quantity takeoff", "y", "y", "y", "y", "y", "y", "y"],
+  ["Linear measurement", "y", "y", "y", "y", "y", "y", "y"],
+  ["Area measurement", "y", "y", "y", "y", "y", "y", "y"],
+  ["Count measurement", "y", "y", "y", "y", "y", "y", "y"],
+  ["Multi-trade takeoff", "y", "y", "MEP focused", "y", "y", "y", "y"],
+  ["3D/BIM takeoff", "n", "n", "Product dependent", "y", "Limited", "n", "n"],
+  ["#", "AI & Automation"],
+  ["AI Auto Detection", "y", "y", "Selected products", "Not confirmed", "Selected tools", "y", "Add-on"],
+  ["Automated quantity takeoff", "y", "y", "y", "CAD/BIM based", "Partial", "y", "Add-on"],
+  ["Automatic drawing scale", "y", "y", "Not confirmed", "Not confirmed", "Not confirmed", "y", "Not confirmed"],
+  ["Automatic sheet naming", "y", "y", "Not confirmed", "Not confirmed", "Not confirmed", "Auto Bookmark", "Not confirmed"],
   ["Project-wide AI Run", "Planned", "Planned", "Not confirmed", "Not confirmed", "Not confirmed", "Not confirmed", "Not confirmed"],
-  ["Length, area and count measurements", "y", "y", "y", "y", "y", "y", "y"],
+  ["#", "Assembly Building"],
   ["Custom material assemblies", "y", "y", "y", "Rate libraries", "Limited", "y", "Via Quick Bid"],
-  ["Formula-based calculations", "y", "y", "y", "y", "Selected tools", "y", "Selected tools"],
-  ["Material quantity reports", "y", "y", "y", "y", "y", "y", "y"],
-  ["Integrated cost estimating", "n", "y", "y", "y", "Excel-linked", "y", "Via Quick Bid"],
-  ["Material, labour and equipment costing", "n", "y", "y", "y", "External workflow", "y", "Via Quick Bid"],
-  ["Country-specific costing standards", "y|US and India", "y|US and India", "Product-specific", "Configurable", "External workflow", "Configurable", "Configurable"],
-  ["Local project storage", "y", "y", "Classic edition", "Desktop edition", "y", "y", "y"],
-  ["3D/BIM takeoff", "Not confirmed", "Not confirmed", "Product-dependent", "y", "Limited", "2D focused", "2D focused"],
+  ["Simplified assembly builder", "y", "y", "Not benchmarked", "Not benchmarked", "Not benchmarked", "Not benchmarked", "Not benchmarked"],
+  ["Formula-based calculations", "y", "y", "y", "y", "Custom columns", "y", "Via Quick Bid"],
+  ["Reusable assembly library", "y", "y", "y", "Rate libraries", "Tool sets", "y", "Via Quick Bid"],
+  ["Automatic material calculations", "y", "y", "y", "y", "Configurable", "y", "Via Quick Bid"],
+  ["#", "Cost Estimating"],
+  ["Integrated cost estimating", "n", "y", "y", "y", "Limited", "y", "Via Quick Bid"],
+  ["Material costing", "n", "y", "y", "y", "Configurable", "y", "Via Quick Bid"],
+  ["Labour costing", "n", "y", "y", "y", "Configurable", "y", "Via Quick Bid"],
+  ["Equipment costing", "n", "y", "y", "y", "Configurable", "y", "Via Quick Bid"],
+  ["Country-specific costing standards", "y|US and India", "y|US and India", "Product dependent", "Configurable", "External", "Configurable", "Configurable"],
+  ["#", "Software & Deployment"],
+  ["Windows desktop software", "y", "y", "Classic edition", "y", "y", "y", "y"],
+  ["Local project storage", "y", "y", "Edition dependent", "Edition dependent", "y", "y", "y"],
 ];
 
 export const COMPARE_NOTE =
