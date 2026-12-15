@@ -30,8 +30,8 @@ export default function CountrySwitch({ className = "" }: { className?: string }
         }}
         className="cursor-pointer rounded-sm bg-transparent py-0.5 pr-1 text-sm font-semibold text-slate-700 outline-none hover:text-brand-accent focus-visible:ring-2 focus-visible:ring-brand-navy/30"
       >
-        <option value="IN">IN</option>
-        <option value="US">US</option>
+        <option value="US">US &amp; Global</option>
+        <option value="IN">India</option>
       </select>
     </label>
   );

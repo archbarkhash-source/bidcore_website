@@ -41,6 +41,14 @@ function Cell({ v, us }: { v: string; us: boolean }) {
       </td>
     );
   }
+  if (v === "y*") {
+    return (
+      <td className={`px-3 py-3 text-center ${bg}`}>
+        <Check aria-label="Yes, subject to verification" className="mx-auto h-5 w-5 text-green-700" strokeWidth={3} />
+        <span className="mt-0.5 block text-[11px] font-bold text-green-700">*</span>
+      </td>
+    );
+  }
   if (v === "n") return <td className={`px-3 py-3 text-center text-slate-300 ${bg}`}><span aria-label="Not included">&ndash;</span></td>;
   return <td className={`px-3 py-3 text-center text-xs ${v === "Planned" ? "font-bold text-orange-700" : us ? "font-bold text-brand-navy" : "text-slate-600"} ${bg}`}>{v}</td>;
 }
@@ -140,7 +148,7 @@ export default function ComparePage() {
               </tbody>
             </table>
           </div>
-          <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-slate-500">Based on publicly documented competitor capabilities as of {COMPARE_AS_OF}, and the product specifications of Scale and Scale+. {COMPARE_NOTE} Scroll sideways to see every column on a small screen.</p>
+          <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-slate-500">Competitor information last read from vendor websites on {COMPARE_AS_OF}. {COMPARE_NOTE} Scroll sideways to see every column on a small screen.</p>
         </div>
       </section>
 
