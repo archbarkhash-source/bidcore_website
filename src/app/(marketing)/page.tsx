@@ -76,6 +76,9 @@ function Hero() {
             <Link href={PUBLISH} className={ON_DARK}>
               <Send className="h-4 w-4" /> Publish a Tender
             </Link>
+            <Link href={TENDER_CONNECT_DEMO} className={ON_DARK}>
+              Request a Demo
+            </Link>
           </div>
           <p className="mt-5 text-sm text-slate-300">
             <strong className="font-semibold text-white">Join the network for free.</strong> Expand your business beyond your existing connections.

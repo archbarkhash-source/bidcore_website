@@ -20,7 +20,7 @@ export const SOFTWARE: SoftwareProduct[] = [
     blurb: "Create tenders, find contractors and compare quotations, from your own computer.",
     features: ["Tender packages with BOQ and bid form", "Quotation comparison and Go / No-Go checks", "Invitations to Bidcore directory companies", "Company profile and Bidcore contractor network"],
     installer: "BidcoreAI-TenderConnect-Setup.exe",
-    available: true, // release tender-connect-v0.2.2 on GitHub (the file is 263 MB; SHA-256 95838228A0D82019EB021C6F813BFF59513D15995B30A8312B230A347E567D5D)
+    available: true, // release tender-connect-v0.2.3 on GitHub (the file is 263 MB; SHA-256 FFC0A2F7DE3F9A1A48749A6CAAAF82A75E78B6E4DF674E48DF041FF1BAB4CD17)
   },
   {
     key: "takeoff-india",

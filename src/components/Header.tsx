@@ -21,7 +21,7 @@ interface NavGroup {
 }
 
 const PRODUCTS_GROUPS: NavGroup[] = [
-  { heading: "Construction software", links: [{ label: "All software products", href: "/products" }, ...PRODUCTS_LINKS] },
+  { heading: "Construction software", links: [{ label: "BidcoreAI Software Suite", href: "/products" }, ...PRODUCTS_LINKS] },
 ];
 
 const NETWORK_LINKS: NavLink[] = [

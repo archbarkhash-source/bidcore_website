@@ -80,7 +80,7 @@ export interface ProductPage {
   screenshot?: { src: string; alt: string };
   /** A product illustration shown in the hero when there is no screenshot. */
   visual?: "tender-connect" | "tender-management" | "project-management" | "procurement-management" | "site-management";
-  ctas: { primary: Cta; secondary?: Cta; tertiary?: Cta & { disabled?: boolean } };
+  ctas: { primary: Cta; secondary?: Cta; tertiary?: Cta & { disabled?: boolean }; demo?: Cta };
   /** The problem the product solves, as pain and fix pairs, with a before-and-after picture (Tender Connect). */
   problem?: { heading: string; lead: string; points: { title: string; pain: string; fix: string }[] };
   /** A numbered "how to use it" guide; `graphic` picks the picture drawn beside each step. */
@@ -188,6 +188,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       primary: { label: "Explore Tenders", href: "/tenders" },
       secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
       tertiary: WEB_APP_OPEN ? { label: "Sign Up Free", href: TENDER_CONNECT_URL } : undefined, // no "coming soon" button in the hero while the web app is closed; // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
+      demo: { label: "Request a Demo", href: "/request-demo?product=Tender%20Connect" },
     },
     getIt: {
       heading: "Two ways to use Tender Connect",

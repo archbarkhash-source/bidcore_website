@@ -58,7 +58,7 @@ function CtaLink({ cta, variant }: { cta: Cta; variant: "solid" | "outline" | "d
 // ── Sections ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function Hero({ page }: { page: ProductPage }) {
-  const { primary, secondary, tertiary } = page.ctas;
+  const { primary, secondary, tertiary, demo } = page.ctas;
   return (
     <section className="relative overflow-hidden bg-brand-navy text-white">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,rgba(251,191,36,0.10),transparent_55%)]" />
@@ -89,6 +89,7 @@ function Hero({ page }: { page: ProductPage }) {
             ) : (
               <CtaLink cta={tertiary} variant="outline" />
             ))}
+            {demo && <CtaLink cta={demo} variant="outline" />}
           </div>
         </div>
 
