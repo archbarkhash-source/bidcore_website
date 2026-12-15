@@ -216,6 +216,9 @@ function Journeys({ period }: { period: Period }) {
                     <a href={`/contractor/${m.profileSlug}`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
                       View profile
                     </a>
+                    <a href={`/admin/verification?q=${encodeURIComponent(m.company)}`} className="ml-2 inline-block rounded-md border border-emerald-500 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
+                      Verify profile
+                    </a>
                   </div>
                 )}
               </dl>

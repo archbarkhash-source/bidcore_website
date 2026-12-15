@@ -132,6 +132,20 @@ export async function deleteCompany(id: number, admin: string): Promise<{ id: nu
 }
 
 /**
+ * "Remove from database": takes ANY directory company out completely, a member's own profile included (a fake or unwanted profile cannot be deleted by anyone else). It
+ * removes the company record with its logo, keywords, products, projects, images and enquiries, so the contractor directory, the sitemap and the desktop programs' next sync no
+ * longer carry it. The member's sign-in account is NOT touched (the member can add a profile again); the change log keeps what the record said.
+ */
+export async function removeCompany(id: number, admin: string): Promise<{ id: number; name: string; slug: string; member: boolean }> {
+  await ensureTables();
+  const before = await get(id);
+  for (const table of ["company_extras", "company_products", "company_projects", "company_images", "company_enquiries"]) await db.$executeRawUnsafe(`DELETE FROM ${table} WHERE company_key = $1`, before.key);
+  await db.$executeRawUnsafe(`DELETE FROM directory_companies WHERE id = $1`, id);
+  await adminAudit(admin, "company_remove", null, toAdmin(before), null);
+  return { id, name: before.name, slug: before.slug, member: before.key.startsWith("member:") };
+}
+
+/**
  * The Verified badge. The admin gives it after checking the company, and says how it was checked (the note is kept with the company and in the change log), so a
  * badge always has a reason behind it. It may be given to any directory company, including one a member added, and taken away again.
  */

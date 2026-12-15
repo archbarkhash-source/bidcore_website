@@ -1,14 +1,14 @@
 // The company admin API. Only the signed-in admin (the same sign-in as the tender admin) may use it; everyone else gets "not found".
 //   GET ?q=&letter=&type=&state=&city=&sort=&verified=  -> directory companies matching the search and filters, in that order (with each profile's completion %)
 //   GET ?facets=1&state=  -> the categories, states and cities to filter by
-//   POST     -> {action: create | update | show | hide | delete | verify | unverify | tender_off | tender_on, id?, ...fields}   (same-site requests only)
+//   POST     -> {action: create | update | show | hide | delete | remove | verify | unverify | tender_off | tender_on, id?, ...fields}   (same-site requests only)
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { AdminError } from "@/lib/admin-tenders";
 import { parseCompanyFilter, parseCompanyInput, parseVerificationNote } from "@/lib/admin-companies-core";
-import { companyById, companyFacets, createCompany, deleteCompany, listCompanies, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
+import { companyById, companyFacets, createCompany, deleteCompany, listCompanies, removeCompany, setCompanyListed, setCompanyVerified, setTenderHidden, updateCompany } from "@/lib/admin-companies";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +64,9 @@ export async function POST(req: NextRequest) {
       company = await setCompanyListed(id(), action === "show", admin);
     } else if (action === "delete") {
       company = await deleteCompany(id(), admin);
+    } else if (action === "remove") {
+      if (body.confirm !== true) return json(400, { error: "Confirm the removal first." });
+      company = await removeCompany(id(), admin);
     } else if (action === "verify") {
       const n = parseVerificationNote(body.note);
       if (!n.ok) return json(400, { error: n.message, field: "note" });

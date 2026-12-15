@@ -48,11 +48,12 @@ const fetchList = (f: CompanyFilter, show: Show) =>
     return r.json() as Promise<{ companies: Company[]; total: number }>;
   });
 
-export default function CompanyVerification() {
+export default function CompanyVerification({ initialQuery = "" }: { initialQuery?: string }) {
   const [list, setList] = useState<{ companies: Company[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [filter, setFilter] = useState<CompanyFilter>({ ...NO_FILTER, sort: "name" });
-  const [show, setShow] = useState<Show>("0");
+  const [filter, setFilter] = useState<CompanyFilter>({ ...NO_FILTER, q: initialQuery, sort: "name" });
+  const [show, setShow] = useState<Show>(initialQuery ? "" : "0");   // arriving from a member's "Verify profile" shortcut: show that company whatever its state
+  const [removing, setRemoving] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ id: number; note: string } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -196,6 +197,34 @@ export default function CompanyVerification() {
                     Verify this company
                   </button>
                 )}
+                <div className="mt-2">
+                  {removing === c.id ? (
+                    <div className="space-y-1.5 rounded-md border border-red-200 bg-red-50 p-2">
+                      <p className="text-xs text-red-900">
+                        Remove <b>{c.name}</b> from the database completely? Its profile, logo, products and enquiries are deleted, it disappears from the directory and from the desktop programs at their next sync.
+                        {c.member ? " The member's sign-in account stays." : ""} This cannot be undone.
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          className={btn + " border-red-400 text-red-700"}
+                          disabled={busy}
+                          onClick={async () => {
+                            if (await send({ action: "remove", id: c.id, confirm: true }, `${c.name} was removed from the database.`)) setRemoving(null);
+                          }}
+                        >
+                          Yes, remove it
+                        </button>
+                        <button className={btn} onClick={() => setRemoving(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button className={btn + " border-red-300 text-red-700"} disabled={busy} onClick={() => setRemoving(c.id)}>
+                      Remove from database
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </li>
