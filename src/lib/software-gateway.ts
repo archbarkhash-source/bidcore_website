@@ -247,7 +247,7 @@ export async function directoryRateOk(caller: Caller): Promise<boolean> {
   return (await countLastHour("activation_id", caller.activationId, "directory")) < LIMITS.directoryPerActivationPerHour;
 }
 
-/** One page of company cards after `cursor`, in (updated_at, id) order. The SELECT names its columns: phone, e-mail, address and source are never read. */
+/** One page of company cards after `cursor`, in (updated_at, id) order. The SELECT names its columns: phone, e-mail, address and source are never read. Companies the admin removed come as "not listed" cards. */
 export async function directoryPage(cursor: string | null, limit: number): Promise<{ items: DirectoryCard[]; cursor: string | null; more: boolean } | { bad: true }> {
   const after = decodeCursor(cursor);
   if (cursor && !after) return { bad: true };
@@ -256,15 +256,28 @@ export async function directoryPage(cursor: string | null, limit: number): Promi
   const exists = await db.$queryRawUnsafe<{ t: string | null }[]>(`SELECT to_regclass('directory_companies')::text AS t`);
   if (!exists[0]?.t) return { items: [], cursor: cursor, more: false };
   await ensureDirectoryTables(); // adds the badge columns and the account-company table if this database does not have them yet
+  // A company the admin REMOVED from the database has no row left to send, so the change log supplies a "taken off the directory" card for it (listed = false, at the time of the
+  // removal). Every program, old or new, already removes a card marked not listed. Without the change log table, only the existing rows are sent.
+  const hasLog = Boolean((await db.$queryRawUnsafe<{ t: string | null }[]>(`SELECT to_regclass('site_admin_audit')::text AS t`))[0]?.t);
+  const removed = hasLog
+    ? `UNION ALL
+       SELECT (a.before->>'id')::int, false, ''::text, ''::text, ''::text, ''::text, NULL::text, NULL::text[], NULL::text, false, false, a.at
+         FROM site_admin_audit a
+        WHERE a.action IN ('company_remove', 'company_delete') AND a.before->>'id' ~ '^[0-9]{1,9}$'
+          AND NOT EXISTS (SELECT 1 FROM directory_companies d WHERE d.id = (a.before->>'id')::int)`
+    : "";
   const rows = await db.$queryRawUnsafe<
     { id: number; listed: boolean; slug: string; name: string; type: string; city: string; state: string | null; trades: string[] | null; website: string | null; verified: boolean; tc_user: boolean; updated_at: string }[]
   >(
-    `SELECT id, (listed AND NOT EXISTS (SELECT 1 FROM ni_card_suppression s WHERE s.directory_id = directory_companies.id)) AS listed, slug, name, type, city, state, trades, website,
-            (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user,
-            to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
-       FROM directory_companies
-      WHERE $1::timestamptz IS NULL OR (updated_at, id) > ($1::timestamptz, $2::int)
-      ORDER BY updated_at, id
+    `SELECT id, listed, slug, name, type, city, state, trades, website, verified, tc_user, to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM (
+         SELECT id, (listed AND NOT EXISTS (SELECT 1 FROM ni_card_suppression s WHERE s.directory_id = directory_companies.id)) AS listed, slug, name, type, city, state, trades, website,
+                (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, updated_at AS ts
+           FROM directory_companies
+         ${removed}
+       ) c
+      WHERE $1::timestamptz IS NULL OR (ts, id) > ($1::timestamptz, $2::int)
+      ORDER BY ts, id
       LIMIT ${size + 1}`,
     after?.updatedAt ?? null,
     after?.id ?? 0,
