@@ -45,6 +45,7 @@ interface Member {
   signupPage: string | null;
   hasProfile: boolean;
   profileSlug: string | null;
+  profileId: number | null;
   tenderConnect: boolean;
   verified: boolean;
   tracked: boolean;
@@ -150,6 +151,29 @@ function Journeys({ period }: { period: Period }) {
   const [q, setQ] = useState("");
   const [list, setList] = useState<Member[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null); // the member whose profile the admin is about to delete
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [removeMsg, setRemoveMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null);
+  const [reload, setReload] = useState(0);
+  // Deletes the member's company profile (not the member's sign-in account) through the same admin action as Company verification > Remove from database.
+  async function removeProfile(m: Member) {
+    if (!m.profileId) return;
+    setBusyId(m.id);
+    setRemoveMsg(null);
+    try {
+      const r = await fetch("/api/admin/companies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "remove", id: m.profileId, confirm: true }) });
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      if (r.ok) {
+        setRemoving(null);
+        setRemoveMsg({ id: m.id, ok: true, text: "The company profile was deleted." });
+        setReload((n) => n + 1);
+      } else setRemoveMsg({ id: m.id, ok: false, text: j.error ?? "That did not work." });
+    } catch {
+      setRemoveMsg({ id: m.id, ok: false, text: "That did not work. Check your connection and try again." });
+    } finally {
+      setBusyId(null);
+    }
+  }
   useEffect(() => {
     const t = setTimeout(() => {
       fetch(`/api/admin/acquisition?view=members&period=${period}&channel=${channel}&q=${encodeURIComponent(q)}`, { cache: "no-store" })
@@ -158,7 +182,7 @@ function Journeys({ period }: { period: Period }) {
         .catch(() => setList([]));
     }, 250);
     return () => clearTimeout(t);
-  }, [period, channel, q]);
+  }, [period, channel, q, reload]);
   const row = (k: string, v: string | null) => (
     <div>
       <dt className="text-slate-500">{k}</dt>
@@ -214,14 +238,37 @@ function Journeys({ period }: { period: Period }) {
                 {row("Signed up for", m.platform === "tender_connect" ? "Tender Connect" : "The website")}
                 {row("Device", [m.device, m.browser, m.os].filter(Boolean).join(" · "))}
                 {row("Place", m.place)}
-                {m.profileSlug && (
+                {(m.profileSlug || m.profileId) && (
                   <div className="sm:col-span-2 lg:col-span-3">
-                    <a href={`/contractor/${m.profileSlug}`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
-                      View profile
-                    </a>
+                    {m.profileSlug && (
+                      <a href={`/contractor/${m.profileSlug}`} target="_blank" rel="noreferrer" className="inline-block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
+                        View profile
+                      </a>
+                    )}
                     <a href={`/admin/verification?q=${encodeURIComponent(m.company)}`} className="ml-2 inline-block rounded-md border border-emerald-500 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
                       Verify profile
                     </a>
+                    {m.profileId && removing !== m.id && (
+                      <button type="button" disabled={busyId === m.id} onClick={() => setRemoving(m.id)} className="ml-2 inline-block rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                        Delete profile
+                      </button>
+                    )}
+                    {m.profileId && removing === m.id && (
+                      <div className="mt-2 rounded-md border border-red-200 bg-red-50 p-2">
+                        <p className="text-xs text-red-900">
+                          Delete the company profile <b>{m.company}</b> from the database completely? The profile, logo, products and enquiries are removed and it disappears from the directory and the desktop programs at their next sync. The member&apos;s sign-in account stays. This cannot be undone.
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          <button type="button" disabled={busyId === m.id} onClick={() => void removeProfile(m)} className="rounded-md border border-red-400 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                            Yes, delete it
+                          </button>
+                          <button type="button" onClick={() => setRemoving(null)} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {removeMsg && removeMsg.id === m.id && <p className={`mt-2 text-xs ${removeMsg.ok ? "text-emerald-700" : "text-red-700"}`}>{removeMsg.text}</p>}
                   </div>
                 )}
               </dl>

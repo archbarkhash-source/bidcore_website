@@ -387,6 +387,7 @@ export interface MemberJourney {
   signupPage: string | null;
   hasProfile: boolean;
   profileSlug: string | null; // the address of their public company page
+  profileId: number | null; // the directory record behind it, so the admin can remove a fake profile from here
   tenderConnect: boolean;
   verified: boolean;
   tracked: boolean; // false = joined before tracking began
@@ -415,6 +416,7 @@ export async function acquisitionMembers(period: Period, channel: string, q: str
               NULLIF(concat_ws(', ', NULLIF(sr.city, ''), NULLIF(sr.region, ''), NULLIF(sr.country, '')), '') AS place, sr.signup_page,
               EXISTS (SELECT 1 FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.listed) AS has_profile,
               (SELECT d.slug FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.listed) AS profile_slug,
+              (SELECT d.id FROM directory_companies d WHERE d.key = 'member:' || u.id) AS profile_id,
               (u."tenderTrialStartedAt" IS NOT NULL OR EXISTS (SELECT 1 FROM tc_account_users t WHERE t.user_id = u.id)) AS tc,
               EXISTS (SELECT 1 FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.admin_verified_at IS NOT NULL) AS verified
          FROM users u LEFT JOIN signup_sources sr ON sr.user_id = u.id
@@ -448,6 +450,7 @@ export async function acquisitionMembers(period: Period, channel: string, q: str
     signupPage: str(r.signup_page),
     hasProfile: r.has_profile === true,
     profileSlug: str(r.profile_slug),
+    profileId: r.profile_id == null ? null : Number(r.profile_id),
     tenderConnect: r.tc === true,
     verified: r.verified === true,
     tracked: r.tracked === true,
