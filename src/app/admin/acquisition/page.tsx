@@ -5,7 +5,6 @@ import { ADMIN_COOKIE_NAME, adminConfigured, isAdminCookie } from "@/lib/admin-a
 import AdminLogin from "@/components/admin/AdminLogin";
 import AdminTabs from "@/components/admin/AdminTabs";
 import Acquisition from "@/components/admin/Acquisition";
-import { SITE_URL } from "@/lib/bidcore-api";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Acquisition dashboard", robots: { index: false, follow: false } };
@@ -20,7 +19,7 @@ export default async function AdminAcquisitionPage() {
       {signedIn ? (
         <>
           <AdminTabs current="/admin/acquisition" />
-          <Acquisition site={SITE_URL} />
+          <Acquisition />
         </>
       ) : (
         <AdminLogin />

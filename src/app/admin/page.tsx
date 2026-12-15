@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: "Website admin", robots: { index: fal
 
 const SECTIONS = [
   { href: "/admin/companies", icon: Building2, title: "Companies and suppliers", text: "Add companies, their logo, keywords, business details, products and rates. Hide a listing." },
-  { href: "/admin/acquisition", icon: BarChart3, title: "Acquisition dashboard", text: "How many joined and added a profile today, on the website and Tender Connect, through which channel, with KPIs and links to share the free listing." },
+  { href: "/admin/acquisition", icon: BarChart3, title: "Acquisition dashboard", text: "How many joined and added a profile today, on the website and Tender Connect, and through which channel, with KPIs." },
+  { href: "/admin/outreach", icon: BarChart3, title: "Outreach", text: "Ready-to-send WhatsApp, LinkedIn and e-mail messages and tracked links to share the free listing." },
   { href: "/admin/profiles", icon: ClipboardCheck, title: "Profile completion", text: "See each company's profile completion %, e-mail companies to finish their profile, and invite new companies to Tender Connect." },
   { href: "/admin/verification", icon: BadgeCheck, title: "Company verification", text: "Check a company's details and give it the Verified badge, or take the badge away." },
   { href: "/admin/reviews", icon: Star, title: "Reviews", text: "Read the star ratings and comments members give companies, hide a review that is abusive or not genuine, or delete it." },
