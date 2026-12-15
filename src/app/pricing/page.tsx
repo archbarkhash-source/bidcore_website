@@ -26,6 +26,7 @@ export default function PricingPage() {
         </p>
       </div>
       <PricingMatrix />
+      <p className="mt-6 text-center text-sm text-slate-600">When you buy a licence for Tender Connect or any other software, it is issued to your registered e-mail address.</p>
       <p className="mt-10 text-center text-sm text-slate-600">
         Questions about pricing? Contact us at{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-brand-accent hover:underline">

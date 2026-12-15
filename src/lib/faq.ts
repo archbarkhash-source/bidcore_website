@@ -50,7 +50,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "What are Scale and Scale+?",
-    a: "Scale is AI-powered takeoff and auto takeoff from PDF drawings. Scale+ is takeoff and cost estimating: it includes everything in Scale and adds cost estimation on the CPWD Civil, CPWD E&M and MoRTH cost models or your own Company cost model and rates, Auto Assign of rate analyses to BOQ lines, the BOQ and AI agents that propose and wait for your approval. Sync includes Scale+ and Tender Connect.",
+    a: "Scale is fast takeoff from PDF drawings, in AI Mode or Manual Mode. Scale+ is takeoff and cost estimating: it includes everything in Scale and adds cost estimation on the CPWD Civil, CPWD E&M and MoRTH codes or your own Company cost model and rates, Auto Assign of rate analyses to BOQ lines, the BOQ and AI agents that propose and wait for your approval. Sync includes Scale+ and Tender Connect.",
     link: { label: "Scale and Scale+", href: "/products/scale#editions" },
   },
   {

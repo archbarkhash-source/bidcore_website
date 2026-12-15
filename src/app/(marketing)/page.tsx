@@ -76,9 +76,6 @@ function Hero() {
             <Link href={PUBLISH} className={ON_DARK}>
               <Send className="h-4 w-4" /> Publish a Tender
             </Link>
-            <Link href={TENDER_CONNECT_DEMO} className={ON_DARK}>
-              Request a Demo
-            </Link>
           </div>
           <p className="mt-5 text-sm text-slate-300">
             <strong className="font-semibold text-white">Join the network for free.</strong> Expand your business beyond your existing connections.
@@ -531,7 +528,7 @@ function LinkedInCommunity() {
 
 const SOFTWARE: { logo: string; name: string; text: string; href: string }[] = [
   { logo: productLogo("tender-connect")!, name: "Tender Connect", text: "Find contractors, invite and receive quotes", href: "/products/tender-connect" },
-  { logo: productLogo("scale")!, name: "BidcoreAI Scale", text: "AI-powered Takeoff", href: "/products/scale" },
+  { logo: productLogo("scale")!, name: "BidcoreAI Scale", text: "Fast Takeoff: AI and Manual", href: "/products/scale" },
   { logo: productLogo("scale-plus")!, name: "BidcoreAI Scale+", text: "Takeoff and Cost Estimating", href: "/products/scale#editions" },
   { logo: productLogo("sync")!, name: "BidcoreAI Sync", text: "End-to-End Software", href: "/products/sync" },
 ];

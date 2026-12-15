@@ -24,6 +24,15 @@ function Field({ label, required, hint, children }: { label: string; required?: 
   );
 }
 
+/** Shown wherever a person is about to pay: the licence goes to the e-mail address they registered with, for Tender Connect and every other program. */
+function LicenceByEmail({ email }: { email?: string }) {
+  return (
+    <p className="mx-auto mt-4 max-w-md rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+      After payment, your licence is issued by e-mail to your registered e-mail address{email ? ` (${email})` : ""}.
+    </p>
+  );
+}
+
 // Request the yearly subscription of an installable program. The licence is issued by the Bidcore team and e-mailed back; the program itself already runs for 30 days without it.
 export default function SoftwareRequestForm({ initialProduct }: { initialProduct?: string }) {
   const [busy, setBusy] = useState(false);
@@ -117,6 +126,7 @@ export default function SoftwareRequestForm({ initialProduct }: { initialProduct
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
           Yearly subscription: INR {price} per year, by UPI, card or net banking. In the payment window use the same e-mail ({pay.email}) and mention request #{done}, so we can match your payment. Your licence key is e-mailed to you after the payment is confirmed.
         </p>
+        <LicenceByEmail email={pay.email} />
         <RazorpayButton />
         <p className="mx-auto mt-4 max-w-md text-xs text-slate-500">Prefer not to pay online? The Bidcore team will also contact you on the e-mail or phone number you gave.</p>
       </div>
@@ -128,6 +138,7 @@ export default function SoftwareRequestForm({ initialProduct }: { initialProduct
         <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
         <h2 className="mt-3 text-lg font-semibold text-slate-900">Your request #{done} is saved. Pay for the yearly subscription now.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Yearly subscription: INR {price} per year. You can pay by UPI, card or net banking. Your licence key is e-mailed after the payment.</p>
+        <LicenceByEmail email={pay.email} />
         {error && <p className="mx-auto mt-3 max-w-md rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <button type="button" disabled={busy} onClick={() => void payNow()} className="mt-5 rounded-full bg-brand-accent px-8 py-3 text-sm font-semibold text-white transition hover:bg-brand-accent-light disabled:opacity-60">
           {busy ? "Opening payment..." : `Pay INR ${price}`}
@@ -167,7 +178,7 @@ export default function SoftwareRequestForm({ initialProduct }: { initialProduct
           ))}
         </select>
       </Field>
-      <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">Plan: yearly subscription (1 year), INR {price} per year. Every program starts with a {TRIAL_DAYS}-day free trial, with no card.</p>
+      <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">Plan: yearly subscription (1 year), INR {price} per year. Every program starts with a {TRIAL_DAYS}-day free trial, with no card. After payment, your licence is issued by e-mail to the address you register with.</p>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Your name" required>
           <input name="name" required maxLength={120} className={inputClass} autoComplete="name" />

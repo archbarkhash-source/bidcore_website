@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Search, UserRound, X } from "lucide-react";
 import { notifySessionChange, useSessionInfo } from "@/lib/use-session";
-import { PRODUCTS, appLoginUrl } from "@/lib/app-links";
+import { PRODUCTS, TENDER_CONNECT_DEMO, appLoginUrl } from "@/lib/app-links";
 import CountrySwitch from "@/components/CountrySwitch";
 
 // The network comes first (tenders, contractors); the software keeps its own Products menu.
@@ -156,10 +156,10 @@ export default function Header() {
             </>
           )}
           <Link
-            href="/sign-in?intent=publish"
+            href={TENDER_CONNECT_DEMO}
             className="hidden whitespace-nowrap rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-navy hover:text-brand-navy lg:inline-block"
           >
-            Publish Tender
+            Request a Demo
           </Link>
           {session === null && (
             <Link href="/free-listing" className="whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400">
@@ -296,11 +296,11 @@ export default function Header() {
                 </Link>
               )}
               <Link
-                href="/sign-in?intent=publish"
+                href={TENDER_CONNECT_DEMO}
                 onClick={() => setMobileOpen(false)}
                 className="block rounded-md border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-brand-navy hover:border-slate-400"
               >
-                Publish Tender
+                Request a Demo
               </Link>
             </div>
           </div>

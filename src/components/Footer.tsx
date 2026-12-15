@@ -72,6 +72,7 @@ export default function Footer() {
           { label: "All products", href: "/products" },
           ...PRODUCTS.map((p) => ({ label: p.name, href: p.href })),
           { label: "Pricing", href: "/pricing" },
+          { label: "Compare software", href: "/compare-takeoff-estimating-software" },
           ...(FREE_TRIAL_OPEN ? [{ label: "Start free trial", href: signUpHref("tender-connect") }] : []),
           { label: "Request a demo", href: "/request-demo" },
           { label: "Live demo", href: "/live-demo" },

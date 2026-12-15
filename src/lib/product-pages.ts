@@ -191,20 +191,21 @@ export const PRODUCT_PAGES: ProductPage[] = [
       demo: { label: "Request a Demo", href: "/request-demo?product=Tender%20Connect" },
     },
     getIt: {
-      heading: "Two ways to use Tender Connect",
-      lead: "Use it in your browser with nothing to install, or install it on your Windows computer. Each is separate: choose the one that suits you.",
+      heading: WEB_APP_OPEN ? "Two ways to use Tender Connect" : "Get Tender Connect for Windows",
+      lead: WEB_APP_OPEN ? "Use it in your browser with nothing to install, or install it on your Windows computer. Each is separate: choose the one that suits you." : "Install it on your Windows computer and start a 30-day free trial. No credit card.",
       items: [
         {
           name: "Tender Connect for Desktop",
           logo: "/images/products/tender-connect-v2.webp",
           text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
-          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription of INR 8,999 per year, by licence key"],
+          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription of INR 8,999 per year. Your licence is issued to your registered e-mail"],
           cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
             ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
             : { label: "Download coming soon", href: "#", disabled: true },
           second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
           note: 'Windows may show "Windows protected your PC" because the installer is new and not yet widely downloaded. Ignore the warning: click More info, then click Run anyway.',
         },
+        ...(WEB_APP_OPEN ? [
         {
           name: "Tender Connect on the web",
           logo: "/images/products/tender-connect-v2.webp",
@@ -212,6 +213,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
           points: ["Sign up with a one-time code sent to your email", "Works on any computer or tablet", "Your company account is ready as soon as you sign up"],
           cta: WEB_APP_OPEN ? { label: "Start free trial", href: TENDER_CONNECT_URL } : { label: "Coming soon", href: "#", disabled: true },
         },
+        ] : []),
       ],
     },
     problem: {
@@ -226,7 +228,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     },
     guide: {
       heading: "How Tender Connect works",
-      lead: "Tender Connect helps a contractor get quotations from subcontractors for a package of work, and compare them on one BOQ. Use it on your desktop or on the web.",
+      lead: "Tender Connect helps a contractor get quotations from subcontractors for a package of work, and compare them on one BOQ. Use it on your Windows desktop.",
       analogy: "It is the familiar way of collecting three quotes, but every subcontractor prices the same BOQ, so the rates line up item by item.",
       tracks: [
         {
@@ -394,7 +396,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         q: "Is Tender Connect a desktop or a web application?",
-        a: "Both. You can use Tender Connect as a desktop application or on the web, in your browser. Invited contractors always answer in their browser, without installing anything.",
+        a: "Tender Connect is Windows desktop software: your projects stay on your computer. Invited contractors always answer in their browser, without installing anything.",
       },
       {
         q: "How do I get started?",
@@ -410,7 +412,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         q: "How is Tender Connect related to Scale and Sync?",
-        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is AI-powered takeoff, Scale+ is takeoff and cost estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale+, so a contractor on Sync prices the package in Scale+ and sources it through Tender Connect.",
+        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is fast takeoff in AI or Manual Mode, Scale+ is takeoff and cost estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale+, so a contractor on Sync prices the package in Scale+ and sources it through Tender Connect.",
       },
       {
         q: "Can I keep a tender private?",
@@ -436,17 +438,18 @@ export const PRODUCT_PAGES: ProductPage[] = [
     key: "tender-management",
     name: "Scale",
     availability: "coming-soon",
-    metaTitle: "BidcoreAI Scale and Scale+ | AI Takeoff and Cost Estimating Software for Indian Contractors",
+    metaTitle: "BidcoreAI Scale and Scale+ | Fast Takeoff and CPWD, MoRTH Cost Estimating for Indian Contractors",
     metaDescription:
-      "BidcoreAI Scale is AI-powered takeoff and auto takeoff from PDF drawings. Scale+ adds cost estimating with CPWD Civil, CPWD E&M and MoRTH cost models, your own rates and AI agents, for Indian EPC and general contractors.",
-    headline: "Complete AI Takeoff in Minutes, Price on Your Own Numbers",
+      "BidcoreAI Scale is fast takeoff from PDF drawings, in AI Mode or Manual Mode. Scale+ adds cost estimating on CPWD Civil, CPWD E&M and MoRTH codes, your own rates and AI agents, for Indian EPC and general contractors.",
+    headline: "Smarter Takeoff. Simplified Cost Estimating.",
     intro:
-      "Scale is complete AI takeoff for India and the Asian market: counts, lengths and areas taken off your PDF drawings, with auto takeoff for repeat items. It solves the slow, error-prone part of bidding: taking off drawings by hand. Scale+ adds cost estimating: pricing the BOQ on CPWD, CPWD E&M and MoRTH cost models or your own rates.",
+      "Scale and Scale+ are AI-powered desktop software designed to help construction professionals work faster and more efficiently. Scale combines precision measurement, AI Auto Detection, automated quantity takeoff, project-wide AI Run and easy-to-build custom assemblies, helping reduce takeoff time by up to 70% compared to conventional software workflows.* In AI Mode the AI does the first pass and you review and apply it; in Manual Mode you measure the drawing yourself on screen. Scale+ extends these capabilities with simplified assembly-based cost estimating, material, labour and equipment costing, and country-specific costing standards: in India, CPWD, CPWD E&M and MoRTH codes or your own rates. Start with a 30-day free trial, no credit card required. (*Target time saving; actual time saved varies with the project and the drawings.)",
     atAGlance: [
-      "Scale: AI-powered takeoff from PDF drawings",
+      "Scale: fast takeoff from PDF drawings",
+      "Scale: AI Mode and Manual Mode",
       "Scale: auto takeoff, count a symbol once, find the rest",
       "Scale+: adds cost estimating",
-      "Scale+: CPWD Civil, CPWD E&M and MoRTH cost models",
+      "Scale+: CPWD Civil, CPWD E&M and MoRTH codes",
       "Scale+: your own Company cost model, rates and AI agents",
     ],
     ctas: {
@@ -456,8 +459,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
     },
     valueProps: [
       {
-        title: "Counting stops being the bottleneck",
-        body: "AI and auto takeoff propose the counts and measurements. Your estimator reviews and applies every one, so speed does not cost accuracy.",
+        title: "Fast takeoff, and you choose the mode",
+        body: "AI Mode proposes the counts and measurements for speed; Manual Mode lets your estimator measure on screen. Your estimator reviews and applies every AI proposal, so speed does not cost accuracy.",
       },
       {
         title: "Priced from rate analysis, not guesswork",
@@ -491,7 +494,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
           name: "Scale",
           tagline: "Takeoff",
           definition:
-            "AI-powered takeoff and auto takeoff from PDF drawings. Count a symbol once and find the rest, measure lengths and areas, and group the quantities under Sub Heads or Chapters. You review and apply every count.",
+            "Fast takeoff from PDF drawings, in AI Mode or Manual Mode. In AI Mode the AI proposes counts, lengths and areas and you review and apply them; in Manual Mode you measure on screen yourself. Count a symbol once and find the rest, and group the quantities under Sub Heads or Chapters.",
           bestFor: "Estimators, quantity surveyors and subcontractors who need accurate quantities and do their pricing elsewhere.",
         },
         {
@@ -499,15 +502,16 @@ export const PRODUCT_PAGES: ProductPage[] = [
           name: "Scale+",
           tagline: "Takeoff and cost estimating",
           definition:
-            "Everything in Scale, plus cost estimating: price the BOQ on the CPWD Civil, CPWD E&M and MoRTH cost models or your own Company cost model and rates, with Auto Assign and AI agents that propose and wait for your approval.",
+            "Everything in Scale, plus cost estimating: price the BOQ on the CPWD Civil, CPWD E&M and MoRTH codes or your own Company cost model and rates, with Auto Assign and AI agents that propose and wait for your approval. (For US users, BidcoreAI Scale Plus prices on CSI codes at bidcoreai.com.)",
           bestFor: "EPC and general contractors who measure the drawings and price the bid in one place.",
         },
       ],
       compare: [
-        { feature: "AI-powered takeoff from PDF drawings", values: [true, true] },
+        { feature: "AI Mode: the AI proposes counts, lengths and areas from PDF drawings", values: [true, true] },
+        { feature: "Manual Mode: measure counts, lengths and areas yourself on screen", values: [true, true] },
         { feature: "Auto takeoff: count a symbol once, find the rest", values: [true, true] },
         { feature: "Group quantities under Sub Heads or Chapters", values: [true, true] },
-        { feature: "Cost estimating on CPWD Civil, CPWD E&M and MoRTH cost models", values: [false, true] },
+        { feature: "Cost estimating on CPWD Civil, CPWD E&M and MoRTH codes", values: [false, true] },
         { feature: "Your own Company cost model and rates", values: [false, true] },
         { feature: "Auto Assign of BOQ lines to rate analyses", values: [false, true] },
         { feature: "AI agents that propose, with your approval", values: [false, true] },
@@ -515,15 +519,23 @@ export const PRODUCT_PAGES: ProductPage[] = [
     },
     capabilitiesHeading: "Scale and Scale+ capabilities",
     capabilityGroups: [
-      { name: "Scale: takeoff", lead: "Count and measure the drawings: AI-powered takeoff and auto takeoff, with every count reviewed by a person." },
+      { name: "Scale: takeoff", lead: "Count and measure the drawings fast, in AI Mode or Manual Mode, with every AI count reviewed by a person." },
       { name: "Scale+: takeoff and cost estimating", lead: "Everything in Scale, plus the cost models, rates, BOQ and AI agents that price what you measured." },
     ],
     capabilities: [
       {
         icon: Ruler,
-        title: "AI-powered Takeoff",
+        title: "AI Mode",
         problem: "Counting symbols and measuring runs by hand takes days and misses things.",
-        body: "AI symbol detection reads PDF drawings and proposes counts, lengths and areas. Nothing is used until a person reviews and applies it.",
+        body: "AI symbol detection reads PDF drawings and proposes counts, lengths and areas, so the first pass is fast. Nothing is used until a person reviews and applies it.",
+        status: "coming-soon",
+        group: "Scale: takeoff",
+      },
+      {
+        icon: Ruler,
+        title: "Manual Mode",
+        problem: "Sometimes you want to measure a drawing yourself.",
+        body: "Measure counts, lengths and areas on screen with the takeoff tools and keep the quantities by trade, in the same project as the drawings.",
         status: "coming-soon",
         group: "Scale: takeoff",
       },
@@ -532,6 +544,22 @@ export const PRODUCT_PAGES: ProductPage[] = [
         title: "Auto Takeoff",
         problem: "The same device appears on every sheet.",
         body: "Pick a symbol once and Auto Count finds the matching symbols across the drawing for you to confirm, so repeat counts stop being repeat work.",
+        status: "coming-soon",
+        group: "Scale: takeoff",
+      },
+      {
+        icon: Ruler,
+        title: "Earthwork",
+        problem: "Site and earthwork quantities are slow to work out by hand.",
+        body: "The Earthwork tool takes earthwork quantities off your drawings in the same project as the rest of your takeoff, with the quantities kept by trade.",
+        status: "coming-soon",
+        group: "Scale: takeoff",
+      },
+      {
+        icon: Ruler,
+        title: "Joist Tool",
+        problem: "Floor and roof joists are tedious to count and measure one by one.",
+        body: "The Joist tool takes joists off on screen, in the same project as the drawings, ready to price in Scale+.",
         status: "coming-soon",
         group: "Scale: takeoff",
       },
@@ -571,14 +599,14 @@ export const PRODUCT_PAGES: ProductPage[] = [
     workflows: [
       {
         audience: "From drawing to priced BOQ",
-        steps: ["Set Up Project", "Take Off with AI and Auto Count", "Review and Apply", "Build the BOQ", "Assign Rate Analyses", "Review the Estimate"],
+        steps: ["Set Up Project", "Take Off in AI or Manual Mode", "Review and Apply", "Build the BOQ", "Assign Rate Analyses", "Review the Estimate"],
         note: "Review every counted quantity and priced line before you rely on it: the figures depend on the inputs and rates you choose.",
       },
     ],
     benefitsHeading: "Why estimators use Scale and Scale+",
     benefits: [
-      "AI and auto takeoff that propose, with a person in control",
-      "Scale+: CPWD Civil, CPWD E&M and MoRTH cost models in the estimate",
+      "Fast takeoff in AI Mode or Manual Mode, with a person in control",
+      "Scale+: CPWD Civil, CPWD E&M and MoRTH codes in the estimate",
       "Scale+: your own rates beside the published ones",
       "Unpriced lines are shown, not guessed",
     ],
@@ -586,7 +614,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
     faqs: [
       {
         q: "What is Scale?",
-        a: "The takeoff product of BidcoreAI: AI-powered takeoff and auto takeoff from PDF drawings, with a person reviewing every count before it is used.",
+        a: "The takeoff product of BidcoreAI: fast takeoff from PDF drawings, in AI Mode (the AI proposes, a person reviews every count before it is used) or Manual Mode (you measure on screen).",
       },
       {
         q: "What is Scale+ and how is it different from Scale?",
@@ -704,7 +732,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         icon: Ruler,
         title: "Everything in Scale+",
         problem: "Estimating tools that stop at the BOQ leave the rest to spreadsheets.",
-        body: "Scale takeoff and Scale+ cost estimating: AI-powered takeoff, auto takeoff, AI agents, the BOQ, and cost estimation on CPWD Civil, CPWD E&M and MoRTH cost models or your own rates, plus the Tender Cost workspace.",
+        body: "Scale takeoff and Scale+ cost estimating: fast takeoff in AI or Manual Mode, auto takeoff, AI agents, the BOQ, and cost estimation on CPWD Civil, CPWD E&M and MoRTH codes or your own rates, plus the Tender Cost workspace.",
         group: "Tender Management",
         status: "coming-soon",
       },

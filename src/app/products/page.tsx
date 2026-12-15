@@ -99,6 +99,7 @@ export default function ProductsIndex() {
             </table>
           </div>
           <p className="mt-3 text-xs text-slate-500">Some features are still being released to every account. Request a demo to see what is available today.</p>
+          <p className="mt-4"><Link href="/compare-takeoff-estimating-software" className="text-sm font-semibold text-brand-accent underline">Compare Scale and Scale+ with other takeoff and estimating software &rarr;</Link></p>
         </div>
       </div>
     </div>
@@ -109,9 +110,10 @@ export default function ProductsIndex() {
 const COMPARE_ROWS: [string, boolean, boolean, boolean, boolean][] = [
   ["Create tenders, invite contractors, compare quotations", true, false, false, true],
   ["Go / No-Go eligibility check", true, false, false, true],
-  ["AI-powered and auto takeoff", false, true, true, true],
+  ["Fast takeoff: AI Mode and Manual Mode", false, true, true, true],
+  ["Earthwork and Joist tools", false, true, true, true],
   ["BOQ", false, false, true, true],
-  ["Cost estimation on CPWD, CPWD E&M and MoRTH cost models, or your own", false, false, true, true],
+  ["Cost estimation on CPWD, CPWD E&M and MoRTH codes, or your own", false, false, true, true],
   ["AI agents that propose, with your approval", false, false, true, true],
   ["Tender cost and bid cost estimate", false, false, false, true],
   ["Tender document analysis with page references", false, false, false, true],

@@ -33,10 +33,12 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
   {
     heading: "Takeoff & cost estimating",
     rows: [
-      ["AI-powered takeoff: symbol detection and counts for you to review", false, true, true, true],
+      ["Fast takeoff, AI Mode: symbol detection and counts for you to review", false, true, true, true],
+      ["Fast takeoff, Manual Mode: measure counts, lengths and areas yourself", false, true, true, true],
       ["Auto takeoff: Auto Count of matching symbols", false, true, true, true],
+      ["Earthwork and Joist tools", false, true, true, true],
       ["AI agents: Agent X, and your own AI assistant, with your approval", false, false, true, true],
-      ["CPWD Civil, CPWD E&M and MoRTH cost estimation", false, false, true, true],
+      ["Cost estimation on CPWD Civil, CPWD E&M and MoRTH codes", false, false, true, true],
       ["Auto Assign of rate analyses to BOQ lines", false, false, true, true],
       ["Your own Company cost model and rates", false, false, true, true],
       ["BOQ, item-rate BOQ and market-rate references", false, false, true, true],
