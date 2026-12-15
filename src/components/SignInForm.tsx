@@ -22,6 +22,7 @@ interface Details {
 }
 
 const RESEND_SECONDS = 30;
+const DESKTOP_GET_IT = "/products/tender-connect#get-it"; // the Download and Request a demo section of the Tender Connect page
 
 export default function SignInForm({
   intent = "company",
@@ -29,6 +30,7 @@ export default function SignInForm({
   product,
   initialEmail = "",
   inviteCode,
+  desktop = false,
 }: {
   initialEmail?: string;
   intent?: SignUpIntent;
@@ -40,6 +42,8 @@ export default function SignInForm({
   inviteCode?: string;
   /** The person came from "Publish a tender": the BidcoreAI sign-up is told, so it can start them as a publisher. */
   publish?: boolean;
+  /** Tender Connect for Desktop: the person is signing up to download the software, so no web trial is started and they land on the product page's download section. */
+  desktop?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"details" | "code" | "done">("details");
@@ -123,7 +127,7 @@ export default function SignInForm({
       const res = await fetch("/api/signup/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: details.email, code, phoneCode: phoneRequired ? phoneCode : undefined, startTenderTrial: intent === "tender", inviteCode }),
+        body: JSON.stringify({ email: details.email, code, phoneCode: phoneRequired ? phoneCode : undefined, startTenderTrial: intent === "tender" && !desktop, inviteCode }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -133,8 +137,11 @@ export default function SignInForm({
       notifySessionChange();
       // Signed up on this website: continue here (the page they were sent from, or add the company's information).
       // Tender Connect on the web: the sign-in page takes the next step (add the company profile, then start the free trial)
-      const dest = product === "tender-connect" ? `/sign-in?product=tender-connect${next ? `&next=${encodeURIComponent(next)}` : ""}` : next ?? (product || intent === "company" ? "/add-company" : undefined);
-      showToast(dest === "/add-company" || product === "tender-connect" ? "Sign-up successful! Now add your company details." : "Sign-up successful! You're signed in.");
+      // Tender Connect for Desktop: straight to the Download and Request a demo section of the product page, not the top of it.
+      const dest = desktop
+        ? next ?? DESKTOP_GET_IT
+        : product === "tender-connect" ? `/sign-in?product=tender-connect${next ? `&next=${encodeURIComponent(next)}` : ""}` : next ?? (product || intent === "company" ? "/add-company" : undefined);
+      showToast(desktop ? "Sign-up successful! You're signed in. Download Tender Connect below." : dest === "/add-company" || product === "tender-connect" ? "Sign-up successful! Now add your company details." : "Sign-up successful! You're signed in.");
       if (dest) {
         router.push(dest);
         return;

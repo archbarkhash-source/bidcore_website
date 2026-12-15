@@ -27,8 +27,10 @@ const PRODUCTS_GROUPS: NavGroup[] = [
 const NETWORK_LINKS: NavLink[] = [
   { label: "Tenders", href: "/tenders" },
   { label: "Find Contractors", href: "/contractors" },
-  { label: "Pricing", href: "/pricing" },
 ];
+
+// Pricing sits after the Products menu in both the top bar and the phone menu.
+const PRICING_LINK: NavLink = { label: "Pricing", href: "/pricing" };
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -190,6 +192,9 @@ export default function Header() {
                 onToggle={() => setOpenMenu(openMenu === "Products" ? null : "Products")}
                 onClose={() => setOpenMenu(null)}
               />
+              <Link href={PRICING_LINK.href} className="text-sm font-medium text-slate-700 hover:text-brand-accent">
+                {PRICING_LINK.label}
+              </Link>
             </nav>
         </div>
       </div>
@@ -233,6 +238,9 @@ export default function Header() {
                 </MobileLink>
               ))}
               <MobileGroup title="Products" links={PRODUCTS_LINKS} onNavigate={() => setMobileOpen(false)} />
+              <MobileLink href={PRICING_LINK.href} onNavigate={() => setMobileOpen(false)}>
+                {PRICING_LINK.label}
+              </MobileLink>
 
               {session && (
                 <div className="mt-4 space-y-0.5 border-t border-slate-100 pt-4">

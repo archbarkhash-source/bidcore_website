@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
-import { signUpHref, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
+import { YEARLY_PAISE } from "@/lib/subscription-price";
 
-// The "what is in each product" matrix under the pricing tabs. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
+const YEARLY_PRICE = Math.round(YEARLY_PAISE / 100).toLocaleString("en-IN"); // "8,999"
+
+// The pricing page: one simple "what is in each product" matrix, laid out like the BidcoreAI pricing page. Every product has a 30-day free trial; Tender Connect "Start Free Trial" downloads the desktop program, the others are by request. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
 // Scale+ includes Scale, and Sync includes Scale+ and Tender Connect, so each has a tick on every row the products inside it have.
 type Cell = boolean;
 // [Tender Connect, Scale, Scale+, Sync]
@@ -19,8 +21,9 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
   {
     heading: "Tendering & quotations",
     rows: [
+      ["Find opportunities: search open tenders", true, false, false, true],
       ["Create tender packages with a BOQ and bid form", true, false, false, true],
-      ["Invite contractors from your network or the Bidcore contractor directory", true, false, false, true],
+      ["Invite contractors to submit a bid, from your network or the Bidcore contractor directory", true, false, false, true],
       ["Share the BOQ, bid form and documents with the companies you invite", true, false, false, true],
       ["Compare item-wise quotations side by side on one BOQ", true, false, false, true],
       ["Go / No-Go eligibility checks", true, false, false, true],
@@ -79,7 +82,7 @@ function Mark({ on, label }: { on: boolean; label: string }) {
 
 export default function PricingMatrix() {
   return (
-    <section aria-labelledby="matrix-heading" className="mt-16">
+    <section aria-labelledby="matrix-heading" className="mt-10">
       <div className="text-center">
         <h2 id="matrix-heading" className="text-2xl font-bold text-brand-navy">
           Compare what is in each product
@@ -99,15 +102,24 @@ export default function PricingMatrix() {
               </th>
               {COLUMNS.map((c) => {
                 const trial = c.key === "tender-connect";
-                const href = trial ? (FREE_TRIAL_OPEN ? signUpHref("tender-connect") : TENDER_CONNECT_DEMO) : `/request-demo?product=${encodeURIComponent(c.interest)}`;
+                const demo = `/request-demo?product=${encodeURIComponent(c.interest)}`;
                 return (
-                  <th key={c.key} scope="col" className={`p-2 text-center align-bottom sm:p-5 ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
+                  <th key={c.key} scope="col" className={`p-2 text-center align-bottom sm:p-4 ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
                     <span className="block text-sm font-bold text-brand-navy sm:text-base">{c.name}</span>
                     <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">{c.sub}</span>
-                    <span className="mt-3 hidden rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:inline-block">{trial ? "30 days desktop · 14 days web" : "30-day free trial"}</span>
-                    <Link href={href} className="mt-2 block rounded-full bg-brand-accent px-2 py-2.5 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
-                      {FREE_TRIAL_OPEN && trial ? "Start Free Trial" : "Request Free Trial"}
+                    <span className="mt-2 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:mt-3 sm:px-2.5 sm:text-[11px]">30-day free trial</span>
+                    {trial && <span className="mt-1.5 block text-[11px] font-bold leading-tight text-brand-navy sm:text-sm">INR {YEARLY_PRICE} per year</span>}
+                    <Link href={trial ? "/download/tender-connect" : demo} className="mt-2 block rounded-full bg-brand-accent px-2 py-2 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
+                      {trial ? "Start Free Trial" : "Request Free Trial"}
                     </Link>
+                    <Link href={demo} className="mt-1.5 block rounded-full border border-slate-300 bg-white px-2 py-2 text-[11px] font-semibold leading-tight text-brand-navy transition hover:border-slate-400 sm:px-3 sm:text-xs">
+                      Request a Demo
+                    </Link>
+                    {trial && (
+                      <Link href="/request-software?product=tender-connect" className="mt-1.5 block text-[11px] font-semibold text-brand-accent hover:underline sm:text-xs">
+                        Buy annual licence
+                      </Link>
+                    )}
                   </th>
                 );
               })}

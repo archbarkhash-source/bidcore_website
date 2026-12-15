@@ -96,11 +96,13 @@ export default async function SignInPage({
 
   // Tender Connect comes in two separate ways: on the web (sign up here) and as desktop software. Each is shown on its own, never mixed.
   const isTenderConnect = product === "tender-connect";
-  const desktop = isTenderConnect && rawPlatform === "desktop";
+  // Desktop is the first tab. It is also the default while the web version is switched off (the Web tab then only says "Coming soon").
+  const desktop = isTenderConnect && (rawPlatform === "desktop" || (rawPlatform !== "web" && !WEB_APP_OPEN));
+  const GET_IT = "/products/tender-connect#get-it"; // the Download and Request a demo section of the Tender Connect page
   const switchHref = (platform: "web" | "desktop") => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ intent: rawIntent, company, product: rawProduct, next: appNext, ref })) if (v) q.set(k, v);
-    if (platform === "desktop") q.set("platform", "desktop");
+    q.set("platform", platform);
     return `/sign-in${q.size ? `?${q}` : ""}`;
   };
   const tab = (active: boolean) =>
@@ -108,14 +110,20 @@ export default async function SignInPage({
 
   const tabs = isTenderConnect ? (
     <div className="mb-6 inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Tender Connect on the web or on the desktop">
-      <Link href={switchHref("web")} role="tab" aria-selected={!desktop} className={tab(!desktop)}>
-        Web
-      </Link>
       <Link href={switchHref("desktop")} role="tab" aria-selected={desktop} className={tab(desktop)}>
         Desktop
       </Link>
+      <Link href={switchHref("web")} role="tab" aria-selected={!desktop} className={tab(!desktop)}>
+        Web
+      </Link>
     </div>
   ) : null;
+
+  // Tender Connect for Desktop, already signed in: no sign-up form, straight to the Download and Request a demo section of the product page.
+  if (desktop) {
+    const signedInUserId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
+    if (signedInUserId) redirect(explicitNext ?? GET_IT);
+  }
 
   // The web version is switched off for now: the Web tab says so (the Desktop tab works as before)
   if (isTenderConnect && !desktop && !WEB_APP_OPEN) {
@@ -180,18 +188,22 @@ export default async function SignInPage({
       {desktop ? (
         <>
           <h1 className="text-2xl font-bold text-brand-navy sm:text-3xl">Tender Connect for Desktop</h1>
-          <p className="mt-2 text-slate-600">Tender Connect Desktop is installed software for your computer. Request a demo to get it.</p>
-          <div className="mt-6">
-            <Link href={TENDER_CONNECT_DEMO} className="inline-block rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-              Request a demo
-            </Link>
+          <p className="mt-2 text-slate-600">
+            Tender Connect Desktop is software you install on your Windows computer. Create your free account to download it: <strong>30-day free trial, no credit card.</strong>
+          </p>
+          <div className="mt-8">
+            <SignInForm intent="tender" next={explicitNext ?? GET_IT} product="tender-connect" desktop inviteCode={inviter ? ref : undefined} />
           </div>
           <p className="mt-6 text-sm text-slate-500">
-            Already use Tender Connect Desktop?{" "}
-            <Link href="/login?next=%2Fworkspace" className="font-medium text-brand-accent hover:underline">
+            Already have an account?{" "}
+            <Link href={`/login?next=${encodeURIComponent(explicitNext ?? GET_IT)}`} className="font-medium text-brand-accent hover:underline">
               Sign in
-            </Link>{" "}
-            to connect it to your account.
+            </Link>
+            . Prefer to see it first?{" "}
+            <Link href={TENDER_CONNECT_DEMO} className="font-medium text-brand-accent hover:underline">
+              Request a demo
+            </Link>
+            .
           </p>
         </>
       ) : (

@@ -51,11 +51,12 @@ export const productOf = (key: string | undefined | null) => SOFTWARE.find((p) =
 /** The address the Download buttons point to: our own route, which asks for a website account first and only then sends the visitor to the installer. */
 export const downloadPath = (p: SoftwareProduct) => `/download/${p.key}`;
 
-/** What /download/<product> does: no account -> sign up / sign in first (and come back to this download); an unknown or unpublished program -> not found; otherwise the installer. */
+/** What /download/<product> does: no account -> sign up / sign in first (and land on the product page's download section); an unknown or unpublished program -> not found; otherwise the installer. */
 export type DownloadDecision = { kind: "sign-in"; to: string } | { kind: "installer"; to: string; product: SoftwareProduct["key"] } | { kind: "not-found" };
 export function downloadDecision(key: string, signedIn: boolean): DownloadDecision {
   const p = productOf(key);
   if (!p || !p.available) return { kind: "not-found" };
-  if (!signedIn) return { kind: "sign-in", to: `/sign-in?product=tender-connect&next=${encodeURIComponent(downloadPath(p))}` };
+  // Signing up for the desktop program ends on the Download and Request a demo section of the product page (not at the top of it), where the Download button is.
+  if (!signedIn) return { kind: "sign-in", to: `/sign-in?product=tender-connect&platform=desktop&next=${encodeURIComponent(`/products/${p.key}#get-it`)}` };
   return { kind: "installer", to: downloadUrl(p), product: p.key };
 }

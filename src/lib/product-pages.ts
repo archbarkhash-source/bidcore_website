@@ -126,7 +126,7 @@ export const productHref = (slug: ProductSlug) => `/products/${slug}`;
 const explore = (label: string): Cta => ({ label, href: "#capabilities" });
 const pricing: Cta = { label: "View Pricing", href: "/pricing" };
 const demo: Cta = { label: "Request a Demo", href: "/request-demo" };
-/** Every product has a free trial (30 days on the desktop, 14 days on the web); Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
+/** Every product has a 30-day free trial, no credit card; Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
 const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
   "tender-management": "Scale",
   "all-in-one": "Sync",
@@ -134,15 +134,15 @@ const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
 const demoFor = (key: ProductKey): Cta => ({ label: "Request a Demo", href: `/request-demo?product=${encodeURIComponent(DEMO_PRODUCT[key] ?? "")}` });
 const tenderConnectLive: Cta = { label: "See Tender Connect", href: productHref("tender-connect") };
 
-/** The free trial: 30 days for the desktop application, 14 days for the web application, per company, then the Tender Connect plan. One place to change if that rule changes. */
+/** The free trial: 30 days, per company, no credit card, then the Tender Connect yearly plan. One place to change if that rule changes. */
 const TENDER_CONNECT_ACCESS: ProductPage["access"] = {
-  heading: "Free trial: 30 days desktop, 14 days web. No credit card.",
+  heading: "30-day free trial. No credit card.",
   body:
-    "Browsing tenders and companies is free. Each company gets a free trial of Tender Connect, with no credit card: 30 days on the desktop application, 14 days on the web application. After the trial, one yearly plan covers tender packages, invitations and quotation comparison.",
+    "Browsing tenders and companies is free. Each company gets a free trial of Tender Connect, with no credit card, for 30 days. After the trial, one yearly plan covers tender packages, invitations and quotation comparison.",
   rows: [
     ["Browse tenders and companies", "Free"],
     ["Answer an invitation and send your quotation", "Free, in your browser"],
-    ["Create your first tenders and invite contractors", "Free trial per company: 30 days desktop, 14 days web, no card"],
+    ["Create your first tenders and invite contractors", "30-day free trial per company, no card"],
     ["Keep inviting and comparing after the trial", "Yearly plan"],
     ["Your tenders, quotations and records", "Kept, whatever your plan"],
   ],
@@ -154,7 +154,7 @@ const TENDER_CONNECT_ACCESS: ProductPage["access"] = {
 
 const COMING_SOON_NOTE = (name: string, key: ProductKey): ProductPage["access"] => ({
   heading: "See it in a live demo",
-  body: `Request a demo and a Bidcore team member will show you ${name} and share the pricing. Every product starts with a free trial, no credit card required (30 days on the desktop, 14 days on the web); request a demo to start yours.`,
+  body: `Request a demo and a Bidcore team member will show you ${name} and share the pricing. Every product starts with a free trial, no credit card required (30 days); request a demo to start yours.`,
   rows: [
     ["Live demo", "Pick a date and time (IST)"],
     ["Pricing", "Shared in the demo"],
@@ -373,7 +373,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         icon: BadgeCheck,
         title: "Free Trial and Subscription",
         problem: "Teams hesitate to commit before they have tried the workflow.",
-        body: "Try Tender Connect free with no credit card, for 30 days on the desktop or 14 days on the web, then continue on a yearly plan. Browsing and your past records never depend on a plan.",
+        body: "Try Tender Connect free with no credit card, for 30 days, then continue on a yearly plan. Browsing and your past records never depend on a plan.",
         status: "live",
       },
     ],
@@ -402,11 +402,11 @@ export const PRODUCT_PAGES: ProductPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "Browsing is free, and so is answering an invitation. Each company gets a free trial of Tender Connect, with no credit card: 30 days on the desktop application and 14 days on the web application. After that, a yearly plan applies. Contact us for pricing.",
+        a: "Browsing is free, and so is answering an invitation. Each company gets a free trial of Tender Connect, with no credit card, for 30 days. After that, a yearly plan applies. Contact us for pricing.",
       },
       {
         q: "Is the free trial per person?",
-        a: "No. It is per company, so colleagues share one trial and creating another login does not start another. The desktop and the web application each have their own trial length: 30 and 14 days.",
+        a: "No. It is per company, so colleagues share one trial and creating another login does not start another. The trial is 30 days.",
       },
       {
         q: "How is Tender Connect related to Scale and Sync?",

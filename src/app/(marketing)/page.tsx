@@ -392,7 +392,7 @@ function TenderConnectQuotes() {
             Request a Demo
           </Link>
         </div>
-        <p className="mt-3 text-center text-sm text-blue-100">Free trial per company, no card: 30 days on the desktop, 14 days on the web. Then a yearly plan.</p>
+        <p className="mt-3 text-center text-sm text-blue-100">30-day free trial per company, no credit card. Then a yearly plan.</p>
 
         <div className="mt-14 grid items-center gap-6 rounded-2xl bg-white p-6 text-brand-navy sm:p-10 lg:grid-cols-2">
           <div>
