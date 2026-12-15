@@ -6,6 +6,7 @@ import { COUNTRIES } from "@/lib/roles";
 import { saveRequest } from "@/lib/software-requests";
 import { MACHINE_CODE } from "@/lib/software-requests-schema";
 import { productOf } from "@/lib/software";
+import { razorpayConfigured } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -74,5 +75,5 @@ export async function POST(req: NextRequest) {
   } catch {
     // the request is saved in the database; the owner finds it with `npm run requests`. The visitor is not told about a mail problem.
   }
-  return NextResponse.json({ ok: true, id });
+  return NextResponse.json({ ok: true, id, payOnline: razorpayConfigured() }); // the form then offers "Pay now" (only once the Razorpay keys are set up)
 }

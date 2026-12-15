@@ -197,7 +197,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
           name: "Tender Connect for Desktop",
           logo: "/images/products/tender-connect-v2.webp",
           text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
-          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription by licence file"],
+          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription of INR 8,999 per year, by licence key"],
           cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
             ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
             : { label: "Download coming soon", href: "#", disabled: true },
