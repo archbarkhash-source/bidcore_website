@@ -46,6 +46,7 @@ interface Member {
   hasProfile: boolean;
   profileSlug: string | null;
   profileId: number | null;
+  profileDeleted: boolean;
   tenderConnect: boolean;
   verified: boolean;
   tracked: boolean;
@@ -218,7 +219,7 @@ function Journeys({ period }: { period: Period }) {
               <span className="font-medium text-slate-900">{m.name}</span>
               <span className="text-slate-600">{m.company}</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{CHANNEL_LABELS[m.channel]}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${m.hasProfile ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{m.hasProfile ? "Profile added" : "No profile yet"}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${m.hasProfile ? "bg-emerald-50 text-emerald-700" : m.profileDeleted ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{m.hasProfile ? "Profile added" : m.profileDeleted ? "Profile deleted" : "No profile yet"}</span>
               {m.tenderConnect && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs text-white">Tender Connect</span>}
               {m.verified && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">Verified</span>}
               <span className="ml-auto text-xs text-slate-500">{when(m.joinedAt)} {open === m.id ? "▲" : "▼"}</span>

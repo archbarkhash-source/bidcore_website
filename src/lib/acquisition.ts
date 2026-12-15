@@ -388,6 +388,7 @@ export interface MemberJourney {
   hasProfile: boolean;
   profileSlug: string | null; // the address of their public company page
   profileId: number | null; // the directory record behind it, so the admin can remove a fake profile from here
+  profileDeleted: boolean; // no profile now, and the admin deleted one for this member (from the change log)
   tenderConnect: boolean;
   verified: boolean;
   tracked: boolean; // false = joined before tracking began
@@ -417,6 +418,9 @@ export async function acquisitionMembers(period: Period, channel: string, q: str
               EXISTS (SELECT 1 FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.listed) AS has_profile,
               (SELECT d.slug FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.listed) AS profile_slug,
               (SELECT d.id FROM directory_companies d WHERE d.key = 'member:' || u.id) AS profile_id,
+              EXISTS (SELECT 1 FROM site_admin_audit a WHERE a.action = 'company_remove'
+                        AND (a.after->>'key' = 'member:' || u.id
+                             OR (a.before->>'member' = 'true' AND (lower(btrim(a.before->>'email')) = lower(btrim(u.email)) OR lower(btrim(a.before->>'name')) = lower(btrim(u."companyName")))))) AS profile_deleted,
               (u."tenderTrialStartedAt" IS NOT NULL OR EXISTS (SELECT 1 FROM tc_account_users t WHERE t.user_id = u.id)) AS tc,
               EXISTS (SELECT 1 FROM directory_companies d WHERE d.key = 'member:' || u.id AND d.admin_verified_at IS NOT NULL) AS verified
          FROM users u LEFT JOIN signup_sources sr ON sr.user_id = u.id
@@ -451,6 +455,7 @@ export async function acquisitionMembers(period: Period, channel: string, q: str
     hasProfile: r.has_profile === true,
     profileSlug: str(r.profile_slug),
     profileId: r.profile_id == null ? null : Number(r.profile_id),
+    profileDeleted: r.profile_deleted === true && r.profile_id == null,
     tenderConnect: r.tc === true,
     verified: r.verified === true,
     tracked: r.tracked === true,

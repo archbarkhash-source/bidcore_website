@@ -141,7 +141,7 @@ export async function removeCompany(id: number, admin: string): Promise<{ id: nu
   const before = await get(id);
   for (const table of ["company_extras", "company_products", "company_projects", "company_images", "company_enquiries"]) await db.$executeRawUnsafe(`DELETE FROM ${table} WHERE company_key = $1`, before.key);
   await db.$executeRawUnsafe(`DELETE FROM directory_companies WHERE id = $1`, id);
-  await adminAudit(admin, "company_remove", null, toAdmin(before), null);
+  await adminAudit(admin, "company_remove", null, toAdmin(before), { key: before.key }); // the key lets the admin screens show "Profile deleted" against the member
   return { id, name: before.name, slug: before.slug, member: before.key.startsWith("member:") };
 }
 
