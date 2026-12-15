@@ -62,7 +62,7 @@ export default async function SoftwarePage() {
           <li>Create your local account and start working. Everything is saved on your computer.</li>
           <li>Before the trial ends, request the yearly subscription. You receive a licence file by email; open the program, choose Import licence file, and carry on.</li>
         </ol>
-        <p className="mt-3">Windows may show a warning for a new installer (SmartScreen). Choose More info, then Run anyway.</p>
+        <p className="mt-3">Windows may show "Windows protected your PC" (SmartScreen) for a new installer. Ignore the warning: click More info, then click Run anyway.</p>
       </div>
     </div>
   );

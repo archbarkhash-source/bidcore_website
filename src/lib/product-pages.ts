@@ -194,22 +194,22 @@ export const PRODUCT_PAGES: ProductPage[] = [
       lead: "Use it in your browser with nothing to install, or install it on your Windows computer. Each is separate: choose the one that suits you.",
       items: [
         {
+          name: "Tender Connect for Desktop",
+          logo: "/images/products/tender-connect-v2.webp",
+          text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
+          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription by licence file"],
+          cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
+            ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
+            : { label: "Download coming soon", href: "#", disabled: true },
+          second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
+          note: 'Windows may show "Windows protected your PC" because the installer is new and not yet widely downloaded. Ignore the warning: click More info, then click Run anyway.',
+        },
+        {
           name: "Tender Connect on the web",
           logo: "/images/products/tender-connect-v2.webp",
           text: WEB_APP_OPEN ? "Open it in your browser and start a 30-day free trial. No download, no credit card." : "Open it in your browser with nothing to install. We are finishing it: coming soon.",
           points: ["Sign up with a one-time code sent to your email", "Works on any computer or tablet", "Your company account is ready as soon as you sign up"],
           cta: WEB_APP_OPEN ? { label: "Start free trial", href: TENDER_CONNECT_URL } : { label: "Coming soon", href: "#", disabled: true },
-        },
-        {
-          name: "Tender Connect for Desktop",
-          logo: "/images/products/tender-connect-v2.webp",
-          text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
-          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). Windows may show a SmartScreen warning: choose More info, then Run anyway", "Then a yearly subscription by licence file"],
-          cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
-            ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
-            : { label: "Download coming soon", href: "#", disabled: true },
-          second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
-          note: 'Windows may show "Windows protected your PC" for a program it has not seen often. Click More info, then Run anyway.',
         },
       ],
     },
