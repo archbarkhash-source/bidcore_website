@@ -21,7 +21,7 @@ export interface Product {
 // The Products menu and page show four products: Tender Connect, Scale (takeoff), Scale+ (takeoff and cost estimating) and Sync (the end-to-end lifecycle).
 // Scale and Sync keep the internal keys "tender-management" and "all-in-one", which are the sign-up product names the BidcoreAI application knows.
 export const PRODUCTS: Product[] = [
-  { key: "tender-connect", name: "Tender Connect", demoInterest: "Tender Connect", href: "/products/tender-connect", tagline: "Find contractors, invite them and manage quotations." },
+  { key: "tender-connect", name: "Tender Connect", demoInterest: "Tender Connect", href: "/products/tender-connect", tagline: "Our web-based tendering platform for contractors: coming soon." },
   { key: "tender-management", name: "Scale", demoInterest: "Scale", href: "/products/scale", tagline: "Fast takeoff from PDF drawings, in AI Mode or Manual Mode." },
   // Scale+ has no page of its own yet: it is explained beside Scale, on the Scale page.
   { key: "scale-plus", name: "Scale+", demoInterest: "Scale+", href: "/products/scale#editions", tagline: "Takeoff and cost estimation on CPWD, CPWD E&M and MoRTH codes, or your own rates." },

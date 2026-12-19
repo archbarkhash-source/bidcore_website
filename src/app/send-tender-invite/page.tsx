@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { BadgeCheck, Building2, ClipboardCheck, ListPlus, MapPin, Search, Send, ShieldCheck, Star } from "lucide-react";
 import { db } from "@/lib/db";
-import { TENDER_CONNECT_DEMO, TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
+import { TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
 import { getDirectoryCompany } from "@/lib/directory";
 import { imageUrl } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 
-// Where "View on Tender Connect" lands. Invitations are sent from Tender Connect (desktop and web); this website has no way to send one, so the page shows how a contractor
-// network is built there (find, prequalify, add to My directory and star, invite) and points to signing up for Tender Connect or requesting a demo.
+// Where "View on Tender Connect" lands. Tender Connect (the web platform, not open yet) is where invitations will be sent; this website has no way to send one, so the page shows how a contractor
+// network is meant to be built there (find, prequalify, add to My directory and star, invite) and points to the contractor directory and the Tender Connect information page.
 const STEPS = [
   { icon: Search, title: "Find", text: "Search the Bidcore directory by trade, city or pincode and open the profiles that fit." },
   { icon: ClipboardCheck, title: "Prequalify", text: "Ask a company for its prequalification details: registrations, turnover, similar projects, references." },
@@ -42,11 +42,11 @@ export default async function SendBidInvitePage({
               Find contractors on Tender Connect and use it to build your network: ask for their prequalification details, add the good ones to your own directory, star your favourites and invite them to bid.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={TENDER_CONNECT_DEMO} className="rounded-full bg-orange-500 px-7 py-3 text-sm font-semibold text-white transition hover:bg-orange-400">
-                Request a demo
+              <Link href="/contractors" className="rounded-full bg-orange-500 px-7 py-3 text-sm font-semibold text-white transition hover:bg-orange-400">
+                Find contractors
               </Link>
               <Link href={TENDER_CONNECT_PRODUCT} className="rounded-full border border-white/40 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-                Sign up to Tender Connect
+                About Tender Connect
               </Link>
             </div>
           </div>
@@ -72,11 +72,11 @@ export default async function SendBidInvitePage({
                 </div>
                 <p className="mt-4 text-sm text-slate-600">Invite this company to bid, ask for its prequalification details, add it to your directory and star it, all in Tender Connect.</p>
                 <div className="mt-4 space-y-2">
-                  <Link href={TENDER_CONNECT_DEMO} className="flex w-full items-center justify-center rounded-full bg-brand-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
-                    Request a demo
+                  <Link href="/contractors" className="flex w-full items-center justify-center rounded-full bg-brand-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+                    Find more contractors
                   </Link>
                   <Link href={TENDER_CONNECT_PRODUCT} className="flex w-full items-center justify-center rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-brand-navy">
-                    Sign up to Tender Connect
+                    About Tender Connect
                   </Link>
                 </div>
                 <Link href={`/contractor/${companySlug}`} className="mt-3 inline-block text-sm font-medium text-brand-accent hover:underline">
@@ -88,7 +88,7 @@ export default async function SendBidInvitePage({
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <ShieldCheck className="h-5 w-5 text-orange-500" aria-hidden /> Prequalify before you invite
                 </p>
-                <p className="mt-2 text-sm text-slate-600">Open any company on Bidcore and choose <b>View on Tender Connect</b> to bring it here, then sign up or request a demo to invite it, prequalify it and add it to your directory.</p>
+                <p className="mt-2 text-sm text-slate-600">Open any company on Bidcore and choose <b>View on Tender Connect</b> to bring it here, then find the contractor here; Tender Connect on the web is coming soon, prequalify it and add it to your directory.</p>
                 <Link href="/contractors" className="mt-4 inline-block rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
                   Find contractors
                 </Link>
@@ -131,10 +131,7 @@ export default async function SendBidInvitePage({
               ))}
             </ul>
             <p className="mt-5 text-sm text-slate-500">
-              Tender Connect works on the desktop and on the web, with one sign-in and one company account for both. Invitations are sent from Tender Connect, not from this website.{" "}
-              <Link href="/workspace" className="font-medium text-brand-accent hover:underline">
-                Open Tender Connect on the web
-              </Link>
+              Tender Connect on the web is coming soon. Invitations will be sent from Tender Connect, not from this website.
             </p>
           </div>
 
@@ -173,11 +170,11 @@ export default async function SendBidInvitePage({
 
       <section className="bg-brand-navy text-white">
         <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6">
-          <h2 className="text-2xl font-bold sm:text-3xl">See your contractor network in Tender Connect</h2>
-          <p className="mt-2 text-white/80">We will show you how to find, prequalify, star and invite contractors for your own tenders.</p>
+          <h2 className="text-2xl font-bold sm:text-3xl">Start building your contractor network</h2>
+          <p className="mt-2 text-white/80">Search the Bidcore directory by trade and location today. Tender Connect on the web is coming soon.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href={TENDER_CONNECT_DEMO} className="rounded-full bg-orange-500 px-7 py-3 text-sm font-semibold text-white transition hover:bg-orange-400">
-              Request a demo
+            <Link href="/contractors" className="rounded-full bg-orange-500 px-7 py-3 text-sm font-semibold text-white transition hover:bg-orange-400">
+              Find contractors
             </Link>
             <Link href="/products/tender-connect" className="rounded-full border border-white/40 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
               About Tender Connect

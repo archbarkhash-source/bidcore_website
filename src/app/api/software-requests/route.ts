@@ -5,7 +5,7 @@ import { allow } from "@/lib/rate-limit";
 import { COUNTRIES } from "@/lib/roles";
 import { saveRequest } from "@/lib/software-requests";
 import { MACHINE_CODE } from "@/lib/software-requests-schema";
-import { productOf } from "@/lib/software";
+import { DESKTOP_PAUSED, productOf } from "@/lib/software";
 import { razorpayConfigured } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // "Request the yearly subscription" for an installable program: saved in this site's database and e-mailed to the owner (SOFTWARE_TO_EMAIL, else DEMO_TO_EMAIL, else
 // the demo inbox). No confirmation is mailed to the requester, so the form cannot be used to mail third parties.
 export async function POST(req: NextRequest) {
+  if (DESKTOP_PAUSED) return NextResponse.json({ error: "Licence requests are not available." }, { status: 410 }); // the desktop programs are paused
   let body: Record<string, unknown>;
   try {
     body = await req.json();

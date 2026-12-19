@@ -43,6 +43,12 @@ export const SOFTWARE: SoftwareProduct[] = [
 ];
 
 export const TRIAL_DAYS = 30;
+/** The Windows programs are PAUSED (decision of 2026-12-19): bidcore.in is presented as the online contractor and tendering network. While true, no page offers a download, a licence
+ *  purchase or the yearly price, and every /download/<product> link goes to the Tender Connect information page. The desktop source code, the licence gateway (/api/software/*) and the
+ *  database tables stay exactly as they are, so a later release can switch this back to false. */
+export const DESKTOP_PAUSED = true;
+/** Where the old download links, the licence purchase page and the sign-in tabs lead while the desktop programs are paused. */
+export const TENDER_CONNECT_INFO = "/products/tender-connect";
 // Installers are public release files of this website's repository (a public repository: free hosting). Without a valid licence the program does nothing after the trial.
 export const RELEASES_REPO = "archbarkhash-source/bidcore_website";
 export const downloadUrl = (p: SoftwareProduct) => `https://github.com/${RELEASES_REPO}/releases/latest/download/${p.installer}`;
@@ -52,8 +58,9 @@ export const productOf = (key: string | undefined | null) => SOFTWARE.find((p) =
 export const downloadPath = (p: SoftwareProduct) => `/download/${p.key}`;
 
 /** What /download/<product> does: no account -> sign up / sign in first (and land on the product page's download section); an unknown or unpublished program -> not found; otherwise the installer. */
-export type DownloadDecision = { kind: "sign-in"; to: string } | { kind: "installer"; to: string; product: SoftwareProduct["key"] } | { kind: "not-found" };
+export type DownloadDecision = { kind: "info"; to: string } | { kind: "sign-in"; to: string } | { kind: "installer"; to: string; product: SoftwareProduct["key"] } | { kind: "not-found" };
 export function downloadDecision(key: string, signedIn: boolean): DownloadDecision {
+  if (DESKTOP_PAUSED) return { kind: "info", to: TENDER_CONNECT_INFO };
   const p = productOf(key);
   if (!p || !p.available) return { kind: "not-found" };
   // Signing up for the desktop program ends on the Download and Request a demo section of the product page (not at the top of it), where the Download button is.

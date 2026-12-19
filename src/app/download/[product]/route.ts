@@ -13,6 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prod
   const { product } = await params;
   const userId = readSessionUserId((await cookies()).get(SESSION_COOKIE)?.value);
   const decision = downloadDecision(product, !!userId);
+  if (decision.kind === "info") return NextResponse.redirect(new URL(decision.to, req.url), 302); // the desktop programs are paused: the old link leads to the information page
   if (decision.kind === "not-found") return NextResponse.json({ error: "This program is not available to download yet." }, { status: 404 });
   if (decision.kind === "sign-in") return NextResponse.redirect(new URL(decision.to, req.url), 302);
   try {

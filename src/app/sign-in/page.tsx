@@ -5,6 +5,7 @@ import AccessForm from "@/components/AccessForm";
 import StartTrialCard from "@/components/StartTrialCard";
 import SignInForm, { type SignUpIntent } from "@/components/SignInForm";
 import { TENDER_CONNECT_DEMO, type ProductKey } from "@/lib/app-links";
+import { DESKTOP_PAUSED } from "@/lib/software";
 import { WEB_APP_OPEN } from "@/lib/app-host";
 import { db } from "@/lib/db";
 import { inviterOf } from "@/lib/invites";
@@ -97,7 +98,7 @@ export default async function SignInPage({
   // Tender Connect comes in two separate ways: on the web (sign up here) and as desktop software. Each is shown on its own, never mixed.
   const isTenderConnect = product === "tender-connect";
   // Desktop is the first tab. It is also the default while the web version is switched off (the Web tab then only says "Coming soon").
-  const desktop = isTenderConnect && (rawPlatform === "desktop" || (rawPlatform !== "web" && !WEB_APP_OPEN));
+  const desktop = !DESKTOP_PAUSED && isTenderConnect && (rawPlatform === "desktop" || (rawPlatform !== "web" && !WEB_APP_OPEN));
   const GET_IT = "/products/tender-connect#get-it"; // the Download and Request a demo section of the Tender Connect page
   const switchHref = (platform: "web" | "desktop") => {
     const q = new URLSearchParams();
@@ -108,7 +109,7 @@ export default async function SignInPage({
   const tab = (active: boolean) =>
     `rounded-md px-4 py-1.5 text-sm font-medium ${active ? "bg-white text-brand-navy shadow-sm" : "text-slate-600 hover:text-brand-navy"}`;
 
-  const tabs = isTenderConnect ? (
+  const tabs = isTenderConnect && !DESKTOP_PAUSED ? (
     <div className="mb-6 inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Tender Connect on the web or on the desktop">
       <Link href={switchHref("desktop")} role="tab" aria-selected={desktop} className={tab(desktop)}>
         Desktop
@@ -132,10 +133,10 @@ export default async function SignInPage({
         {tabs}
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Coming soon</p>
         <h1 className="mt-2 text-2xl font-bold text-brand-navy sm:text-3xl">Tender Connect on the web is coming soon</h1>
-        <p className="mt-2 text-slate-600">We are finishing the web version, so sign-up and the free trial are not open yet. Tender Connect for Windows is available now.</p>
+        <p className="mt-2 text-slate-600">Tender Connect is not open yet, so there is nothing to sign up for. Meanwhile you can browse tenders, search for contractors and list your business, all free.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/products/tender-connect" className="inline-block rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">Get Tender Connect for Windows</Link>
-          <Link href={switchHref("desktop")} className="inline-block rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-brand-navy hover:border-slate-400">Desktop options</Link>
+          <Link href="/products/tender-connect" className="inline-block rounded-md bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">About Tender Connect</Link>
+          <Link href="/sign-in" className="inline-block rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-brand-navy hover:border-slate-400">Join the network free</Link>
         </div>
       </div>
     );

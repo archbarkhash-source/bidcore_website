@@ -34,14 +34,14 @@ export const GUIDE_PAGES: GuidePage[] = [
     metaDescription: "Construction bidding software for EPC and general contractors: invite subcontractors, compare their quotations item by item, check eligibility and draft the proposal.",
     eyebrow: "Bidding",
     h1: "Construction Bidding Software for EPC and General Contractors",
-    lead: "Bidding is where a good estimate gets lost: scope that nobody quoted, quotations that cannot be compared, and a deadline that arrives before the answers do. Bidcore Tender Connect puts the package, the invitations and the comparison in one place.",
+    lead: "Bidding is where a good estimate gets lost: scope that nobody quoted, quotations that cannot be compared, and a deadline that arrives before the answers do. Bidcore Tender Connect, our web-based tendering platform that is coming soon, is being built to put the package, the invitations and the comparison in one place.",
     highlights: ["Tender packages from your estimate", "Invite from the Bidcore contractor directory", "Item-wise quotation comparison", "Eligibility checked before you invest time"],
     sections: [
       {
         h2: "What a bidding workspace should do",
         paras: [
           "A contractor bidding a package needs to know who has been invited, who has answered Bidding, Not bidding or Not sure, and which quotations cover the whole scope. Tracking that in e-mail and spreadsheets is where things are missed.",
-          "Tender Connect keeps a tender package with its documents, its bid form and its due dates, sends invitations, records every answer and brings the quotations into one comparison.",
+          "Tender Connect is planned to keep a tender package with its documents, its bid form and its due dates, send invitations, record every answer and bring the quotations into one comparison.",
         ],
       },
       {
@@ -73,7 +73,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       { label: "Find contractors", href: "/contractors" },
       { label: "Specialty contractors", href: "/specialty-contractors" },
     ],
-    cta: { heading: "Run your next package through Tender Connect", body: "Bring a package you are about to bid. We will set up the invitations and the comparison with you." },
+    cta: { heading: "Find the contractors for your next package", body: "Search the Bidcore contractor directory by trade and location while Tender Connect on the web is being built." },
   },
   {
     slug: "tender-management-software",
@@ -169,7 +169,7 @@ export const GUIDE_PAGES: GuidePage[] = [
         h2: "Where tenders come from",
         bullets: [
           "On bidcore.in: private requirements and government tenders listed on the Tenders page.",
-          "Invitations: contractors using Tender Connect can invite you by email, and you answer online.",
+          "Invitations: once Tender Connect opens, contractors using it will be able to invite you by email, and you will answer online.",
           "Award results: Bidcore publishes who won public and private tenders, the contract value and the bids received, in one format, on the Tender Award Results page.",
           "Government tenders: in the software, enter a Central Public Procurement Portal tender number, type the CAPTCHA yourself and Bidcore pulls the particulars into a project with a quick Go / No-Go.",
         ],
@@ -285,7 +285,7 @@ export const GUIDE_PAGES: GuidePage[] = [
     sections: [
       {
         h2: "What is available today",
-        paras: ["India is the live market: CPWD, CPWD E&M and MoRTH cost models, tender-document analysis, Tender Connect for bidding and the contractor directory, in rupees with GST."],
+        paras: ["India is the live market: CPWD, CPWD E&M and MoRTH cost models, tender-document analysis, the contractor directory and, coming soon, Tender Connect for bidding, in rupees with GST."],
       },
       {
         h2: "What changes from country to country",

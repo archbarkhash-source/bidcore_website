@@ -98,8 +98,10 @@ export default async function WorkspacePage() {
         )}
       </section>
 
+      {/* the desktop programs are paused: this is shown only to an account that already has a connected program */}
+      {account && account.programs.length > 0 && (
       <details className="mt-10 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-        <summary className="cursor-pointer font-medium text-slate-700">Use the Windows program with this account</summary>
+        <summary className="cursor-pointer font-medium text-slate-700">Computers connected to this account</summary>
         <div className="mt-3 space-y-4 text-slate-600">
           {account && account.programs.length > 0 && (
             <ul className="divide-y divide-slate-100">
@@ -126,6 +128,7 @@ export default async function WorkspacePage() {
           )}
         </div>
       </details>
+      )}
     </div>
   );
 }

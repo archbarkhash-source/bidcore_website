@@ -448,7 +448,7 @@ function Access({ access }: { access: ProductPage["access"] }) {
     <section className="bg-brand-navy text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">Pricing and access</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">{access.label ?? "Pricing and access"}</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{access.heading}</h2>
           <p className="mt-4 max-w-lg leading-relaxed text-slate-300">{access.body}</p>
           <div className="mt-7 flex flex-wrap gap-3">

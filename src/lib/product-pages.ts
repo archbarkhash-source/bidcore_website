@@ -1,5 +1,4 @@
 import {
-  BadgeCheck,
   Banknote,
   Boxes,
   Building2,
@@ -28,9 +27,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { TENDER_CONNECT_URL, WEB_APP_OPEN } from "@/lib/app-host";
-import { SOFTWARE, downloadPath } from "@/lib/software";
-import { signUpHref, type ProductKey, FREE_TRIAL_OPEN, TENDER_CONNECT_DEMO } from "@/lib/app-links";
+import type { ProductKey } from "@/lib/app-links";
 
 // Content for the three BidcoreAI product landing pages (Tender Connect, Scale = takeoff with Scale+ = takeoff and cost estimating, Sync = the end-to-end lifecycle) (/products/<slug>), rendered by components/product/ProductLanding.tsx.
 //
@@ -114,7 +111,7 @@ export interface ProductPage {
   workflows: Workflow[];
   benefitsHeading: string;
   benefits: string[];
-  access: { heading: string; body: string; rows: [string, string][]; ctas: Cta[] };
+  access: { label?: string; heading: string; body: string; rows: [string, string][]; ctas: Cta[] };
   faqs: { q: string; a: string }[];
   finalCta: { heading: string; body: string; ctas: Cta[] };
 }
@@ -125,7 +122,6 @@ export const productHref = (slug: ProductSlug) => `/products/${slug}`;
 
 const explore = (label: string): Cta => ({ label, href: "#capabilities" });
 const pricing: Cta = { label: "View Pricing", href: "/pricing" };
-const demo: Cta = { label: "Request a Demo", href: "/request-demo" };
 /** Every product has a 30-day free trial, no credit card; Scale and Sync start through Request a Demo, with the product pre-selected on the form. */
 const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
   "tender-management": "Scale",
@@ -134,21 +130,22 @@ const DEMO_PRODUCT: Partial<Record<ProductKey, string>> = {
 const demoFor = (key: ProductKey): Cta => ({ label: "Request a Demo", href: `/request-demo?product=${encodeURIComponent(DEMO_PRODUCT[key] ?? "")}` });
 const tenderConnectLive: Cta = { label: "See Tender Connect", href: productHref("tender-connect") };
 
-/** The free trial: 30 days, per company, no credit card, then the Tender Connect yearly plan. One place to change if that rule changes. */
+/** What is free today, and the fact that Tender Connect on the web is not open yet. The desktop programs and the licence purchase are paused (see DESKTOP_PAUSED in lib/software.ts); no price and no launch date is shown. */
 const TENDER_CONNECT_ACCESS: ProductPage["access"] = {
-  heading: "30-day free trial. No credit card.",
+  label: "Free today",
+  heading: "Free to use today",
   body:
-    "Browsing tenders and companies is free. Each company gets a free trial of Tender Connect, with no credit card, for 30 days. After the trial, one yearly plan covers tender packages, invitations and quotation comparison.",
+    "Tender Connect on the web is being built and is not open yet. Meanwhile the Bidcore network is free: browse public tenders, search for contractors and list your business.",
   rows: [
-    ["Browse tenders and companies", "Free"],
+    ["Browse public tenders", "Free"],
+    ["Search the contractor directory and match contractors to your project", "Free"],
+    ["List your business in the directory", "Free"],
     ["Answer an invitation and send your quotation", "Free, in your browser"],
-    ["Create your first tenders and invite contractors", "30-day free trial per company, no card"],
-    ["Keep inviting and comparing after the trial", "Yearly plan"],
-    ["Your tenders, quotations and records", "Kept, whatever your plan"],
+    ["Tender Connect on the web", "Coming soon"],
   ],
   ctas: [
-    ...(FREE_TRIAL_OPEN ? [{ label: "Start Free", href: signUpHref("tender-connect") }] : [{ label: "Request a Demo", href: TENDER_CONNECT_DEMO }]),
-    { label: "View Pricing", href: "/pricing" },
+    { label: "Explore Tenders", href: "/tenders" },
+    { label: "List Your Business Free", href: "/free-listing" },
   ],
 };
 
@@ -170,12 +167,12 @@ export const PRODUCT_PAGES: ProductPage[] = [
     name: "Tender Connect",
     availability: "available",
     visual: "tender-connect",
-    metaTitle: "BidcoreAI | Tender Connect | Find Contractors and Invite Bids",
+    metaTitle: "BidcoreAI | Tender Connect | Web-Based Tendering Platform, Coming Soon",
     metaDescription:
-      "BidcoreAI Tender Connect: find qualified contractors by location and trade, build your contractor network, send your own bid form and compare quotations. For India.",
+      "BidcoreAI Tender Connect is Bidcore's upcoming web-based tendering platform: find contractors by location and trade, invite them to a tender and compare quotations. Browse tenders and search contractors free on Bidcore.in today.",
     headline: "Find Qualified Contractors, Build Your Network and Compare Bids",
     intro:
-      "Search the Bidcore directory by location and trade, screen bidders with your own questions and invite them. Send a custom bid form, receive quotations online and compare them side by side.",
+      "Tender Connect is Bidcore's upcoming web-based tendering platform, being built so you can invite contractors to a tender, receive quotations online and compare them side by side. It is not open yet. Until then, browse public tenders, search the contractor directory and list your business on Bidcore.in, all free.",
     atAGlance: [
       "Find contractors by location and trade",
       "Build your own contractor network",
@@ -186,38 +183,11 @@ export const PRODUCT_PAGES: ProductPage[] = [
     ],
     ctas: {
       primary: { label: "Explore Tenders", href: "/tenders" },
-      secondary: { label: "Publish a Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-      tertiary: WEB_APP_OPEN ? { label: "Sign Up Free", href: TENDER_CONNECT_URL } : undefined, // no "coming soon" button in the hero while the web app is closed; // Tender Connect on the web (app.bidcore.in/tender-connect): sign up there, or straight into the workspace when already signed in
-      demo: { label: "Request a Demo", href: "/request-demo?product=Tender%20Connect" },
-    },
-    getIt: {
-      heading: WEB_APP_OPEN ? "Two ways to use Tender Connect" : "Get Tender Connect for Windows",
-      lead: WEB_APP_OPEN ? "Use it in your browser with nothing to install, or install it on your Windows computer. Each is separate: choose the one that suits you." : "Install it on your Windows computer and start a 30-day free trial. No credit card.",
-      items: [
-        {
-          name: "Tender Connect for Desktop",
-          logo: "/images/products/tender-connect-v2.webp",
-          text: "Install it on your Windows computer. Your projects stay on your computer and it works offline.",
-          points: ["30-day free trial from the first time you open it, no card", "One Windows installer (263 MB). If Windows shows 'Windows protected your PC', ignore the warning: click More info, then click Run anyway", "Then a yearly subscription of INR 8,999 per year. Your licence is issued to your registered e-mail"],
-          cta: SOFTWARE.find((x) => x.key === "tender-connect")?.available
-            ? { label: "Sign up free to download", signedInLabel: "Download for Windows", href: downloadPath(SOFTWARE[0]) }
-            : { label: "Download coming soon", href: "#", disabled: true },
-          second: { label: "Request a demo", href: TENDER_CONNECT_DEMO },
-          note: 'Windows may show "Windows protected your PC" because the installer is new and not yet widely downloaded. Ignore the warning: click More info, then click Run anyway.',
-        },
-        ...(WEB_APP_OPEN ? [
-        {
-          name: "Tender Connect on the web",
-          logo: "/images/products/tender-connect-v2.webp",
-          text: WEB_APP_OPEN ? "Open it in your browser and start a 30-day free trial. No download, no credit card." : "Open it in your browser with nothing to install. We are finishing it: coming soon.",
-          points: ["Sign up with a one-time code sent to your email", "Works on any computer or tablet", "Your company account is ready as soon as you sign up"],
-          cta: WEB_APP_OPEN ? { label: "Start free trial", href: TENDER_CONNECT_URL } : { label: "Coming soon", href: "#", disabled: true },
-        },
-        ] : []),
-      ],
+      secondary: { label: "Find Contractors", href: "/contractors" },
+      tertiary: { label: "List Your Business Free", href: "/free-listing" },
     },
     problem: {
-      heading: "The problem Tender Connect solves",
+      heading: "The problem Tender Connect is being built to solve",
       lead: "Getting bids for a package usually means the few contractors you already know, documents sent one email at a time, and replies in every format. It is slow, and it can hide a better price from you.",
       points: [
         { title: "Who to invite", pain: "You invite the contractors you already know and miss others who fit the work.", fix: "Search the Bidcore directory by trade and location, and keep your own list." },
@@ -227,8 +197,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
       ],
     },
     guide: {
-      heading: "How Tender Connect works",
-      lead: "Tender Connect helps a contractor get quotations from subcontractors for a package of work, and compare them on one BOQ. Use it on your Windows desktop.",
+      heading: "How Tender Connect is planned to work",
+      lead: "Tender Connect will help a contractor get quotations from subcontractors for a package of work, and compare them on one BOQ, online in the browser.",
       analogy: "It is the familiar way of collecting three quotes, but every subcontractor prices the same BOQ, so the rates line up item by item.",
       tracks: [
         {
@@ -240,8 +210,8 @@ export const PRODUCT_PAGES: ProductPage[] = [
             { title: "Find subcontractors", text: "Search the Bidcore network by trade and location, and add the companies you trust to your directory.", graphic: "find" },
             { title: "Create the bid package", text: "Make a tender package for one trade, for example Electrical. Add the BOQ (the list of items and quantities), the drawings and the specifications. A package belongs to a project.", graphic: "package" },
             { title: "Invite tenderers", text: "Send the invitation to the subcontractors you chose. Each tenderer gets the same package by email, and you can see who has viewed it.", graphic: "invite" },
-            { title: "Receive quotations", text: "Each tenderer opens the link in a web browser, enters a rate against every BOQ item and submits. Nothing to install.", graphic: "quote" },
-            { title: "Compare the bids", text: "Tender Connect lines up every rate on the same BOQ, ranked by total, with the lowest rate (L1) for each item highlighted. Export to CSV, then choose your bidder.", graphic: "compare" },
+            { title: "Receive quotations", text: "Each tenderer opens the link in a web browser, enters a rate against every BOQ item and submits.", graphic: "quote" },
+            { title: "Compare the bids", text: "Tender Connect will line up every rate on the same BOQ, ranked by total, with the lowest rate (L1) for each item highlighted. Export to CSV, then choose your bidder.", graphic: "compare" },
           ],
         },
         {
@@ -306,28 +276,28 @@ export const PRODUCT_PAGES: ProductPage[] = [
         ],
       },
     ],
-    capabilitiesHeading: "What you can do in Tender Connect",
+    capabilitiesHeading: "What Tender Connect is being built to do",
     capabilities: [
       {
         icon: Users,
         title: "Contractor Network",
         problem: "The right contractor for this location may be one you do not know yet.",
         body: "Search the Bidcore directory by location and trade, keep your own list of contractors and subcontractors, and invite them to each new tender.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: ClipboardList,
         title: "Custom Bid Forms",
         problem: "A fixed format does not fit every package.",
         body: "Design your own tender form with BOQ line items, Yes / No or written questions and alternates. Copy a standard form, edit it and save it as a template.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: Mail,
         title: "Tender Invitations",
         problem: "Sourcing only from known contacts limits who quotes.",
         body: "Invite companies from the Bidcore directory or your own network. Your tender goes only to them and does not appear on the Tenders page.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: Search,
@@ -341,21 +311,21 @@ export const PRODUCT_PAGES: ProductPage[] = [
         title: "BOQ and Document Sharing",
         problem: "Bidders waste time chasing drawings, BOQs and specifications.",
         body: "Attach the BOQ, bid form and tender documents to the package. The documents in a package go to the companies you invite, so keep internal files out of it.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: FileText,
         title: "Structured Quotation Submission",
         problem: "Quotations sent as ad-hoc files are hard to check and compare.",
         body: "Invited companies open the emailed link, price your bid form item by item, attach supporting documents and submit online. They need no software or account.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: ClipboardCheck,
         title: "Bidder Questionnaire and Eligibility",
         problem: "Reviewing unsuitable bidders costs time.",
         body: "Add a qualification questionnaire to screen on experience and capability, and run Go / No-Go eligibility checks against the tender's requirements and your company profile. Missing information is shown as 'review', never as a pass.",
-        status: "live",
+        status: "planned",
       },
       {
         icon: Building2,
@@ -369,14 +339,7 @@ export const PRODUCT_PAGES: ProductPage[] = [
         title: "Bid Comparison",
         problem: "Comparing quotations by hand in spreadsheets invites errors.",
         body: "Item-wise rates from every bidder are shown side by side on the same BOQ, with the lowest rate highlighted, bidders ranked by total, their answers and attachments alongside, and a CSV export.",
-        status: "live",
-      },
-      {
-        icon: BadgeCheck,
-        title: "Free Trial and Subscription",
-        problem: "Teams hesitate to commit before they have tried the workflow.",
-        body: "Try Tender Connect free with no credit card, for 30 days, then continue on a yearly plan. Browsing and your past records never depend on a plan.",
-        status: "live",
+        status: "planned",
       },
     ],
     workflows: [],
@@ -391,42 +354,37 @@ export const PRODUCT_PAGES: ProductPage[] = [
     access: TENDER_CONNECT_ACCESS,
     faqs: [
       {
+        q: "What is Tender Connect?",
+        a: "Tender Connect is Bidcore's upcoming web-based tendering platform for creating tenders, inviting contractors and comparing quotations. It is not open yet and has no launch date.",
+      },
+      {
+        q: "What can I do on Bidcore.in today?",
+        a: "Browse public tenders, search the contractor directory, get contractors matched to your project and list your business in the directory. All of this is free.",
+      },
+      {
         q: "Who is Tender Connect for?",
-        a: "General Contractors and EPC companies that need to source subcontractors. Subcontractors answer their invitations online without the software.",
+        a: "General Contractors and EPC companies that need to source subcontractors. Subcontractors will answer their invitations online, in the browser.",
       },
       {
-        q: "Is Tender Connect a desktop or a web application?",
-        a: "Tender Connect is Windows desktop software: your projects stay on your computer. Invited contractors always answer in their browser, without installing anything.",
-      },
-      {
-        q: "How do I get started?",
-        a: "Request a demo to get Tender Connect. To be invited to tenders, add your company to the Bidcore directory.",
-      },
-      {
-        q: "What does it cost?",
-        a: "Browsing is free, and so is answering an invitation. Each company gets a free trial of Tender Connect, with no credit card, for 30 days. After that, a yearly plan applies. Contact us for pricing.",
-      },
-      {
-        q: "Is the free trial per person?",
-        a: "No. It is per company, so colleagues share one trial and creating another login does not start another. The trial is 30 days.",
+        q: "How do I get found by contractors?",
+        a: "Add your company to the Bidcore directory. A free listing lets contractors find you by trade and location.",
       },
       {
         q: "How is Tender Connect related to Scale and Sync?",
-        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is fast takeoff in AI or Manual Mode, Scale+ is takeoff and cost estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale+, so a contractor on Sync prices the package in Scale+ and sources it through Tender Connect.",
+        a: "Tender Connect is its own product for creating tenders, inviting contractors and comparing quotations. Scale is fast takeoff in AI or Manual Mode, Scale+ is takeoff and cost estimating, and Sync is the end-to-end lifecycle. Sync includes Tender Connect and Scale+.",
       },
       {
-        q: "Can I keep a tender private?",
-        a: "Yes. A tender you send from Tender Connect goes only to the companies you invite and does not appear on the Tenders page.",
+        q: "Will a tender I send be private?",
+        a: "That is the intention: a tender sent from Tender Connect is meant to go only to the companies you invite and not to appear on the Tenders page.",
       },
     ],
     finalCta: {
-      heading: "Send your first tender to contractors",
-      body: "Browse live tenders now, or request a demo of Tender Connect.",
+      heading: "Start with the Bidcore network today",
+      body: "Browse live tenders, search for contractors, or add your company to the directory. All free.",
       ctas: [
         { label: "Explore Tenders", href: "/tenders" },
-        { label: "Publish Your First Tender", href: signUpHref("tender-connect", { intent: "publish" }) },
-        pricing,
-        demo,
+        { label: "Find Contractors", href: "/contractors" },
+        { label: "List Your Business Free", href: "/free-listing" },
       ],
     },
   },

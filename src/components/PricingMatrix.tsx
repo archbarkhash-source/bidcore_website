@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
-import { YEARLY_PAISE } from "@/lib/subscription-price";
 
-const YEARLY_PRICE = Math.round(YEARLY_PAISE / 100).toLocaleString("en-IN"); // "8,999"
-
-// The pricing page: one simple "what is in each product" matrix, laid out like the BidcoreAI pricing page. Every product has a 30-day free trial; Tender Connect "Start Free Trial" downloads the desktop program, the others are by request. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
+// The pricing page: one simple "what is in each product" matrix. Tender Connect is the upcoming web-based tendering platform: no price, no trial and no licence while it is not open. Scale, Scale+ and Sync are by request. Same rows as the product pages (lib/product-pages.ts); a product only gets a tick for what its page says it has.
 // Scale+ includes Scale, and Sync includes Scale+ and Tender Connect, so each has a tick on every row the products inside it have.
 type Cell = boolean;
 // [Tender Connect, Scale, Scale+, Sync]
 type Row = [label: string, tenderConnect: Cell, scale: Cell, scalePlus: Cell, sync: Cell];
 
 const COLUMNS = [
-  { key: "tender-connect", name: "Tender Connect", sub: "Tenders & quotations", interest: "Tender Connect" },
+  { key: "tender-connect", name: "Tender Connect", sub: "Web platform, coming soon", interest: "Tender Connect" },
   { key: "scale", name: "Scale", sub: "Takeoff", interest: "Scale" },
   { key: "scale-plus", name: "Scale+", sub: "Takeoff & cost estimating", interest: "Scale+" },
   { key: "sync", name: "Sync", sub: "Everything, tender to site", interest: "Sync", highlight: true },
@@ -109,18 +106,23 @@ export default function PricingMatrix() {
                   <th key={c.key} scope="col" className={`p-2 text-center align-bottom sm:p-4 ${"highlight" in c && c.highlight ? "bg-amber-50" : "bg-slate-50"}`}>
                     <span className="block text-sm font-bold text-brand-navy sm:text-base">{c.name}</span>
                     <span className="mt-1 hidden text-xs font-normal text-slate-500 sm:block">{c.sub}</span>
-                    <span className="mt-2 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:mt-3 sm:px-2.5 sm:text-[11px]">30-day free trial</span>
-                    {trial && <span className="mt-1.5 block text-[11px] font-bold leading-tight text-brand-navy sm:text-sm">INR {YEARLY_PRICE} per year</span>}
-                    <Link href={trial ? "/download/tender-connect" : demo} className="mt-2 block rounded-full bg-brand-accent px-2 py-2 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
-                      {trial ? "Start Free Trial" : "Request Free Trial"}
-                    </Link>
-                    <Link href={demo} className="mt-1.5 block rounded-full border border-slate-300 bg-white px-2 py-2 text-[11px] font-semibold leading-tight text-brand-navy transition hover:border-slate-400 sm:px-3 sm:text-xs">
-                      Request a Demo
-                    </Link>
-                    {trial && (
-                      <Link href="/request-software?product=tender-connect" className="mt-1.5 block text-[11px] font-semibold text-brand-accent hover:underline sm:text-xs">
-                        Buy annual licence
-                      </Link>
+                    {trial ? (
+                      <>
+                        <span className="mt-2 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-amber-200 sm:mt-3 sm:px-2.5 sm:text-[11px]">Coming soon</span>
+                        <Link href="/products/tender-connect" className="mt-2 block rounded-full border border-slate-300 bg-white px-2 py-2 text-[11px] font-semibold leading-tight text-brand-navy transition hover:border-slate-400 sm:mt-3 sm:px-3 sm:text-xs">
+                          Learn more
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <span className="mt-2 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200 sm:mt-3 sm:px-2.5 sm:text-[11px]">30-day free trial</span>
+                        <Link href={demo} className="mt-2 block rounded-full bg-brand-accent px-2 py-2 text-[11px] font-semibold leading-tight text-white transition hover:bg-brand-accent-light sm:mt-3 sm:px-3 sm:text-xs">
+                          Request Free Trial
+                        </Link>
+                        <Link href={demo} className="mt-1.5 block rounded-full border border-slate-300 bg-white px-2 py-2 text-[11px] font-semibold leading-tight text-brand-navy transition hover:border-slate-400 sm:px-3 sm:text-xs">
+                          Request a Demo
+                        </Link>
+                      </>
                     )}
                   </th>
                 );

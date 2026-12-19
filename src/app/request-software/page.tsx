@@ -1,26 +1,11 @@
 import type { Metadata } from "next";
-import SoftwareRequestForm from "@/components/SoftwareRequestForm";
-import { TRIAL_DAYS } from "@/lib/software";
+import { redirect } from "next/navigation";
+import { TENDER_CONNECT_INFO } from "@/lib/software";
 
-export const metadata: Metadata = {
-  title: "Request the yearly subscription | Bidcore",
-  description: `Request the yearly subscription for the Bidcore Starter Lite programs. Every program starts with a ${TRIAL_DAYS}-day free trial.`,
-  alternates: { canonical: "/request-software" },
-  robots: { index: false, follow: true },
-};
+export const metadata: Metadata = { title: "Tender Connect | Bidcore", robots: { index: false, follow: true } };
 
-export default async function RequestSoftwarePage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
-  const { product } = await searchParams;
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight text-brand-navy sm:text-4xl">Request the yearly subscription</h1>
-      <p className="mt-3 text-slate-600">
-        Every Bidcore program installs on your computer and starts with a {TRIAL_DAYS}-day free trial. When the trial ends the program stops opening until the yearly subscription
-        is added. Tell us about your company and the Bidcore team will send the subscription details and your licence.
-      </p>
-      <div className="mt-8">
-        <SoftwareRequestForm initialProduct={product} />
-      </div>
-    </div>
-  );
+// The desktop licence purchase is paused (see DESKTOP_PAUSED in lib/software.ts): the old "Buy annual licence" link now leads to the Tender Connect information page.
+// The request form (components/SoftwareRequestForm.tsx) and its APIs are kept for a possible future release.
+export default function RequestSoftwarePage() {
+  redirect(TENDER_CONNECT_INFO);
 }

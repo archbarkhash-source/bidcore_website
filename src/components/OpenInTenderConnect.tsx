@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MonitorSmartphone } from "lucide-react";
 import { TENDER_CONNECT_PRODUCT } from "@/lib/app-links";
+import { DESKTOP_PAUSED } from "@/lib/software";
 import { tenderConnectUrl, type TenderConnectTarget } from "@/lib/tender-connect-link";
 
 // "Open in Tender Connect": asks the operating system to open the Tender Connect desktop program on this company or tender (see lib/tender-connect-link.ts).
@@ -26,6 +27,8 @@ export default function OpenInTenderConnect({ target, className, label = "Open i
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
+
+  if (DESKTOP_PAUSED) return null; // the desktop programs are paused: no button that opens an installed program
 
   function open() {
     setMissed(false);

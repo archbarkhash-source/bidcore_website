@@ -3,13 +3,14 @@ import { allow } from "@/lib/rate-limit";
 import { createOrder, razorpayConfigured, razorpayKeyId } from "@/lib/razorpay";
 import { orderRef, rupees, yearlyPrice } from "@/lib/razorpay-core";
 import { requestFor, setOrder } from "@/lib/software-requests";
-import { productOf } from "@/lib/software";
+import { DESKTOP_PAUSED, productOf } from "@/lib/software";
 
 export const dynamic = "force-dynamic";
 
 // Step 2 of "Pay the yearly subscription": for a request the visitor just made (its number AND e-mail), create a Razorpay order for the yearly price and return what the checkout
 // window needs. The amount is set here, never by the browser. 404 while the payment keys are not set up (the request form then works as before).
 export async function POST(req: NextRequest) {
+  if (DESKTOP_PAUSED) return NextResponse.json({ error: "Licence purchase is not available." }, { status: 410 }); // the desktop programs are paused: nothing can be bought or requested
   if (!razorpayConfigured()) return NextResponse.json({ error: "Online payment is not available yet." }, { status: 404 });
   let body: { id?: unknown; email?: unknown };
   try {

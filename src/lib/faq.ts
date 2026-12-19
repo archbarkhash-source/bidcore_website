@@ -40,12 +40,12 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "How do I find suppliers or subcontractors for a package?",
-    a: "In Tender Connect, search the Bidcore directory by trade and location, invite subcontractors and compare their item-wise quotations side by side. To look for contractors directly, use the contractor directory.",
+    a: "Search the contractor directory by trade and location, or have contractors matched to your project. Tender Connect, our web-based tendering platform for inviting subcontractors and comparing their quotations side by side, is coming soon.",
     link: { label: "Find contractors", href: "/contractors" },
   },
   {
     q: "Is browsing free, and what does it cost to use the software?",
-    a: "Browsing tenders and companies is free. Every BidcoreAI product (Tender Connect, Scale, Scale+ and Sync) starts with a 30-day free trial and needs no credit card. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
+    a: "Browsing tenders and companies is free. Scale, Scale+ and Sync start with a 30-day free trial and need no credit card. Tender Connect, our web-based tendering platform, is coming soon. You can see plan details on the Plans page, and request a demo to see the pricing of Starter and Pro.",
     link: { label: "View plans", href: "/pricing" },
   },
   {

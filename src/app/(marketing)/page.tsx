@@ -8,7 +8,7 @@ import { GrowNetworkGraphic, InvitedBidGraphic, LocationMatchGraphic, InviteGrap
 import { BidFormGraphic, BiddersBoardGraphic, OpportunityBoardGraphic, QuotationCompareGraphic } from "@/components/graphics/TenderConnectGraphics";
 import { daysLeft, formatDate } from "@/lib/bidcore-api";
 import { getHomeOpportunities, type HomeOpportunity } from "@/lib/home-opportunities";
-import { BIDCORE_LINKEDIN, TENDER_CONNECT_DEMO, appLoginUrl } from "@/lib/app-links";
+import { BIDCORE_LINKEDIN, appLoginUrl } from "@/lib/app-links";
 
 // The homepage is about the NETWORK, not the software: find opportunities, find contractors, invite and get quotes, join free. The software has its own Products menu.
 // Everything claimed here must be something the site or Tender Connect really does today; no counts, testimonials or sample tenders.
@@ -312,8 +312,8 @@ const FIND_POINTS: { icon: ReactNode; text: string }[] = [
   { icon: <Users />, text: "Build your own contractor network" },
 ];
 
-// What the software and bidcore.in do today: the program sends the invitation through bidcore.in, the contractor answers and bids on an online page opened from
-// the e-mail (6-digit code, no account), and the bids come back to the program's comparison.
+// What Tender Connect is being built to do (the web platform is not open yet): invite through bidcore.in, the contractor answers and bids on an online page opened from
+// the e-mail (6-digit code, no account), and the bids come back to one comparison.
 const QUOTE_STEPS: { label: string; title: string; text: string; graphic: ReactNode }[] = [
   {
     label: "Step 1 · Prepare",
@@ -347,7 +347,7 @@ function TenderConnectQuotes() {
       <div className={WRAP}>
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-400">Tender Connect Software</p>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-400">Tender Connect: coming soon</p>
             <h2 className={`${H2} mt-2 lg:text-5xl`}>
               Find Qualified Contractors <span className="text-orange-400">in Your Project Location</span>
             </h2>
@@ -366,7 +366,7 @@ function TenderConnectQuotes() {
           <LocationMatchGraphic />
         </div>
 
-        <p className="mt-14 border-t border-white/15 pt-10 text-center text-xl font-bold sm:text-2xl">Then Invite, Receive Quotes and Compare Bids</p>
+        <p className="mt-14 border-t border-white/15 pt-10 text-center text-xl font-bold sm:text-2xl">Coming with Tender Connect: Invite, Receive Quotes and Compare Bids</p>
 
         <div className="mt-8 space-y-12 sm:space-y-16">
           {QUOTE_STEPS.map((s, i) => (
@@ -385,17 +385,17 @@ function TenderConnectQuotes() {
           <Link href="/products/tender-connect" className={WHITE}>
             Explore Tender Connect <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link href={TENDER_CONNECT_DEMO} className={ON_DARK}>
-            Request a Demo
+          <Link href="/tenders" className={ON_DARK}>
+            Explore Tenders
           </Link>
         </div>
-        <p className="mt-3 text-center text-sm text-blue-100">30-day free trial per company, no credit card. Then a yearly plan.</p>
+        <p className="mt-3 text-center text-sm text-blue-100">Tender Connect on the web is being built. Browsing tenders and searching contractors are free today.</p>
 
         <div className="mt-14 grid items-center gap-6 rounded-2xl bg-white p-6 text-brand-navy sm:p-10 lg:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">For contractors</p>
             <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Join the Contractor Network. Get Invited to Tenders.</h3>
-            <p className="mt-3 max-w-md text-slate-600">Add your company free, so companies using Tender Connect can find you and invite you to quote.</p>
+            <p className="mt-3 max-w-md text-slate-600">Add your company free, so contractors can find you and invite you to quote.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/add-company" className={PRIMARY}>
                 <UserPlus className="h-4 w-4" /> Add Your Company
@@ -430,7 +430,7 @@ function BuildNetwork() {
         </div>
         <div>
           <h2 className={H2}>Your Network. Your Business. More Opportunities.</h2>
-          <p className="mt-4 max-w-lg text-slate-300">More than a tender list. Join and browse the network free, with no software to install.</p>
+          <p className="mt-4 max-w-lg text-slate-300">More than a tender list. Join and browse the network free.</p>
           <ul className="mt-7 grid grid-cols-2 gap-3">
             {NETWORK_POINTS.map((p) => (
               <li key={p.text} className="rounded-xl border border-white/10 bg-white/5 p-4">
