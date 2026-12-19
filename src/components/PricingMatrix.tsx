@@ -89,9 +89,10 @@ export default function PricingMatrix() {
         <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">Scale+ adds cost estimating to Scale, which is takeoff. Sync includes everything in Scale+ and Tender Connect, and adds tender management, project management and site operations.</p>
       </div>
 
-      {/* Fits a phone screen: narrow columns and smaller type, so no product column is hidden off the edge. */}
+      {/* On a phone the table keeps a readable width and scrolls sideways inside its own card (the page itself never scrolls sideways). */}
+      <p className="mt-6 text-center text-xs text-slate-500 sm:hidden">Swipe the table sideways to compare all four products.</p>
       <div className="mx-auto mt-8 max-w-5xl overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full table-fixed border-collapse text-left">
+        <table className="w-full min-w-[620px] table-fixed border-collapse text-left sm:min-w-0">
           <caption className="sr-only">Features in Tender Connect, Scale, Scale+ and Sync</caption>
           <thead>
             <tr className="align-top">

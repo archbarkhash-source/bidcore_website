@@ -6,7 +6,8 @@ import { Globe } from "lucide-react";
 // Bidcore.in serves India; the BidcoreAI website serves the United States. Choosing the other country goes straight to that site.
 const US_SITE_URL = (process.env.NEXT_PUBLIC_US_SITE_URL ?? "https://www.bidcoreai.com").replace(/\/$/, "");
 
-export default function CountrySwitch({ className = "" }: { className?: string }) {
+// The caller sets the display (default inline-flex): a fixed "inline-flex" here would win over a caller's "hidden" and show the switch on phones.
+export default function CountrySwitch({ className = "inline-flex" }: { className?: string }) {
   const ref = useRef<HTMLSelectElement>(null);
 
   // Coming back with the browser's back button must show this site's own country again, not the one that was just picked.
@@ -19,7 +20,7 @@ export default function CountrySwitch({ className = "" }: { className?: string }
   }, []);
 
   return (
-    <label className={`inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-700 ${className}`} title="Country / region">
+    <label className={`min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-700 ${className}`} title="Country / region">
       <Globe className="h-4 w-4" aria-hidden />
       <select
         ref={ref}

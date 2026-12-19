@@ -107,7 +107,7 @@ export default function Header() {
           />
         </form>
 
-        <div className="ml-auto flex items-center gap-3 lg:gap-4">
+        <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-4">
           {/* Country: IN is this site; choosing US goes to the BidcoreAI website. (The phone menu has its own switcher.) */}
           <CountrySwitch className="hidden sm:inline-flex" />
           <span aria-hidden className="hidden h-5 w-px bg-slate-300 sm:block" />
@@ -162,13 +162,13 @@ export default function Header() {
             Request a Demo
           </Link>
           {session === null && (
-            <Link href="/free-listing" className="whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400">
+            <Link href="/free-listing" className="hidden whitespace-nowrap rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-400 sm:inline-block">
               Free Listing
             </Link>
           )}
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="shrink-0 rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             aria-label="Open menu"
           >
             <Menu className="h-5 w-5" />
