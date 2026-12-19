@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import MailHistory from "@/components/admin/MailHistory";
+import AdminPocs from "@/components/admin/AdminPocs";
 
 // The buttons the admin has on every company profile, on every admin screen: View profile, Edit, Logo & products (green when both are done), Hide / Show, Delete, Verify and
 // Remove from tenders. On a member's own company the admin can view, edit, change its logo and products, verify it and keep it off tenders; hiding and deleting stay with the
@@ -45,6 +46,7 @@ export default function CompanyActions({
   const [verifying, setVerifying] = useState<string | null>(null); // the note, while the admin is giving the badge
   const [local, setLocal] = useState<{ ok: boolean; text: string } | null>(null);
   const [history, setHistory] = useState(false);
+  const [contacts, setContacts] = useState(false);
 
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
@@ -157,7 +159,11 @@ export default function CompanyActions({
         <button className={btn} aria-expanded={history} onClick={() => setHistory((v) => !v)} title="Every e-mail sent to this company and every outreach noted for it">
           Outreach history
         </button>
+        <button className={btn} aria-expanded={contacts} onClick={() => setContacts((v) => !v)} title="The contact persons of this company: add them, or see how a member's are verified">
+          Contact persons
+        </button>
       </div>
+      {contacts && <AdminPocs companyId={c.id} onClose={() => setContacts(false)} />}
       {history && <MailHistory id={c.id} onClose={() => setHistory(false)} />}
       {local && (
         <p role="status" className={`text-xs ${local.ok ? "text-emerald-700" : "text-red-700"}`}>

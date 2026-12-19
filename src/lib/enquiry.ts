@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { ensureTables } from "@/lib/directory";
 import { sendMail } from "@/lib/mail";
 import { rateText } from "@/lib/company-profile-core";
+import { senderPhoneForEnquiry, verificationOn } from "@/lib/contact-verify";
 import { ENQUIRIES_PER_COMPANY_PER_DAY, ENQUIRIES_PER_MEMBER_PER_DAY, ENQUIRIES_PER_PAIR_PER_DAY, enquiryMail, type EnquiryInput } from "@/lib/enquiry-core";
 
 export class EnquiryError extends Error {
@@ -55,7 +56,8 @@ export async function sendEnquiry(userId: string, e: EnquiryInput, siteUrl: stri
       product,
       quantity: e.quantity,
       message: e.message,
-      from: { name: user.name, companyName: user.companyName, email: user.email, phone: user.phone },
+      // the sender's e-mail was verified at sign-up; the mobile is passed on only when the sender verified it (with contact verification on)
+      from: { name: user.name, companyName: user.companyName, email: user.email, phone: await senderPhoneForEnquiry(userId, user.phone) },
     });
     await send({ to, replyTo: user.email, ...mail });
   } catch {
@@ -80,11 +82,20 @@ export interface ReceivedEnquiry {
 export async function receivedEnquiries(companyKey: string): Promise<ReceivedEnquiry[]> {
   try {
     await ensureTables();
-    return await db.$queryRawUnsafe<ReceivedEnquiry[]>(
-      `SELECT q.id, q.product_name, q.quantity, q.message, q.created_at, u.name, u."companyName" AS company, u.email, u.phone
+    const rows = await db.$queryRawUnsafe<(ReceivedEnquiry & { member_id: string | null })[]>(
+      `SELECT q.id, q.member_id, q.product_name, q.quantity, q.message, q.created_at, u.name, u."companyName" AS company, u.email, u.phone
          FROM company_enquiries q LEFT JOIN users u ON u.id = q.member_id
         WHERE q.company_key = $1 ORDER BY q.created_at DESC LIMIT 20`,
       companyKey,
+    );
+    // with contact verification on, a sender's mobile is shown only if the sender verified it
+    const phones = new Map<string, string | null>();
+    return await Promise.all(
+      rows.map(async ({ member_id, ...r }) => {
+        if (!member_id || !verificationOn()) return r;
+        if (!phones.has(member_id)) phones.set(member_id, await senderPhoneForEnquiry(member_id, r.phone));
+        return { ...r, phone: phones.get(member_id) ?? null };
+      }),
     );
   } catch {
     return [];

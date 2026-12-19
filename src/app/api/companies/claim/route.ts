@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { emailMatchesCompany } from "@/lib/company-domain";
 import { getCurrentUser } from "@/lib/current-user";
+import { hasVerifiedContact, verificationOn } from "@/lib/contact-verify";
 
 // Claiming proves ownership by email domain: the member's company email must
 // be on the same domain as the company's website / company email. A successful
@@ -38,6 +39,11 @@ export async function POST(req: NextRequest) {
       },
       { status: 403 },
     );
+  }
+
+  // With contact verification on, the person claiming a company must have a contact of their own (e-mail and mobile) verified first. The contact entered by Bidcore is never taken over.
+  if (verificationOn() && !(await hasVerifiedContact(user.id))) {
+    return NextResponse.json({ error: "Before claiming a company, verify your own e-mail and mobile number under My contacts (/my-contacts).", needsVerification: true, contactsUrl: "/my-contacts" }, { status: 403 });
   }
 
   await db.company.update({

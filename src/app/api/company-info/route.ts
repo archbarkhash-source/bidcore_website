@@ -13,6 +13,7 @@ import { directoryTypeFor, shownContact } from "@/lib/directory-core";
 import { readContactChoice, readMemberContact, saveContactChoice, saveMemberContact } from "@/lib/member-contact";
 import { readMemberIdentifiers, saveMemberIdentifiers } from "@/lib/member-identifiers";
 import { parseMemberIdentifiers } from "@/lib/ni-identity-core";
+import { ensurePrimary, mayPublishCompany, needsPrimaryVerification, ownContactFor, verificationOn } from "@/lib/contact-verify";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export async function GET() {
       listed: true,
     },
     saved: !!saved,
+    contactVerification: verificationOn(),
   });
 }
 
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest) {
     .filter(Boolean);
   if (kind.specialty && !trades.some((t) => t.toLowerCase() === kind.specialty!.toLowerCase())) trades.unshift(kind.specialty);
   trades.splice(15);
-  const listed = body.listed !== false;
+  const wantsListed = body.listed !== false;
   // The point of contact for tender invites. Their e-mail and mobile are the member's own; the e-mail is verified by a one-time code, the mobile is not.
   const contactName = clean(body.contactName, 120) || null;
   const designation = clean(body.designation, 100) || null;
@@ -90,6 +92,13 @@ export async function POST(req: NextRequest) {
   const ids = parseMemberIdentifiers({ cin: body.cin, gstin: body.gstin });   // optional; a value in the wrong format is refused
   if (ids.error) return NextResponse.json({ error: ids.error.message, field: ids.error.field }, { status: 400 });
   if (!companyName) return NextResponse.json({ error: "Enter your company name.", field: "companyName" }, { status: 400 });
+  // A NEW company (saved after contact verification began) needs a named contact with a designation, and is published only once that contact's e-mail and mobile are verified.
+  // Until then it is saved as a draft. A company saved earlier is left as it is.
+  const newCompany = await needsPrimaryVerification(user.id);
+  if (newCompany && !contactName) return NextResponse.json({ error: "Enter the contact person's full name.", field: "contactName" }, { status: 400 });
+  if (newCompany && !designation) return NextResponse.json({ error: "Enter the contact person's designation.", field: "designation" }, { status: 400 });
+  const needsVerification = wantsListed && newCompany && !(await mayPublishCompany(user.id));
+  const listed = wantsListed && !needsVerification;
   if (companyType && !COMPANY_TYPES.includes(companyType as (typeof COMPANY_TYPES)[number]))
     return NextResponse.json({ error: "Choose a company type from the list.", field: "companyType" }, { status: 400 });
   if (country === "IN" && state && !STATES.some((s) => s.name === state)) return NextResponse.json({ error: "Choose a state from the list.", field: "state" }, { status: 400 });
@@ -116,6 +125,7 @@ export async function POST(req: NextRequest) {
   // the company's address (shown on its public page)
   await saveOfficeAddress(`member:${user.id}`, clean(body.address, 300));
   await saveMemberContact(user.id, { contactName, designation, country });
+  if (newCompany && contactName && designation) await ensurePrimary(user.id, contactName, designation);
   await saveMemberIdentifiers(user.id, { cin: ids.cin, gstin: ids.gstin });
   const stored = await readContactChoice(user.id);
   const choice = {
@@ -124,7 +134,8 @@ export async function POST(req: NextRequest) {
     showName: typeof body.showName === "boolean" ? body.showName : stored.showName,
   };
   await saveContactChoice(user.id, choice);
-  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, pincode, ...shownContact({ ...user, contactName, designation }, choice) });
+  const own = await ownContactFor(user, { contactName, designation });   // only what is verified, when this company's contact is verified by code
+  const listedInDirectory = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country, pincode, ...shownContact(own, choice) });
   const slug = await memberDirectorySlug(user.id);
   if (slug) revalidatePath(`/contractor/${slug}`);
   const synced = await pushContractor({
@@ -136,7 +147,7 @@ export async function POST(req: NextRequest) {
     about,
     listed,
   });
-  return NextResponse.json({ ok: true, synced, listedInDirectory, company: saved });
+  return NextResponse.json({ ok: true, synced, listedInDirectory, company: saved, needsVerification, contactsUrl: needsVerification ? "/my-contacts" : undefined });
 }
 
 // Publish the member's saved company to the directory, or take it off. Nothing else about the company changes.
@@ -144,11 +155,12 @@ async function setListed(user: NonNullable<Awaited<ReturnType<typeof currentUser
   const card = await db.memberCompany.findUnique({ where: { userId: user.id } });
   if (!card) return NextResponse.json({ error: "Add your company details first." }, { status: 404 });
   if (listed && !directoryTypeFor(card.companyType)) return NextResponse.json({ error: "Choose a company type first: open Edit details." }, { status: 400 });
+  if (listed && !(await mayPublishCompany(user.id))) return NextResponse.json({ error: "Verify your contact person's e-mail and mobile number first (My contacts), then publish.", needsVerification: true, contactsUrl: "/my-contacts" }, { status: 403 });
   const before = await memberDirectorySlug(user.id);
   await db.memberCompany.update({ where: { userId: user.id }, data: { listed } });
   const { companyName, companyType, city, state, trades, website } = card;
   const person = await readMemberContact(user.id);
-  const own = { ...user, contactName: person?.contactName ?? null, designation: person?.designation ?? null };
+  const own = await ownContactFor(user, { contactName: person?.contactName ?? null, designation: person?.designation ?? null });
   const published = await syncMemberDirectory(user.id, { companyName, companyType, city, state, trades, website, listed, country: person?.country ?? "IN", ...shownContact(own, await readContactChoice(user.id)) });
   const slug = await memberDirectorySlug(user.id);
   if (published !== listed || Boolean(slug) !== listed) return NextResponse.json({ error: "This could not be changed right now. Please try again." }, { status: 503 });
@@ -168,7 +180,7 @@ export async function PATCH(req: NextRequest) {
   const choice = { showPhone: body.showPhone, showEmail: body.showEmail, showName };
   const saved = await saveContactChoice(user.id, choice);
   const person = await readMemberContact(user.id);
-  const own = { ...user, contactName: person?.contactName ?? null, designation: person?.designation ?? null };
+  const own = await ownContactFor(user, { contactName: person?.contactName ?? null, designation: person?.designation ?? null });
   const listing = saved ? await setMemberDirectoryContact(user.id, shownContact(own, choice)) : null;
   if (!listing?.ok) return NextResponse.json({ error: "Your choice could not be saved right now. Please try again." }, { status: 503 });
   if (listing.slug) revalidatePath(`/contractor/${listing.slug}`);

@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { revealDirectoryContact } from "@/lib/directory";
+import { db } from "@/lib/db";
+import { publicContacts, verificationOn } from "@/lib/contact-verify";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
 import { ADMIN_COOKIE_NAME, isAdminCookie } from "@/lib/admin-auth";
 
@@ -17,5 +19,12 @@ export async function GET(req: NextRequest) {
   if (!slug) return NextResponse.json({ error: "slug is required." }, { status: 400 });
 
   const res = await revealDirectoryContact(slug, userId ?? null);
-  return res.ok ? NextResponse.json({ contact: res.contact }) : NextResponse.json({ error: res.message }, { status: res.status });
+  if (!res.ok) return NextResponse.json({ error: res.message }, { status: res.status });
+  // With contact verification on: the company's additional contact persons (only their verified channels, and only with the owner's agreement), and where the contact comes from.
+  let extra: { pocs: unknown[]; origin: string; contactVerified: boolean } | null = null;
+  if (verificationOn()) {
+    const key = (await db.$queryRawUnsafe<{ key: string }[]>(`SELECT key FROM directory_companies WHERE slug = $1 LIMIT 1`, slug).catch(() => []))[0]?.key;
+    if (key) extra = await publicContacts(key);
+  }
+  return NextResponse.json({ contact: res.contact, ...(extra ?? {}) });
 }

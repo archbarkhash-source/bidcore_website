@@ -65,7 +65,7 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
   const [cooldown, setCooldown] = useState(0); // seconds until another code can be asked for
   const [error, setError] = useState("");
   const [field, setField] = useState("");
-  const [done, setDone] = useState<null | { listedInDirectory: boolean; logoFailed?: boolean; coverFailed?: boolean }>(null);
+  const [done, setDone] = useState<null | { listedInDirectory: boolean; needsVerification?: boolean; logoFailed?: boolean; coverFailed?: boolean }>(null);
   const [cover, setCover] = useState(""); // a newly chosen cover picture (the wide banner), sent after the company is saved
   const [savedCover, setSavedCover] = useState<string | null>(null);
   const [coverError, setCoverError] = useState("");
@@ -190,11 +190,11 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
         coverFailed = true;
       }
     }
-    setDone({ listedInDirectory: !!json.listedInDirectory, logoFailed, coverFailed });
-    const saved = json.listedInDirectory ? "Company added to the Bidcore directory." : "Company details saved.";
+    setDone({ listedInDirectory: !!json.listedInDirectory, needsVerification: !!json.needsVerification, logoFailed, coverFailed });
+    const saved = json.needsVerification ? "Draft saved. Verify your contact to publish." : json.listedInDirectory ? "Company added to the Bidcore directory." : "Company details saved.";
     showToast(verifiedHere.current ? `Sign-up successful! ${saved}` : saved);
     // A company added for the first time goes straight on to step 2 (About Us) and the steps after it, each with Skip and Exit. A failed picture keeps this page so the message is read.
-    if (!hadCompany.current && !logoFailed && !coverFailed) router.push(setupHref("about", continueTo));
+    if (!hadCompany.current && !logoFailed && !coverFailed && !json.needsVerification) router.push(setupHref("about", continueTo));
   }
 
   async function requestCode() {
@@ -282,11 +282,25 @@ export default function AddCompanyForm({ continueTo }: { continueTo?: string }) 
             ? `${card.companyName || "Your company"} is now listed under Find Contractors on Bidcore.in. ${show.showPhone && show.showEmail ? "Signed-in members can see your phone and email." : show.showPhone ? "Signed-in members can see your phone; your email is hidden." : show.showEmail ? "Signed-in members can see your email; your phone is hidden." : "Your phone and email are hidden."}`
             : `${card.companyName || "Your company"} is saved. It is not shown in Find Contractors, either because you chose not to list it or because the directory could not be updated; save again to retry.`}
         </p>
+        {done.needsVerification && (
+          <p className="mt-2 text-sm font-medium text-amber-900">
+            Your company is saved as a draft. To publish it, verify the e-mail and the mobile number of your contact person under{" "}
+            <Link href="/my-contacts" className="underline">
+              My contacts
+            </Link>
+            .
+          </p>
+        )}
         {done.coverFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your cover picture could not be saved. Add it again on My Company, under Basic details.</p>}
         {done.logoFailed && <p className="mt-2 text-sm font-medium text-amber-800">Your logo could not be saved. Add it again on My Company, under Basic details.</p>}
         <p className="mt-2 text-sm text-emerald-700">Step 1 of 8 is done. Next, on My Company: About Us, Projects, Business, Services, Areas and Credentials, one step at a time.</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={setupHref("about", continueTo)} className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+          {done.needsVerification && (
+            <Link href="/my-contacts" className="rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light">
+              Verify my contact
+            </Link>
+          )}
+          <Link href={setupHref("about", continueTo)} className={done.needsVerification ? "px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-brand-accent" : "rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-accent-light"}>
             Next: About Us
           </Link>
           {continueTo && (

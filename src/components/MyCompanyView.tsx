@@ -19,10 +19,11 @@ export interface MyCompanyProps {
   step?: ProfileStepKey; // the profile step to open (from ?step=)
   guided?: boolean; // the set-up right after adding a company (?setup=1): Skip and Exit on every step
   continueTo?: string; // where Exit and Finish lead when the member came from another page
+  contactsOn?: boolean; // contact verification is switched on: show the link to My contacts
 }
 
 // The My Company page: the saved details and contact switches, with the profile's status beside them (above them on a phone).
-export default function MyCompanyView({ company, contact, user, choice, slug, enquiries, step = "basic", guided = false, continueTo }: MyCompanyProps) {
+export default function MyCompanyView({ company, contact, user, choice, slug, enquiries, step = "basic", guided = false, continueTo, contactsOn = false }: MyCompanyProps) {
   const { items, percent } = profileStatus(company, contact, Boolean(slug));
   const rows = [
     ["Company type", company.companyType],
@@ -78,6 +79,13 @@ export default function MyCompanyView({ company, contact, user, choice, slug, en
 
         <div>
           <ReceivedEnquiries enquiries={enquiries} listed={Boolean(slug)} />
+
+          {contactsOn && (
+            <Link href="/my-contacts" className="mt-4 block rounded-lg border border-slate-200 bg-white p-5 hover:border-brand-navy">
+              <h2 className="text-sm font-semibold text-slate-900">My contacts</h2>
+              <p className="mt-1 text-xs text-slate-500">Add the people buyers can reach, and verify each e-mail address and mobile number. Only verified details are shown.</p>
+            </Link>
+          )}
 
           {user && <ContactChoiceForm person={[contact?.contactName, contact?.designation].filter(Boolean).join(", ")} phone={user.phone} email={user.email} initial={choice} />}
 

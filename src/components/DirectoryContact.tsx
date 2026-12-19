@@ -12,6 +12,14 @@ export interface MaskedContact {
   person?: boolean;
 }
 
+interface ExtraPoc {
+  name: string | null;
+  designation: string | null;
+  department: string | null;
+  email: string | null;
+  mobile: string | null;
+}
+
 interface RealContact extends MaskedContact {
   website: string | null;
   contactName?: string | null;
@@ -24,6 +32,7 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
   const { user: session, admin } = useSessionInfo();
   const signedIn = Boolean(session) || admin; // the signed-in website admin sees the contact like a signed-in member
   const [opened, setOpened] = useState<RealContact | null>(null);
+  const [more, setMore] = useState<{ pocs: ExtraPoc[]; origin: string; contactVerified: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -36,7 +45,10 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
         if (cancelled) return;
-        if (res.ok) setOpened(body.contact);
+        if (res.ok) {
+          setOpened(body.contact);
+          if (Array.isArray(body.pocs)) setMore({ pocs: body.pocs, origin: body.origin, contactVerified: Boolean(body.contactVerified) });
+        }
         else setError(body.error ?? unavailable);
       })
       .catch(() => !cancelled && setError(unavailable));
@@ -79,6 +91,32 @@ export default function DirectoryContact({ slug, masked }: { slug: string; maske
           </li>
         )}
       </ul>
+
+      {real && more?.contactVerified && <p className="mt-3 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Contact Verified</p>}
+      {real && more && more.origin === "admin" && <p className="mt-3 text-xs text-slate-500">Contact details added by Bidcore.</p>}
+      {real && more && more.pocs.length > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Other contacts</h3>
+          <ul className="mt-2 space-y-3 text-sm text-slate-700">
+            {more.pocs.map((p, i) => (
+              <li key={i}>
+                <p className="font-medium text-slate-900">{[p.name, p.designation].filter(Boolean).join(", ")}</p>
+                {p.department && <p className="text-xs text-slate-500">{p.department}</p>}
+                {p.mobile && (
+                  <p>
+                    <a href={`tel:${p.mobile.replace(/\s/g, "")}`} className="hover:text-brand-accent">{p.mobile}</a>
+                  </p>
+                )}
+                {p.email && (
+                  <p>
+                    <a href={`mailto:${p.email}`} className="break-all hover:text-brand-accent">{p.email}</a>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {!real && session === null && !admin && (
         <div className="mt-4 rounded-md bg-slate-50 p-3 text-sm text-slate-600">

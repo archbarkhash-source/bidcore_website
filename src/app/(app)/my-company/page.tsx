@@ -7,6 +7,7 @@ import { receivedEnquiries } from "@/lib/enquiry";
 import { readContactChoice, readMemberContact } from "@/lib/member-contact";
 import { isProfileStep, safeContinue } from "@/lib/profile-steps";
 import { SESSION_COOKIE, readSessionUserId } from "@/lib/session";
+import { verificationOn } from "@/lib/contact-verify";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function MyCompanyPage({ searchParams }: { searchParams: Pr
       step={isProfileStep(step) ? step : undefined}
       guided={setup === "1"}
       continueTo={safeContinue(rawContinue)}
+      contactsOn={verificationOn()}
     />
   );
 }

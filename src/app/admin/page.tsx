@@ -16,6 +16,7 @@ const SECTIONS = [
   { href: "/admin/companies", icon: Building2, title: "Companies and suppliers", text: "Add companies, their logo, keywords, business details, products and rates. Hide a listing." },
   { href: "/admin/profiles", icon: ClipboardCheck, title: "Profile completion", text: "See each company's profile completion %, e-mail companies to finish their profile, and invite new companies to Tender Connect." },
   { href: "/admin/verification", icon: BadgeCheck, title: "Company verification", text: "Check a company's details and give it the Verified badge, or take the badge away." },
+  { href: "/admin/contact-verification", icon: BadgeCheck, title: "Contact verification", text: "Usage of the free e-mail and WhatsApp checks, mobile numbers waiting for a check by phone, and the latest verification activity." },
   { href: "/admin/reviews", icon: Star, title: "Reviews", text: "Read the star ratings and comments members give companies, hide a review that is abusive or not genuine, or delete it." },
   { href: "/admin/tender-connect-users", icon: Users, title: "Tender Connect users", text: "See every company using Tender Connect, a free trial included, and link it to its company profile for the badge." },
   { href: "/admin/awards", icon: Trophy, title: "Tender award results", text: "Publish who won a government tender and for how much, so contractors can see real award values and winners." },
