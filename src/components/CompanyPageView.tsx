@@ -95,7 +95,7 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
       {/* The cover picture; without one, a plain band so the page keeps its shape. */}
       <CoverSlideshow images={c.cover_ids.map((id) => imageUrl(id)!).filter(Boolean)} alt={`${c.name} cover`} className="mt-4 h-40 rounded-xl sm:h-64" />
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div>
           <div className="flex items-start gap-4">
             {logo ? (
