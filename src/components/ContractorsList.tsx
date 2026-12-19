@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { MapPin, Search } from "lucide-react";
 import ContractorCards from "@/components/ContractorCards";
+import DirectoryBrowse from "@/components/DirectoryBrowse";
 import FilterSection from "@/components/FilterSection";
 import LocationBand from "@/components/LocationBand";
 import TickList from "@/components/TickList";
@@ -104,6 +105,9 @@ export default async function ContractorsList({
         heading={heading}
         intro={intro}
       />
+
+      {/* every state, city, trade and kind of business with a listed company, one click from the list (and followable links for search engines) */}
+      <DirectoryBrowse state={f.state} city={f.city} q={f.q} />
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="space-y-6 text-slate-700">

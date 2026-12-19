@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { FACETS, FACET_SLUGS, RESERVED_SEGMENTS, facetForPhrase, facetInQuery, facetOf, facetOfType, facetsOfTerms, normTerm, termIn } from "../src/lib/seo-facets";
 import { STATE_DEFS, citySegment, geoOf, knownCitiesOf } from "../src/lib/seo-geo";
-import { allPages, buildIndex, countOf, duplicateMeta, pathOf, resolve, sitemapPaths, textOf, treatmentOf, type FacetRow, type TypeRow } from "../src/lib/seo-directory-core";
+import { allPages, buildIndex, countOf, duplicateMeta, resolve, sitemapPaths, textOf, treatmentOf, type FacetRow, type TypeRow } from "../src/lib/seo-directory-core";
 
 const typeFacet = (t: string) => facetOfType(t)?.slug ?? null;
 
@@ -197,4 +197,22 @@ test("every page has its own title and description, and they say the real number
   assert.equal(nat.title, "Civil Contractors in India | Bidcore");
   assert.equal(textOf(idx, { kind: "state", state: tn }, 2).title, "Contractors in Tamil Nadu - Page 2 | Bidcore");
   assert.equal(countOf(idx, { kind: "city-facet", state: tn, city: ch, facet: civil }), 4);
+});
+
+test("pages appear by themselves as companies are listed: a new city and a new trade need no page to be made", () => {
+  const before = sitemapPaths(allPages(idx));
+  assert.ok(!before.includes("/contractors/kerala"));
+  assert.ok(!before.includes("/contractors/kerala/kochi"));
+  // two Kochi companies: the pages exist for visitors but are kept out of the sitemap
+  const t2: TypeRow[] = [...types, { state: "kerala", city: "kochi", type: "General Contractor", n: 2, v: 0 }];
+  const f2: FacetRow[] = [...facets, { state: "kerala", city: "kochi", facet: "plumbing-contractors", n: 2, v: 0 }];
+  const two = sitemapPaths(allPages(buildIndex(t2, f2, typeFacet)));
+  assert.ok(!two.includes("/contractors/kerala"));
+  // the third one makes the state, the city and the trade pages eligible
+  const t3: TypeRow[] = [...types, { state: "kerala", city: "kochi", type: "General Contractor", n: 3, v: 0 }];
+  const f3: FacetRow[] = [...facets, { state: "kerala", city: "kochi", facet: "plumbing-contractors", n: 3, v: 0 }];
+  const three = sitemapPaths(allPages(buildIndex(t3, f3, typeFacet)));
+  for (const p of ["/contractors/kerala", "/contractors/kerala/kochi", "/contractors/kerala/plumbing-contractors", "/contractors/kerala/kochi/plumbing-contractors", "/contractors/trade/plumbing-contractors"]) assert.ok(three.includes(p), p);
+  assert.ok(three.length > before.length);
+  for (const p of before) assert.ok(three.includes(p), `${p} is still there`);
 });

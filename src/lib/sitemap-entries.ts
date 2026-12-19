@@ -1,4 +1,5 @@
-import type { MetadataRoute } from "next";
+import "server-only";
+import { chunkEntries, perFile, type SitemapEntry } from "@/lib/sitemap-core";
 import { SITE_URL } from "@/lib/bidcore-api";
 import { getTenderSitemap } from "@/lib/site-tenders";
 import { CONTRACTOR_CATEGORIES } from "@/lib/contractor-categories";
@@ -11,14 +12,13 @@ import { awardsSitemap } from "@/lib/awards";
 import { loadSeo } from "@/lib/seo-directory";
 import { sitemapPaths } from "@/lib/seo-directory-core";
 
-export const revalidate = 3600;
-
+// Every address of the sitemap (the files are cut from this list: sitemap-core.ts, app/sitemap.xml, app/sitemaps).
 // Only approved public content that answers 200 itself: the landing page, products and solutions, every PUBLISHED public tender, the contractor directory (each LISTED
 // company's page), and listed professionals and equipment. Drafts, withdrawn / private tenders, unlisted profiles, forms, sign-in, the
 // invitation portal, dashboards, the not-yet-public /software page and pages that only redirect elsewhere (/states, /cities ...) are never listed.
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
   const now = new Date();
-  const pages: MetadataRoute.Sitemap = [
+  const pages: SitemapEntry[] = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/tenders`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: `${SITE_URL}/products`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
@@ -71,4 +71,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   return pages;
+}
+
+/** How big the whole sitemap is: the addresses, and the files they are cut into (one until it passes the limit). */
+export async function sitemapStats(): Promise<{ urls: number; files: number; perFile: number }> {
+  const all = await buildSitemapEntries();
+  return { urls: all.length, files: chunkEntries(all, perFile()).length, perFile: perFile() };
 }

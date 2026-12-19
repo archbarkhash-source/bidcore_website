@@ -8,6 +8,9 @@ import AdminTabs from "@/components/admin/AdminTabs";
 import { FACETS } from "@/lib/seo-facets";
 import { loadSeo, unmappedTerms } from "@/lib/seo-directory";
 import { MIN_INDEXED, duplicateMeta, sitemapPaths } from "@/lib/seo-directory-core";
+import { sitemapStats } from "@/lib/sitemap-entries";
+import { searchConsoleState } from "@/lib/search-console";
+import type { Row, Totals } from "@/lib/search-console-core";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "SEO pages", robots: { index: false, follow: false } };
@@ -38,6 +41,7 @@ export default async function AdminSeoPage() {
 async function Report() {
   const { index, pages } = await loadSeo();
   const unmapped = await unmappedTerms(40);
+  const [whole, gsc] = await Promise.all([sitemapStats().catch(() => null), searchConsoleState()]);
   const own = pages;
   const eligible = own.filter((p) => p.treatment === "index");
   const thin = own.filter((p) => p.treatment === "thin");
@@ -77,18 +81,21 @@ async function Report() {
       </div>
 
       <section className={card}>
-        <h2 className="text-lg font-semibold text-slate-900">Sitemap and Search Console</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Sitemap</h2>
         <ul className="mt-2 space-y-1 text-sm text-slate-700">
           <li>
-            Sitemap: <a className="font-medium underline underline-offset-2" href="/sitemap.xml" target="_blank" rel="noreferrer">/sitemap.xml</a>. It is made from the directory when a search engine asks (refreshed hourly) and lists {sitemap.length} directory pages from this
-            report, each with its own address as the canonical one. A sitemap file is limited to 50,000 addresses; the company pages will need it split once the directory is that large.
+            <a className="font-medium underline underline-offset-2" href="/sitemap.xml" target="_blank" rel="noreferrer">/sitemap.xml</a>
+            {whole ? <> lists {whole.urls.toLocaleString("en-IN")} addresses in {whole.files} {whole.files === 1 ? "file" : "files"}, {sitemap.length} of them directory pages from this report.</> : <> lists {sitemap.length} directory pages from this report.</>}
           </li>
           <li>
-            Search Console: <b>not connected</b>. Submitting the sitemap there is done by you in Google Search Console (Sitemaps, add <code>https://www.bidcore.in/sitemap.xml</code>). Impressions and clicks can be shown here only after Bidcore is given read access to the
-            Search Console API; nothing is read from Google today.
+            It is made from the directory itself and refreshed hourly: a place or trade that gets its third listed company is added by itself, with no page to make. A file holds at most {whole ? whole.perFile.toLocaleString("en-IN") : "40,000"} addresses (the search
+            engines&apos; limit is 50,000); past that <code>/sitemap.xml</code> becomes an index of <code>/sitemaps/1.xml</code>, <code>/sitemaps/2.xml</code> and so on, without any change to what is submitted.
           </li>
+          <li>To submit it: Google Search Console, Sitemaps, add <code>sitemap.xml</code> (see docs/search-console-setup.md).</li>
         </ul>
       </section>
+
+      <SearchConsole state={gsc} />
 
       <section className={card}>
         <h2 className="text-lg font-semibold text-slate-900">State-wise coverage</h2>
@@ -189,5 +196,53 @@ async function Report() {
         <p className="mt-2 text-sm text-slate-800">{unmapped.length ? unmapped.map((u) => `${u.term} (${u.n})`).join(" · ") : "Every word on a profile is matched."}</p>
       </section>
     </div>
+  );
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+const n0 = (x: number) => Math.round(x).toLocaleString("en-IN");
+const tiles = (t: Totals) => (
+  <div className="grid gap-3 sm:grid-cols-4">
+    {([["Clicks", n0(t.clicks)], ["Impressions", n0(t.impressions)], ["Click rate", pct(t.ctr)], ["Average position", t.position ? t.position.toFixed(1) : "-"]] as const).map(([l, v]) => (
+      <div key={l} className="rounded-md border border-slate-200 p-3"><p className="text-xs font-medium text-slate-500">{l}</p><p className="mt-1 text-xl font-semibold text-slate-900">{v}</p></div>
+    ))}
+  </div>
+);
+const rowsTable = (title: string, rows: Row[], strip?: string) => (
+  <div className="mt-4 overflow-x-auto">
+    <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+    {rows.length === 0 ? <p className="mt-1 text-sm text-slate-500">Nothing yet.</p> : (
+      <table className="mt-1 min-w-full">
+        <thead><tr><th className={th}>{title.includes("queries") ? "Search" : "Page"}</th><th className={th}>Clicks</th><th className={th}>Impressions</th><th className={th}>Position</th></tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((r) => <tr key={r.name}><td className={`${td} break-all`}>{strip ? r.name.replace(strip, "") || "/" : r.name}</td><td className={td}>{n0(r.clicks)}</td><td className={td}>{n0(r.impressions)}</td><td className={td}>{r.position.toFixed(1)}</td></tr>)}
+        </tbody>
+      </table>
+    )}
+  </div>
+);
+
+function SearchConsole({ state }: { state: Awaited<ReturnType<typeof searchConsoleState>> }) {
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold text-slate-900">Search Console</h2>
+      {state.status === "off" && (
+        <p className="mt-2 text-sm text-slate-700">
+          <b>Not connected.</b> Clicks and impressions appear here once a free Google service account has read access to the Search Console property (setup in docs/search-console-setup.md: two settings, <code>GSC_SERVICE_ACCOUNT</code> and <code>GSC_SITE_URL</code>). Nothing is read from Google until then.
+        </p>
+      )}
+      {state.status === "error" && <p className="mt-2 text-sm text-red-700">Connected, but Search Console could not be read: {state.message}</p>}
+      {state.status === "ok" && (
+        <>
+          <p className="mt-1 text-xs text-slate-500">{state.data.site}, {state.data.from} to {state.data.to} (Google&apos;s figures run about two days behind). Refreshed hourly.</p>
+          <h3 className="mt-3 text-sm font-semibold text-slate-900">Directory pages (/contractors/...)</h3>
+          <div className="mt-1">{tiles(state.data.directory)}</div>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">Whole site</h3>
+          <div className="mt-1">{tiles(state.data.all)}</div>
+          {rowsTable("Best directory pages", state.data.pages, state.data.site.startsWith("http") ? state.data.site.replace(/\/$/, "") : undefined)}
+          {rowsTable("Best search queries", state.data.queries)}
+        </>
+      )}
+    </section>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import ContractorsList, { type SP } from "@/components/ContractorsList";
-import DirectoryBrowse from "@/components/DirectoryBrowse";
 
 export const dynamic = "force-dynamic"; // signed-in members get real contacts: never cache
 
@@ -16,12 +15,5 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 export default async function ContractorsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const searched = Object.values(sp).some((v) => (Array.isArray(v) ? v.length : Boolean(v)));
-  return (
-    <>
-      <ContractorsList sp={sp} />
-      {!searched && <DirectoryBrowse />}
-    </>
-  );
+  return <ContractorsList sp={await searchParams} />;
 }
