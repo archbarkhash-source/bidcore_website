@@ -16,6 +16,9 @@ export interface CompanyInput {
   address: string | null;
   contact_name: string | null;
   designation: string | null;
+  /** keep the contact e-mail / phone off the directory pages (the admin's switch); the details stay on file */
+  hide_email: boolean;
+  hide_phone: boolean;
 }
 
 /** How the company was checked, as the admin wrote it: needed to give the Verified badge (3 to 300 characters). */
@@ -74,6 +77,8 @@ export function parseCompanyInput(b: Record<string, unknown>): ParsedCompany {
       address,
       contact_name: contactName,
       designation: contactName ? text(b.designation, 100) : null,
+      hide_email: b.hide_email === true,
+      hide_phone: b.hide_phone === true,
     },
   };
 }

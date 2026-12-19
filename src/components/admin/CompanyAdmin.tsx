@@ -32,6 +32,8 @@ interface Company {
   address: string | null;
   contact_name: string | null;
   designation: string | null;
+  hide_email?: boolean;
+  hide_phone?: boolean;
   listed: boolean;
   member: boolean;
   tender_hidden: boolean;
@@ -46,10 +48,11 @@ interface Company {
   products?: number;
 }
 
-const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "" };
+const EMPTY = { name: "", type: "", city: "", state: "", pincode: "", country: "India", trades: "", website: "", contact_name: "", designation: "", email: "", phone: "", address: "", hide_email: false, hide_phone: false };
 type Form = typeof EMPTY;
+type TextKey = Exclude<keyof Form, "hide_email" | "hide_phone">;
 
-const FIELDS: [keyof Form, string, number, string?][] = [
+const FIELDS: [TextKey, string, number, string?][] = [
   ["city", "City *", 120],
   ["pincode", "PIN code", 6, "400001"],
   ["website", "Website", 300, "www.company.in"],
@@ -255,6 +258,8 @@ export default function CompanyAdmin() {
       email: c.email ?? "",
       phone: c.phone ?? "",
       address: c.address ?? "",
+      hide_email: Boolean(c.hide_email),
+      hide_phone: Boolean(c.hide_phone),
     });
     setSlides([]);
     setRemovedSlides([]);
@@ -272,7 +277,8 @@ export default function CompanyAdmin() {
     if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: TextKey, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const setHide = (k: "hide_email" | "hide_phone", v: boolean) => setForm((f) => ({ ...f, [k]: v }));
   const bad = (f: string) => (msg && !msg.ok && msg.field === f ? " border-red-400" : "");
 
   return (
@@ -450,6 +456,18 @@ export default function CompanyAdmin() {
               <input className={input + bad(key)} value={form[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} placeholder={placeholder} required={key === "city" || key === "email" || key === "phone"} />
             </label>
           ))}
+          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
+            <p className="text-sm font-medium text-slate-700">Show on the directory</p>
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+              {([["hide_email", "Contact e-mail"], ["hide_phone", "Contact phone number"]] as const).map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2 text-sm text-slate-800">
+                  <input type="checkbox" role="switch" checked={!form[k]} onChange={(e) => setHide(k, !e.target.checked)} />
+                  {label}: <b>{form[k] ? "hidden" : "shown"}</b>
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">A hidden e-mail or phone is not shown on the company page, to members or on tenders published under the company&apos;s name; it stays on file here, and enquiries still reach the e-mail.</p>
+          </div>
           <div className="sm:col-span-2">
             <TradePicker value={form.trades} onChange={(v) => set("trades", v)} companyType={typeLabel(form.type)} />
           </div>
@@ -458,7 +476,7 @@ export default function CompanyAdmin() {
             <textarea className={input + bad("address")} required rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={400} />
           </label>
         </div>
-        <p className="mt-2 text-xs text-slate-500">In the directory, signed-in members see the contact in full and visitors a masked part. On tenders published under this company&apos;s name, everyone sees it. Add contact details only when the company publishes them or agreed.</p>
+        <p className="mt-2 text-xs text-slate-500">In the directory, signed-in members see the contact in full and visitors a masked part. On tenders published under this company&apos;s name, everyone sees it unless you hide that e-mail or phone above. Add contact details only when the company publishes them or agreed.</p>
         {msg && (
           <p role="status" className={`mt-3 rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
             {msg.text}

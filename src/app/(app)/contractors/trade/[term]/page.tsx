@@ -1,51 +1,33 @@
-import { notFound } from "next/navigation";
-import SeoListingPage, { type LinkGroup } from "@/components/SeoListingPage";
-import { listDirectory } from "@/lib/directory";
-import { loadListing, listingMetadata } from "@/lib/seo-listing";
-import { MIN_INDEXED, cityPath, headline, isIndexable, pageText, tradePath } from "@/lib/seo-listing-core";
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
+import SeoDirectoryPage, { seoMetadata } from "@/components/SeoDirectoryPage";
+import { facetForOldTerm } from "@/lib/seo-facets";
+import { loadIndex } from "@/lib/seo-directory";
+import { resolve } from "@/lib/seo-directory-core";
 
-// One trade or kind of work over the whole country: /contractors/trade/infrastructure. Specialty trades (flooring, waterproofing ...) keep their own pages under /specialty-contractors.
+// A trade across India: /contractors/trade/civil-contractors. An address from the earlier pages (/contractors/trade/highways) that means one trade goes to that trade's page.
 export const revalidate = 600;
 
 type P = { params: Promise<{ term: string }> };
 
-async function load(params: P["params"]) {
-  const { term } = await params;
-  const { terms, places } = await loadListing();
-  const t = terms.find((x) => x.slug === term);
-  return t ? { t, places } : null;
-}
+const oldWord = (term: string) => facetForOldTerm(term.replace(/-/g, " "));
 
-export async function generateMetadata({ params }: P) {
-  const x = await load(params);
-  if (!x) return { title: "Contractors | Bidcore", robots: { index: false, follow: false } };
-  const noun = `${headline(x.t.label)} Companies`;
-  return listingMetadata(pageText({ where: "India", noun, total: x.t.n, verified: null, types: [], terms: [] }, "trade"), tradePath(x.t.slug), isIndexable(x.t.n));
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const idx = await loadIndex();
+  const r = resolve(idx, ["trade", (await params).term]);
+  if (!r || "redirect" in r) return { title: "Contractors | Bidcore", robots: { index: false, follow: false } };
+  return seoMetadata(idx, r.found.spec, 1);
 }
 
 export default async function TradePage({ params }: P) {
-  const x = await load(params);
-  if (!x) notFound();
-  const { t, places } = x;
-  const noun = `${headline(t.label)} Companies`;
-  const res = await listDirectory({ trades: [t.label], page: 1, page_size: 24 }, false);
-  const data = res.ok ? res.data : null;
-  const total = data?.total ?? t.n;
-  const cities = places.flatMap((c) => { const k = c.terms.find((y) => y.slug === t.slug); return k ? [{ c, n: k.n }] : []; }).sort((a, b) => b.n - a.n);
-  const groups: LinkGroup[] = [
-    { title: `${headline(t.label)} companies by city`, links: cities.slice(0, 30).map(({ c, n }) => ({ href: n >= MIN_INDEXED ? cityPath(c.slug, t.slug) : cityPath(c.slug), label: `${headline(t.label)} in ${c.city}`, n })) },
-    { title: "Explore", links: [{ href: "/specialty-contractors", label: "Specialty contractors by trade" }, { href: "/contractors", label: "All contractors" }] },
-  ];
-  return (
-    <SeoListingPage
-      crumbs={[{ name: "Home", path: "/" }, { name: "Contractors", path: "/contractors" }, { name: noun, path: tradePath(t.slug) }]}
-      path={tradePath(t.slug)}
-      text={pageText({ where: "India", noun, total, verified: null, types: [], terms: [] }, "trade")}
-      items={data?.items ?? []}
-      total={total}
-      browseHref={`/contractors?${new URLSearchParams({ trade: t.label })}`}
-      groups={groups}
-      listed={`${total} ${noun} in India`}
-    />
-  );
+  const term = (await params).term;
+  const idx = await loadIndex();
+  const r = resolve(idx, ["trade", term]);
+  if (!r) {
+    const f = oldWord(term);
+    if (f && f.slug !== term) permanentRedirect(f.kind === "type" ? `/contractors/${f.slug}` : (idx.national.byFacet.get(f.slug) ?? 0) > 0 ? `/contractors/trade/${f.slug}` : "/contractors/trade");
+    notFound();
+  }
+  if ("redirect" in r) permanentRedirect(r.redirect);
+  return <SeoDirectoryPage spec={r.found.spec} page={1} />;
 }

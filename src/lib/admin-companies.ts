@@ -15,7 +15,7 @@ type Row = CompanyInput & { id: number; key: string; slug: string; listed: boole
 
 export type AdminCompany = Omit<Row, "key"> & { member: boolean; completion?: number; missing?: string[]; tips?: Tip[]; logo?: boolean; products?: number; askedAt?: string | null; askedTimes?: number };
 
-const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, listed, tender_hidden, (admin_verified_at IS NOT NULL) AS verified, admin_verified_note AS verified_note";
+const COLS = "id, key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, hide_email, hide_phone, listed, tender_hidden, (admin_verified_at IS NOT NULL) AS verified, admin_verified_note AS verified_note";
 
 const toAdmin = ({ key, ...r }: Row): AdminCompany => ({ ...r, trades: r.trades ?? [], member: key.startsWith("member:") });
 
@@ -71,7 +71,7 @@ async function ownRecord(id: number): Promise<Row> {
   return r;
 }
 
-const values = (c: CompanyInput) => [c.name, c.type, c.city, c.state, c.pincode, c.country, c.trades, c.website, c.email, c.phone, c.address, c.contact_name, c.designation];
+const values = (c: CompanyInput) => [c.name, c.type, c.city, c.state, c.pincode, c.country, c.trades, c.website, c.email, c.phone, c.address, c.contact_name, c.designation, c.hide_email, c.hide_phone];
 
 /** The company whose logo, keywords, products and projects the admin may edit: any, a member's own included (the change log records it). */
 export async function companyForProfile(id: number): Promise<{ id: number; key: string; slug: string; name: string }> {
@@ -89,8 +89,8 @@ export async function createCompany(c: CompanyInput, admin: string): Promise<Adm
   let slug = `${slugify(c.name)}-${slugify(c.city)}`;
   if ((await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM directory_companies WHERE slug = $1`, slug)).length) slug = `${slug}-${randomUUID().slice(0, 4)}`;
   const rows = await db.$queryRawUnsafe<Row[]>(
-    `INSERT INTO directory_companies (key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, verified_on)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13, $14, $15, CURRENT_DATE) RETURNING ${COLS}`,
+    `INSERT INTO directory_companies (key, slug, name, type, city, state, pincode, country, trades, website, email, phone, address, contact_name, designation, hide_email, hide_phone, verified_on)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_DATE) RETURNING ${COLS}`,
     key,
     slug,
     ...values(c),
@@ -105,7 +105,7 @@ export async function updateCompany(id: number, c: CompanyInput, admin: string):
   const before = await get(id);
   const rows = await db.$queryRawUnsafe<Row[]>(
     `UPDATE directory_companies SET name = $2, type = $3, city = $4, state = $5, pincode = $6, country = $7, trades = $8::text[], website = $9, email = $10, phone = $11, address = $12,
-       contact_name = $13, designation = $14, verified_on = CURRENT_DATE, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
+       contact_name = $13, designation = $14, hide_email = $15, hide_phone = $16, verified_on = CURRENT_DATE, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
     id,
     ...values(c),
   );

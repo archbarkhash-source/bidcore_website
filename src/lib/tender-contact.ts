@@ -23,7 +23,7 @@ export async function getTenderContact(slug: string, anyStatus = false): Promise
       try {
         await ensureTables();
         candidates = await db.$queryRawUnsafe<CompanyCandidate[]>(
-          `SELECT slug, name, type, city, website, contact_name, designation, email, phone, tender_hidden FROM directory_companies
+          `SELECT slug, name, type, city, website, contact_name, designation, (CASE WHEN hide_email THEN NULL ELSE email END) AS email, (CASE WHEN hide_phone THEN NULL ELSE phone END) AS phone, tender_hidden FROM directory_companies
              WHERE listed = TRUE AND regexp_replace(LOWER(name), '[^[:alnum:]]+', '', 'g') = $1 LIMIT 5`,
           normaliseName(t.organization),
         );

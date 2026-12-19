@@ -7,11 +7,9 @@ import { SOLUTIONS } from "@/lib/solutions";
 import { GUIDE_PAGES } from "@/lib/guide-pages";
 import { directorySitemap } from "@/lib/directory";
 import { db } from "@/lib/db";
-import { tradeCities } from "@/lib/specialty";
-import { SPECIALTY_PAGES, specialtyPath } from "@/lib/specialty-trades";
 import { awardsSitemap } from "@/lib/awards";
-import { seoListingSitemap } from "@/lib/seo-listing";
-import { MIN_INDEXED } from "@/lib/seo-listing-core";
+import { loadSeo } from "@/lib/seo-directory";
+import { sitemapPaths } from "@/lib/seo-directory-core";
 
 export const revalidate = 3600;
 
@@ -47,18 +45,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/free-listing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     ...CONTRACTOR_CATEGORIES.map((c) => ({ url: `${SITE_URL}/contractors/${c.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
   ];
-  // Specialty trade pages ("flooring contractors", "waterproofing vendors"): a trade is listed once a company does it, and a city page only where a company does that trade there.
-  const trades = await tradeCities();
-  pages.push({ url: `${SITE_URL}/specialty-contractors`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
-  for (const p of SPECIALTY_PAGES) {
-    const where = trades.get(p.slug);
-    if (!where) continue;
-    pages.push({ url: `${SITE_URL}${specialtyPath(p)}`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
-    for (const c of where) pages.push({ url: `${SITE_URL}${specialtyPath(p, c.slug)}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
-  }
-  // Search-result pages made from the directory: each city, a type or trade inside a city, each state and each trade, only where enough companies are listed (the page itself says noindex below that).
-  pages.push({ url: `${SITE_URL}/contractors/in`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
-  for (const path of await seoListingSitemap(MIN_INDEXED)) pages.push({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "weekly", priority: path.split("/").length > 4 ? 0.6 : 0.7 });
+  // The directory's search-engine pages (states, cities, trades and their combinations): only pages with enough listed companies (seo-directory-core.ts).
+  pages.push({ url: `${SITE_URL}/specialty-contractors`, lastModified: now, changeFrequency: "weekly", priority: 0.5 });
+  pages.push({ url: `${SITE_URL}/contractors/trade`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
+  for (const path of sitemapPaths((await loadSeo()).pages)) pages.push({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "weekly", priority: path.split("/").length > 4 ? 0.6 : 0.7 });
   // Tender award results: the list and each published award.
   pages.push({ url: `${SITE_URL}/award-results`, lastModified: now, changeFrequency: "daily", priority: 0.7 });
   for (const a of await awardsSitemap()) pages.push({ url: `${SITE_URL}/award-results/${a.slug}`, lastModified: a.updatedAt, changeFrequency: "monthly", priority: 0.5 });

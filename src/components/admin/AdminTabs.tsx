@@ -15,6 +15,7 @@ const TABS = [
   { href: "/admin/profiles", label: "Profile completion" },
   { href: "/admin/verification", label: "Company verification" },
   { href: "/admin/contact-verification", label: "Contact verification" },
+  { href: "/admin/seo", label: "SEO pages" },
   { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/tender-connect-users", label: "Tender Connect users" },
 ];

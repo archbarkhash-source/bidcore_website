@@ -15,6 +15,7 @@ import TenderConnectAction from "@/components/TenderConnectAction";
 import ShareTender from "@/components/ShareTender";
 import KeywordLinks from "@/components/KeywordLinks";
 import { getDirectoryBusiness, getDirectoryCompany, getDirectoryProducts, getDirectoryProjects, relatedKeywords } from "@/lib/directory";
+import { pagesOfCompany } from "@/lib/seo-directory";
 import { imageUrl, rateText } from "@/lib/company-profile-core";
 import { typeLabel } from "@/lib/directory-core";
 import { companyJsonLd, seoOf } from "@/lib/company-seo";
@@ -40,6 +41,8 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
   const kind = typeLabel(c.type);
   const listedIn = unique([c.type, ...c.keywords, ...c.trades]);
   const related = unique(c.type && c.city ? await relatedKeywords(slug, c.type, c.city) : [], listedIn);
+  // the directory pages this company belongs on (its city, its state, its trades), so every profile links into them
+  const places = preview ? [] : await pagesOfCompany(c).catch(() => []);
   const search = (params: Record<string, string>) => `/contractors?${new URLSearchParams(params)}`;
   const where = [c.city, c.state].filter(Boolean).join(", ");
   // every company page has the same tabs, so a visitor always finds the same places; a part the company has not filled in says so
@@ -326,6 +329,22 @@ export default async function CompanyPageView({ slug, preview = false, banner }:
         </aside>
       </div>
 
+      {places.length > 0 && (
+        <section className="mt-8" aria-labelledby="similar">
+          <h2 id="similar" className="text-lg font-semibold text-slate-900">
+            Find similar companies
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {places.map((x) => (
+              <li key={x.href}>
+                <Link href={x.href} className="inline-block rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm text-slate-700 hover:border-brand-navy hover:text-brand-navy">
+                  {x.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <KeywordLinks title="Also listed in" keywords={listedIn} city={c.city} />
       <KeywordLinks title="Related searches" keywords={related} city={c.city} />
     </div>

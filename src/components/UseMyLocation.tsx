@@ -5,7 +5,7 @@ import { LocateFixed } from "lucide-react";
 import { nearestCity } from "@/lib/pincode-core";
 
 // "Use my current location" for the directory's Location box: asks the browser for the device's position once, finds the nearest city the directory knows, fills the box with it
-// (and a 25 km radius when none is chosen) and searches. The position is used in the browser only: it is not sent anywhere, saved or kept.
+// and searches. A radius is never added for the visitor: it applies only when they choose one in the Radius box. The position is used in the browser only: it is not sent anywhere, saved or kept.
 export default function UseMyLocation() {
   const [state, setState] = useState<"idle" | "locating">("idle");
   const [note, setNote] = useState("");
@@ -28,9 +28,7 @@ export default function UseMyLocation() {
           return;
         }
         const city = form.elements.namedItem("city") as HTMLInputElement | null;
-        const radius = form.elements.namedItem("radius") as HTMLSelectElement | null;
         if (city) city.value = near.city;
-        if (radius && !radius.value) radius.value = "25";
         form.requestSubmit();
       },
       (err) => {

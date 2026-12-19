@@ -5,6 +5,7 @@ import { DIRECTORY_SCHEMA_SQL } from "@/lib/directory-schema";
 import { ensureSchema } from "@/lib/schema-version";
 import { COUNTRIES } from "@/lib/roles";
 import { PIN_SQL, citiesWithin, cleanRadius, pincodeSearch } from "@/lib/pincode-core";
+import { WORD_ALTERNATIVES, facetInQuery, facetSql, normTerm } from "@/lib/seo-facets";
 import { maskGstin, maskUdyam, type BusinessDetails } from "@/lib/company-profile-core";
 
 // The Bidcore contractor directory lives in this site's own Postgres (Neon) database, in `directory_companies`, and is read straight from the pages on Vercel:
@@ -96,7 +97,7 @@ const toPublic = (r: Row): DirectoryCompany => {
 };
 
 const extra = (column: string) => `(SELECT e.${column} FROM company_extras e WHERE e.company_key = directory_companies.key) AS ${column}`;
-const COLUMNS = `id, slug, name, type, city, state, trades, website, email, phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("cover_extra_ids")}, ${extra("summary")}`;
+const COLUMNS = `id, slug, name, type, city, state, trades, website, (CASE WHEN hide_email THEN NULL ELSE email END) AS email, (CASE WHEN hide_phone THEN NULL ELSE phone END) AS phone, address, contact_name, designation, verified_on, (email IS NOT NULL OR key LIKE 'member:%') AS can_enquire, (admin_verified_at IS NOT NULL) AS verified, EXISTS (SELECT 1 FROM tc_account_company t WHERE t.company_key = directory_companies.key) AS tc_user, ${PIN_SQL} AS pincode, ${extra("keywords")}, ${extra("radius_km")}, ${extra("logo_id")}, ${extra("cover_id")}, ${extra("cover_extra_ids")}, ${extra("summary")}`;
 
 /** The company types a place search falls back on (see searchClause): the ones that carry out or run construction work. */
 const SCOPE_TYPES = ["general contractor", "epc contractor", "works subcontractor", "subcontractor", "design-build contractor"];
@@ -113,6 +114,9 @@ function searchClause(f: Filters, skip?: keyof Filters) {
   };
   // Every word typed must be found in the name, the type, the region, a trade, a search keyword or the name of a product or service.
   const words = (f.q ?? "").trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 8);
+  // A phrase that names a trade in other words ("fitout", "pre-engineered building", "RCC contractor") also finds the companies of that trade, however they wrote it, and ranks them first.
+  const named = words.length > 1 || (words[0] && words[0].length > 1) ? facetInQuery(words.join(" ")) : null;
+  const tradeFound = named ? facetSql(named.facet, params) : null;
   // A single letter alone is "companies whose name starts with it": "R" finds Rahangdale ..., not every name, city or trade with an r in it.
   if (words.length === 1 && /^\p{L}$/u.test(words[0])) {
     params.push(`${words[0]}%`);
@@ -130,8 +134,14 @@ function searchClause(f: Filters, skip?: keyof Filters) {
       params.push(`%${partner}%`);
       typeMatch += ` OR type ILIKE $${params.length}`;
     }
-    const core = `name ILIKE ${n} OR city ILIKE ${n} OR state ILIKE ${n} OR array_to_string(trades, ' ') ILIKE ${n}
-        OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${n})`;
+    const coreOf = (p: string) => `name ILIKE ${p} OR city ILIKE ${p} OR state ILIKE ${p} OR array_to_string(trades, ' ') ILIKE ${p}
+        OR EXISTS (SELECT 1 FROM company_extras e WHERE e.company_key = directory_companies.key AND array_to_string(e.keywords, ' ') ILIKE ${p})`;
+    // another name for the same place or word (Bangalore = Bengaluru, Madras = Chennai) finds the same companies
+    let core = coreOf(n);
+    for (const alt of WORD_ALTERNATIVES[normTerm(word)] ?? []) {
+      params.push(`%${alt}%`);
+      core += ` OR ${coreOf(`$${params.length}`)}`;
+    }
     strong.push(`(${core})`);
     weak.push(
       `(${core} OR ${typeMatch}
@@ -164,7 +174,12 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     placed = true;
   } else if (f.city?.trim() && skip !== "city") {
     params.push(`%${f.city.trim().slice(0, 60)}%`);
-    where.push(near.length ? `(city ILIKE $${params.length} OR ${nearSql()})` : `city ILIKE $${params.length}`);
+    let cityTest = `city ILIKE $${params.length}`;
+    for (const alt of WORD_ALTERNATIVES[normTerm(f.city)] ?? []) {
+      params.push(`%${alt}%`);
+      cityTest += ` OR city ILIKE $${params.length}`; // Bangalore also finds the companies that wrote Bengaluru
+    }
+    where.push(near.length ? `(${cityTest} OR ${nearSql()})` : `(${cityTest})`);
     placed = true;
   }
   if (f.cityIs?.trim()) add("LOWER(city) = LOWER(?)", f.cityIs.trim().slice(0, 80)); // exactly this city (the SEO place pages: "Delhi" must not also bring "New Delhi")
@@ -194,8 +209,9 @@ function searchClause(f: Filters, skip?: keyof Filters) {
     const anyWord = weak.join(" OR ");
     params.push(SCOPE_TYPES);
     const scope = `LOWER(type) = ANY($${params.length}::text[])`;
-    where.push(placed ? `((${anyWord}) OR ${scope})` : `(${anyWord})`);
-    tier = `(CASE WHEN ${strong.join(" AND ")} THEN 1 WHEN ${anyWord} THEN 2 ELSE 3 END)`;
+    const either = tradeFound ? `(${anyWord}) OR (${tradeFound})` : anyWord;
+    where.push(placed ? `((${either}) OR ${scope})` : `(${either})`);
+    tier = `(CASE WHEN ${tradeFound ? `(${tradeFound}) OR ` : ""}${strong.join(" AND ")} THEN 1 WHEN ${either} THEN 2 ELSE 3 END)`;
     order = `${tier}, ${order}`;
   }
   return { clause: where.join(" AND "), params, order, tier };
@@ -220,6 +236,20 @@ export async function listDirectory(f: Filters & { page?: number; page_size?: nu
     return { ok: true, data: { items, total, page, page_size: size, pages: Math.max(1, Math.ceil(total / size)) } };
   } catch {
     return { ok: false, status: 0 }; // table not created yet, or the database is unreachable: the page shows its "temporarily unavailable" text
+  }
+}
+
+/** The same page of cards as listDirectory, for a clause the caller built (the search-engine pages). The caller keeps `clause` to listed companies and passes every value as a parameter. */
+export async function listByClause(clause: string, params: unknown[], order: string, page: number, size: number): Promise<{ ok: true; data: DirectoryPage } | { ok: false; status: number }> {
+  const p = Math.max(1, page);
+  const sz = Math.min(60, Math.max(1, size));
+  try {
+    await ensureTables();
+    const total = Number((await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT COUNT(*) AS n FROM directory_companies WHERE ${clause}`, ...params))[0]?.n ?? 0);
+    const rows = await db.$queryRawUnsafe<Row[]>(`SELECT ${COLUMNS}, NULL::int AS match_tier FROM directory_companies WHERE ${clause} ORDER BY ${order} LIMIT ${sz} OFFSET ${(p - 1) * sz}`, ...params);
+    return { ok: true, data: { items: rows.map(toPublic), total, page: p, page_size: sz, pages: Math.max(1, Math.ceil(total / sz)) } };
+  } catch {
+    return { ok: false, status: 0 };
   }
 }
 

@@ -24,6 +24,9 @@ export const DIRECTORY_SCHEMA_SQL: string[] = [
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS contact_name TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS designation TEXT`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS tender_hidden BOOLEAN NOT NULL DEFAULT FALSE`,
+  // The admin's switches that keep a company's contact e-mail or phone off the directory pages (the contact stays on file; enquiries are still delivered to the e-mail).
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS hide_email BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS hide_phone BOOLEAN NOT NULL DEFAULT FALSE`,
   // The Verified badge: set only by the website admin after checking the company (admin-companies.ts). A company is verified while admin_verified_at is set.
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_at TIMESTAMPTZ`,
   `ALTER TABLE directory_companies ADD COLUMN IF NOT EXISTS admin_verified_note TEXT`,

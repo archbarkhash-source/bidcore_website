@@ -2,20 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { breadcrumbLd } from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/bidcore-api";
-import { tradeCities } from "@/lib/specialty";
-import { GROUP_ORDER, SPECIALTY_PAGES, contractorsOf, specialtyPath } from "@/lib/specialty-trades";
+import { facetForSpecialty } from "@/lib/seo-facets";
+import { loadIndex } from "@/lib/seo-directory";
+import { facetPath } from "@/lib/seo-directory-core";
+import { GROUP_ORDER, SPECIALTY_PAGES, contractorsOf } from "@/lib/specialty-trades";
 
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Specialty Contractors in India: Flooring, Waterproofing, MEP, Interiors | Bidcore",
+  title: "Specialty Contractors by Trade in India | Bidcore",
   description:
     "Find specialty contractors and vendors in India by trade: flooring, waterproofing, epoxy, tiling, painting, false ceiling, MEP, electrical, plumbing, HVAC, fire fighting, interiors, facade and more.",
   alternates: { canonical: "/specialty-contractors" },
 };
 
 export default async function SpecialtyContractorsPage() {
-  const cities = await tradeCities();
+  const idx = await loadIndex();
+  // each trade's page is the directory page of the trade (/contractors/trade/...), its cities the busiest city pages of that trade
+  const where = (slug: string) => {
+    const f = facetForSpecialty(slug);
+    if (!f || !(idx.national.byFacet.get(f.slug) ?? 0)) return null;
+    const cities = [...idx.states.values()]
+      .flatMap((st) => [...st.cities.values()].map((c) => ({ c, st, n: c.counts.byFacet.get(f.slug) ?? 0 })))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || a.c.name.localeCompare(b.c.name))
+      .slice(0, 3)
+      .map((x) => ({ slug: x.c.slug, name: x.c.name, href: `/contractors/${x.st.slug}/${x.c.slug}/${f.slug}` }));
+    return { href: facetPath(f), cities };
+  };
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:max-w-6xl">
       <JsonLd
@@ -28,7 +42,7 @@ export default async function SpecialtyContractorsPage() {
             "@context": "https://schema.org",
             "@type": "ItemList",
             name: "Specialty contractors by trade",
-            itemListElement: SPECIALTY_PAGES.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}${specialtyPath(p)}`, name: contractorsOf(p) })),
+            itemListElement: SPECIALTY_PAGES.flatMap((p) => { const w = where(p.slug); return w ? [{ p, w }] : []; }).map(({ p, w }, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}${w.href}`, name: contractorsOf(p) })),
           },
         ]}
       />
@@ -46,12 +60,12 @@ export default async function SpecialtyContractorsPage() {
             </h2>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {pages.map((p) => {
-                const where = cities.get(p.slug) ?? [];
+                const w = where(p.slug);
                 return (
                   <li key={p.slug} className="rounded-lg border border-slate-200 bg-white p-4">
                     <h3 className="font-semibold text-brand-navy">
-                      {where.length > 0 ? ( // a trade nobody has listed has a page that is kept out of search results: it is not linked, so search engines do not crawl a page they cannot use
-                        <Link href={specialtyPath(p)} className="hover:underline">
+                      {w ? ( // a trade nobody has listed has no page: it is not linked
+                        <Link href={w.href} className="hover:underline">
                           {contractorsOf(p)}
                         </Link>
                       ) : (
@@ -59,13 +73,13 @@ export default async function SpecialtyContractorsPage() {
                       )}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600">{p.what.charAt(0).toUpperCase() + p.what.slice(1)}.</p>
-                    {where.length > 0 && (
+                    {w && w.cities.length > 0 && (
                       <p className="mt-2 text-xs text-slate-500">
-                        {where.slice(0, 3).map((c, i) => (
+                        {w.cities.map((c, i) => (
                           <span key={c.slug}>
                             {i > 0 && " · "}
-                            <Link href={specialtyPath(p, c.slug)} className="hover:text-brand-accent hover:underline">
-                              {c.city}
+                            <Link href={c.href} className="hover:text-brand-accent hover:underline">
+                              {c.name}
                             </Link>
                           </span>
                         ))}
