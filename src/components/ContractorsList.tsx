@@ -216,13 +216,16 @@ export default async function ContractorsList({
             </div>
           ) : (
             <>
-              <p className="text-sm text-slate-500">
-                {res.data.total} {res.data.total === 1 ? "company" : "companies"}
-                {f.types.length > 0 && ` · ${f.types.map(typeLabel).join(" or ")}`}
-                {f.trades.length > 0 && ` · ${f.trades.join(" or ")}`}
-                {centre && km && ` within ${km} km of ${centre.city.replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`}
-                {pin && ` in or near PIN ${pin.pin}${pin.city ? ` (${pin.city})` : ""}`}
-              </p>
+              {/* the size of the whole directory is the admin's number (Acquisition dashboard), not a visitor's: the count shows only for a search or filter, where it answers "how many match" */}
+              {(f.types.length > 0 || f.trades.length > 0 || f.q || f.city || f.state || km || pin) && (
+                <p className="text-sm text-slate-500">
+                  {res.data.total} {res.data.total === 1 ? "company" : "companies"}
+                  {f.types.length > 0 && ` · ${f.types.map(typeLabel).join(" or ")}`}
+                  {f.trades.length > 0 && ` · ${f.trades.join(" or ")}`}
+                  {centre && km && ` within ${km} km of ${centre.city.replace(/(^|\s)\S/g, (m) => m.toUpperCase())}`}
+                  {pin && ` in or near PIN ${pin.pin}${pin.city ? ` (${pin.city})` : ""}`}
+                </p>
+              )}
               {km && f.city && (
                 <p className="mt-1 text-xs text-slate-400">
                   {centre ? "Distance is measured between city centres, not from the exact address." : `The distance of ${f.city} is not known here, so only companies in ${f.city} are shown.`}

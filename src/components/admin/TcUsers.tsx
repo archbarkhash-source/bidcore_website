@@ -40,7 +40,29 @@ const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "never");
 
+// The first row of the screen: the numbers over every Tender Connect user, whatever is searched or filtered below.
+function tiles(users: User[], now: number) {
+  const month = 30 * 24 * 60 * 60 * 1000;
+  const within = (iso: string | null) => !!iso && now - new Date(iso).getTime() < month;
+  const licensed = users.filter((u) => u.programs.some((p) => !p.trial)).length;
+  const trial = users.filter((u) => u.programs.length > 0 && u.programs.every((p) => p.trial)).length;
+  const web = users.filter((u) => u.programs.length === 0).length;
+  const linked = users.filter((u) => u.companies.length > 0).length;
+  return [
+    { label: "Tender Connect users", value: users.length, sub: `${users.filter((u) => within(u.since)).length} joined in the last 30 days` },
+    { label: "Web only", value: web, sub: "no program on a computer" },
+    { label: "Licensed", value: licensed, sub: "a paid licence on a computer" },
+    { label: "Free trial", value: trial, sub: "trial licences only" },
+    { label: "Linked to a company profile", value: linked, sub: `${users.length - linked} not linked yet` },
+    { label: "Active in the last 30 days", value: users.filter((u) => within(u.lastSeen)).length, sub: `of ${users.length} users` },
+    { label: "Tenders created", value: users.reduce((n, u) => n + u.tenders, 0), sub: `${users.filter((u) => u.tenders > 0).length} users have created one` },
+    { label: "Members behind these accounts", value: users.reduce((n, u) => n + u.members.length, 0), sub: "people who signed in" },
+  ];
+}
+
 export default function TcUsers() {
+  const [all, setAll] = useState<User[] | null>(null);
+  const [now] = useState(() => Date.now());
   const [list, setList] = useState<{ users: User[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
@@ -63,6 +85,17 @@ export default function TcUsers() {
         .catch(() => setFailed(true)),
     [],
   );
+  const loadAll = useCallback(
+    () =>
+      fetch("/api/admin/tc-users?q=&show=all", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ users: User[] }>) : Promise.reject()))
+        .then((j) => setAll(j.users))
+        .catch(() => undefined),
+    [],
+  );
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
   useEffect(() => {
     const t = setTimeout(() => void load(search, show), 300);
     return () => clearTimeout(t);
@@ -90,7 +123,7 @@ export default function TcUsers() {
       if (!r.ok) throw new Error(j.error ?? "The change could not be saved.");
       setMsg({ ok: true, text: action === "link" ? "Linked. The company now shows the Tender Connect user badge." : "Link removed." });
       setLinking(null);
-      await load(search, show);
+      await Promise.all([load(search, show), loadAll()]);
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "The change could not be saved." });
     } finally {
@@ -100,6 +133,17 @@ export default function TcUsers() {
 
   return (
     <div className="mt-4">
+      {all && (
+        <section aria-label="Tender Connect users at a glance" className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {tiles(all, now).map((t) => (
+            <div key={t.label} className="rounded-lg border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">{t.label}</p>
+              <p className="mt-1 text-2xl font-semibold text-slate-900">{t.value}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{t.sub}</p>
+            </div>
+          ))}
+        </section>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[14rem] flex-1 text-sm font-medium text-slate-700">
           Search

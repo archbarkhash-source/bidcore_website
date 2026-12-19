@@ -5,6 +5,7 @@ import { ADMIN_COOKIE, ADMIN_SESSION_SECONDS, LOGIN_FAILS_IN_ALL, LOGIN_FAILS_PE
 import { sameOrigin } from "@/lib/admin-tenders-core";
 import { adminConfigured, ipHashOf } from "@/lib/admin-auth";
 import { loginThrottled, recordLogin } from "@/lib/admin-tenders";
+import { currentPasswordHash } from "@/lib/admin-reset";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   const ip = ipHashOf(req.headers);
   try {
     if (await loginThrottled(ip, LOGIN_FAILS_PER_IP, LOGIN_FAILS_IN_ALL, LOGIN_WINDOW_MINUTES)) return json(429, { error: `Too many wrong attempts. Try again in ${LOGIN_WINDOW_MINUTES} minutes.` });
-    const ok = adminCredentialsOk(body.user_id, body.password, { ADMIN_USER_ID: process.env.ADMIN_USER_ID, ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH });
+    const ok = adminCredentialsOk(body.user_id, body.password, { ADMIN_USER_ID: process.env.ADMIN_USER_ID, ADMIN_PASSWORD_HASH: await currentPasswordHash() });
     await recordLogin(ip, ok);
     if (!ok) return json(401, { error: "Wrong user ID or password." });
   } catch {

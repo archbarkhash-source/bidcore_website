@@ -323,7 +323,8 @@ export default function Acquisition() {
 
       {r && (
         <>
-          <section aria-label="Key numbers" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-label="Key numbers" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Kpi label="Companies in the directory" value={r.totals.companies} sub={`${r.totals.verified} verified · listed on Find Contractors`} />
             <Kpi label={`New members, ${label}`} value={r.kpis.signups} sub={`${r.kpis.signupsTenderConnect} signed up for Tender Connect`} />
             <Kpi label={`Company profiles added, ${label}`} value={r.kpis.profiles} sub={`${r.kpis.profilesByMembers} by members, ${r.kpis.profiles - r.kpis.profilesByMembers} by Bidcore`} />
             <Kpi label={`Tender Connect accounts, ${label}`} value={r.kpis.tcAccounts} sub={`${r.kpis.tcTrial} free trial · ${r.kpis.tcLicensed} licensed · ${r.kpis.tcWeb} web only`} />

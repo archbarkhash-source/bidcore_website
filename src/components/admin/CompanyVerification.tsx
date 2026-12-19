@@ -5,6 +5,7 @@ import { BadgeCheck, ExternalLink } from "lucide-react";
 import AskToComplete from "@/components/admin/AskToComplete";
 import CompanyActions from "@/components/admin/CompanyActions";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
+import StandardMail from "@/components/admin/StandardMail";
 import { NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The admin's verification screen: companies waiting for a check (or already verified), with what is needed to check them, and the buttons that give or take away the Verified
@@ -109,6 +110,7 @@ export default function CompanyVerification({ initialQuery = "" }: { initialQuer
         {tab("", "All")}
       </div>
       <CompanyFilterBar value={filter} onChange={setFilter} />
+      <StandardMail kind="verification" />
       {msg && (
         <p role="status" className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
           {msg.text}
@@ -161,7 +163,7 @@ export default function CompanyVerification({ initialQuery = "" }: { initialQuer
                   <div className="sm:col-span-2">Address: {[c.address, c.pincode && `PIN ${c.pincode}`].filter(Boolean).join(", ") || "-"}</div>
                 </dl>
                 {c.verified && c.verified_note && <p className="mt-2 text-xs text-emerald-800">Checked: {c.verified_note}</p>}
-                <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} askedAt={c.askedAt} onSent={() => void load(filter, show)} />
+                <AskToComplete id={c.id} percent={c.completion} tips={c.tips} hasEmail={Boolean(c.email) || c.member} askedAt={c.askedAt} verification={!c.verified} onSent={() => void load(filter, show)} />
                 <div className="mt-3">
                   <CompanyActions c={c} showVerify={false} onChanged={() => void load(filter, show)} onMessage={(m) => setMsg(m)} />
                 </div>

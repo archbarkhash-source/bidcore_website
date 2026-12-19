@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Mail, MessageCircle } from "lucide-react";
 import { SHARE_GROUPS, SHARE_TARGETS, adminShare, shareMessage, sharePost, shareSignOff, SHARE_COMMENT } from "@/lib/acquisition-core";
 
 // The admin's outreach screen: the messages (WhatsApp, LinkedIn, e-mail) and links to share the free listing. Each channel gets a link of its own, so the Acquisition screen shows
-// which one brought the sign-ups. Nothing is sent from here and nothing is stored: the admin copies or opens each message.
+// which one brought the sign-ups. Nothing is sent from here: the admin copies or opens each message. A message the admin has changed can be saved as the standard for its category
+// (kept in the database, so it is the starting text next time and on any computer) and set back to the original wording.
+type Texts = Partial<Record<"whatsapp" | "linkedin" | "email" | "subject" | "post" | "comment", string>>;
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700";
 const tile = "flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50";
 
@@ -14,8 +16,12 @@ export default function Outreach({ site }: { site: string }) {
   const [phone, setPhone] = useState("");
   const [mailTo, setMailTo] = useState("");
   // The messages the admin has edited by hand. They are kept until the page changes, and then written again for the new page.
-  const [edits, setEdits] = useState<{ sig: string; v: Partial<Record<"whatsapp" | "linkedin" | "email" | "subject" | "post" | "comment", string>> }>({ sig: "", v: {} });
+  const [edits, setEdits] = useState<{ sig: string; v: Texts }>({ sig: "", v: {} });
   const [copied, setCopied] = useState("");
+  // The admin's own standard texts for the chosen category, kept by the server.
+  const [saved, setSaved] = useState<{ target: string; v: Texts }>({ target: "", v: {} });
+  const [keep, setKeep] = useState<{ ok: boolean; text: string } | null>(null);
+  const [keeping, setKeeping] = useState(false);
 
   const who = {}; // the messages are the same for everyone: a plain "Hi," and an outreach note, with no name or company
   const sig = target;
@@ -27,8 +33,45 @@ export default function Outreach({ site }: { site: string }) {
     post: sharePost(target),
     comment: SHARE_COMMENT,
   };
+  const own = saved.target === target ? saved.v : {};
+  const base = { ...written, ...own };
   const mine = edits.sig === sig ? edits.v : {};
-  const text = { ...written, ...mine };
+  const text = { ...base, ...mine };
+  const hasOwn = Object.keys(own).length > 0;
+  const differs = (Object.keys(written) as (keyof typeof written)[]).filter((k) => text[k] !== written[k]); // what is not the original wording
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/admin/mail?outreach=${encodeURIComponent(target)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j: { saved: Texts }) => {
+        if (live) setSaved({ target, v: j.saved });
+      })
+      .catch(() => {
+        if (live) setSaved({ target, v: {} });
+      });
+    return () => {
+      live = false;
+    };
+  }, [target]);
+  async function keepAs(action: "outreach_save" | "outreach_reset") {
+    setKeeping(true);
+    setKeep(null);
+    try {
+      const fields = Object.fromEntries(differs.map((k) => [k, text[k]]));
+      const r = await fetch("/api/admin/mail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, target, fields }) });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; saved?: Texts };
+      if (!r.ok) setKeep({ ok: false, text: j.error ?? "That did not work." });
+      else {
+        setSaved({ target, v: j.saved ?? {} });
+        setEdits({ sig: "", v: {} });
+        setKeep({ ok: true, text: action === "outreach_save" ? "Saved. This is now the starting text for this category." : "Back to the original wording." });
+      }
+    } catch {
+      setKeep({ ok: false, text: "That did not work. Check your connection and try again." });
+    } finally {
+      setKeeping(false);
+    }
+  }
   const edit = (k: keyof typeof written, v: string) => setEdits({ sig, v: { ...mine, [k]: v } });
   // The categories of outreach, as a drop-down with the chevron: each group holds the kinds of reader and the page the link opens. Used by the link selector and by the LinkedIn card.
   const targetOptions = SHARE_GROUPS.map((g) => (
@@ -72,6 +115,23 @@ export default function Outreach({ site }: { site: string }) {
             E-mail address (optional)
             <input className={input} type="email" value={mailTo} maxLength={120} placeholder="name@company.com" onChange={(e) => setMailTo(e.target.value)} />
           </label>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="mr-auto min-w-[14rem] text-xs text-slate-600">
+            {hasOwn ? "The messages below start from your own saved text for this category." : "The messages below use the original wording."} Change any message, then save it to use it as the standard for this category from now on.
+          </p>
+          <button type="button" className={tile + " !py-1.5 text-xs"} disabled={keeping || differs.length === 0} onClick={() => keepAs("outreach_save")} title={differs.length === 0 ? "Change a message first" : ""}>
+            {keeping ? "Saving..." : "Save as my standard for this category"}
+          </button>
+          <button type="button" className={tile + " !py-1.5 text-xs"} disabled={keeping || (!hasOwn && Object.keys(mine).length === 0)} onClick={() => keepAs("outreach_reset")}>
+            Go back to the original wording
+          </button>
+          {keep && (
+            <p role="status" className={`w-full text-xs font-medium ${keep.ok ? "text-emerald-700" : "text-red-700"}`}>
+              {keep.text}
+            </p>
+          )}
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-3">

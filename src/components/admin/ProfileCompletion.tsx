@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CompanyFilterBar from "@/components/admin/CompanyFilterBar";
 import CompanyActions from "@/components/admin/CompanyActions";
+import MailComposer from "@/components/admin/MailComposer";
+import StandardMail from "@/components/admin/StandardMail";
 import { COMPANY_SORTS, NO_FILTER, companyFilterQuery, type CompanyFilter } from "@/lib/admin-companies-core";
 
 // The admin's profile completion screen. Talks only to /api/admin/completion.
@@ -57,7 +59,7 @@ export default function ProfileCompletion() {
   const [out, setOut] = useState<Outcome | null>(null);
   const [emails, setEmails] = useState("");
   const [now] = useState(() => Date.now());
-  const [sending, setSending] = useState<number[]>([]); // companies being e-mailed right now
+  const [composing, setComposing] = useState<number | null>(null); // the company whose e-mail is open for editing
   const [rowOut, setRowOut] = useState<Record<number, { ok: boolean; text: string }>>({}); // the result, shown on the company's own row
 
   const load = useCallback(
@@ -96,10 +98,8 @@ export default function ProfileCompletion() {
   }
 
   async function ask(ids: number[]) {
-    setSending(ids);
     setRowOut((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !ids.includes(Number(k)))));
     const j = (await post({ action: "request", ids, note })) as { sent: { id: number }[]; skipped: { id: number; name: string; why: string }[] } | null;
-    setSending([]);
     if (!j) return;
     const now = new Date().toISOString();
     const result: Record<number, { ok: boolean; text: string }> = {};
@@ -121,7 +121,7 @@ export default function ProfileCompletion() {
   }
 
   const recent = (r: Row) => !!r.askedAt && now - new Date(r.askedAt).getTime() < 7 * 24 * 60 * 60 * 1000;
-  const askable = (r: Row) => r.hasEmail && r.percent < 100;
+  const askable = (r: Row) => r.hasEmail && r.percent < 100 && !recent(r); // for a group: a company asked in the last 7 days is left out. One e-mail at a time can be sent again whenever
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 25 ? p : [...p, id]));
 
   return (
@@ -164,8 +164,10 @@ export default function ProfileCompletion() {
         </label>
       </div>
 
+      <StandardMail kind="completion" />
+
       <label className="block text-sm font-medium text-slate-700">
-        Your message in the e-mail (optional)
+        Your message in the e-mail to the selected companies (optional)
         <textarea rows={2} maxLength={400} className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: Builders search by trade and city, so please add yours." />
       </label>
 
@@ -181,7 +183,7 @@ export default function ProfileCompletion() {
             Clear
           </button>
         )}
-        <span className="text-xs text-slate-500">Up to 25 at a time. A company is not asked again for 7 days.</span>
+        <span className="text-xs text-slate-500">Up to 25 at a time, using the standard text. A company is not asked again within 7 days in a group; to write to one company yourself, or to send again, use the button on its row.</span>
       </div>
 
       {out && (
@@ -250,12 +252,13 @@ export default function ProfileCompletion() {
             <div className="flex flex-col items-end gap-1">
               <button
                 type="button"
-                className={recent(r) ? "rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800" : btn}
-                disabled={busy || !askable(r) || recent(r)}
-                title={!r.hasEmail ? "No e-mail address on file" : recent(r) ? "A company is not asked again for 7 days" : ""}
-                onClick={() => ask([r.id])}
+                className={r.askedAt ? "rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50" : btn}
+                disabled={busy || r.percent >= 100}
+                aria-expanded={composing === r.id}
+                title={r.percent >= 100 ? "This profile is complete" : !r.hasEmail ? "No e-mail address on file: you can type one in" : "Opens the e-mail so you can change the address and the text before sending"}
+                onClick={() => setComposing(composing === r.id ? null : r.id)}
               >
-                {sending.includes(r.id) ? "Sending..." : !r.hasEmail ? "No e-mail" : recent(r) ? `E-mail sent ${day(r.askedAt)}` : r.askedAt ? "E-mail again" : "E-mail to complete"}
+                {r.askedAt ? `Resend (sent ${day(r.askedAt)})` : "E-mail to complete"}
               </button>
               {rowOut[r.id] && (
                 <span role="status" className={`max-w-[14rem] text-right text-xs font-medium ${rowOut[r.id].ok ? "text-emerald-700" : "text-red-700"}`}>
@@ -263,6 +266,7 @@ export default function ProfileCompletion() {
                 </span>
               )}
             </div>
+            {composing === r.id && <MailComposer id={r.id} kind="completion" onClose={() => setComposing(null)} onSent={() => void load(filter, below, order)} />}
           </li>
         ))}
       </ul>

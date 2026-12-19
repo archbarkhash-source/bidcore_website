@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import MailHistory from "@/components/admin/MailHistory";
 
 // The buttons the admin has on every company profile, on every admin screen: View profile, Edit, Logo & products (green when both are done), Hide / Show, Delete, Verify and
 // Remove from tenders. On a member's own company the admin can view, edit, change its logo and products, verify it and keep it off tenders; hiding and deleting stay with the
@@ -43,6 +44,7 @@ export default function CompanyActions({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [verifying, setVerifying] = useState<string | null>(null); // the note, while the admin is giving the badge
   const [local, setLocal] = useState<{ ok: boolean; text: string } | null>(null);
+  const [history, setHistory] = useState(false);
 
   async function send(body: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
@@ -152,7 +154,11 @@ export default function CompanyActions({
         <button className={btn} disabled={busy} onClick={() => send({ action: c.tender_hidden ? "tender_on" : "tender_off" }, c.tender_hidden ? "Its contact shows on its tenders again." : "Its contact no longer shows on tenders.")}>
           {c.tender_hidden ? "Allow on tenders" : "Remove from tenders"}
         </button>
+        <button className={btn} aria-expanded={history} onClick={() => setHistory((v) => !v)} title="Every e-mail sent to this company and every outreach noted for it">
+          Outreach history
+        </button>
       </div>
+      {history && <MailHistory id={c.id} onClose={() => setHistory(false)} />}
       {local && (
         <p role="status" className={`text-xs ${local.ok ? "text-emerald-700" : "text-red-700"}`}>
           {local.text}

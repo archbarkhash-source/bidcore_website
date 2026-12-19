@@ -11,8 +11,10 @@ import { emailHash, optOutToken } from "@/lib/invite-hash";
 import { withSrc } from "@/lib/acquisition-core";
 import { completion, REQUESTS_PER_SEND, REQUEST_GAP_DAYS, type Completion, type Tip } from "@/lib/profile-completion-core";
 import { compareCompanies, matchesCompany, type CompanyFilter } from "@/lib/admin-companies-core";
+import { bodyToHtml, renderTemplate } from "@/lib/admin-mail-core";
+import { getTemplate, logMail } from "@/lib/admin-mail-store";
 
-const secret = () => process.env.SESSION_SECRET || "bidcore";
+export const secret = () => process.env.SESSION_SECRET || "bidcore";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS profile_requests (
@@ -22,12 +24,12 @@ const SCHEMA = [
    )`,
   `CREATE TABLE IF NOT EXISTS invite_optout (email_hash TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];
-async function ensure() {
+export async function ensure() {
   await ensureTables();
   await ensureSchema("admin_completion", SCHEMA);
 }
 
-interface Row {
+export interface Row {
   id: number;
   key: string;
   slug: string;
@@ -41,6 +43,9 @@ interface Row {
   address: string | null;
   website: string | null;
   contact_name: string | null;
+  designation: string | null;
+  gstin: string | null;
+  udyam: string | null;
   trades: string[] | null;
   listed: boolean;
   verified: boolean;
@@ -56,8 +61,8 @@ interface Row {
   times: number | null;
 }
 
-const SELECT = `
-  SELECT d.id, d.key, d.slug, d.name, d.type, d.tender_hidden, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.trades, d.listed,
+export const SELECT = `
+  SELECT d.id, d.key, d.slug, d.name, d.type, d.tender_hidden, d.city, d.state, d.pincode, d.phone, d.email, d.address, d.website, d.contact_name, d.designation, e.gstin, e.udyam, d.trades, d.listed,
          (d.admin_verified_at IS NOT NULL) AS verified, e.logo_id, e.cover_id, e.summary, e.keywords,
          (e.established IS NOT NULL OR COALESCE(e.employees, '') <> '' OR COALESCE(e.turnover, '') <> '' OR COALESCE(e.gstin, '') <> '' OR COALESCE(e.udyam, '') <> '') AS business,
          (SELECT COUNT(*) FROM company_products p WHERE p.company_key = d.key) AS products,
@@ -67,7 +72,7 @@ const SELECT = `
     LEFT JOIN users m ON d.key = 'member:' || m.id
     LEFT JOIN profile_requests r ON r.company_key = d.key`;
 
-const measure = (r: Row): Completion =>
+export const measure = (r: Row): Completion =>
   completion({
     logo: !!r.logo_id,
     cover: !!r.cover_id,
@@ -197,6 +202,7 @@ export async function requestCompletion(ids: number[], note: string, admin: stri
   const rows = await db.$queryRawUnsafe<Row[]>(`${SELECT} WHERE d.id = ANY($1::int[])`, list);
   const out: RequestResult = { sent: [], skipped: [] };
   const cleanedNote = cleanNote(note);
+  const template = await getTemplate("completion"); // the standard e-mail: the admin's saved text, else the built-in one
   for (const r of rows) {
     const skip = (why: string) => out.skipped.push({ id: r.id, name: r.name, why });
     const to = (r.member_email ?? r.email ?? "").trim().toLowerCase();
@@ -209,20 +215,15 @@ export async function requestCompletion(ids: number[], note: string, admin: stri
     const isMember = r.key.startsWith("member:");
     const link = withSrc(isMember ? `${site}/add-company` : inviteLink(site, null), "email", "admin");
     const stop = `${site}/invite-stop?e=${encodeURIComponent(to)}&t=${optOutToken(to, secret())}`;
-    const lines = c.tips.map((t) => `${t.tip} (+${t.gain}%)`);
-    const intro = isMember
-      ? `Your company profile on Bidcore is ${c.percent}% complete. Companies with a complete profile are found, trusted and invited to bid far more often.`
-      : `${r.name} is listed on Bidcore, the contractor network behind Tender Connect, and its profile is ${c.percent}% complete. Create your free account to claim and complete it, so builders and developers can find and invite you.`;
-    const text = `${intro}\n\nHow to improve your profile:\n${lines.map((l) => `- ${l}`).join("\n")}\n${cleanedNote ? `\n${cleanedNote}\n` : ""}\n${isMember ? "Complete your profile" : "Claim and complete your profile"}: ${link}\n\nNo more e-mails like this: ${stop}`;
+    const mail = renderTemplate(template, { company: r.name, percent: c.percent, missing: c.tips.map((t) => `${t.tip} (+${t.gain}%)`), link, note: cleanedNote });
     try {
       await sendMail({
         to,
-        subject: `Complete your Bidcore profile (${c.percent}% done)`,
-        text,
-        html: `<p>${esc(intro)}</p><p><strong>How to improve your profile</strong></p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${cleanedNote ? `<p>${esc(cleanedNote)}</p>` : ""}` +
-          `<p><a href="${esc(link)}" style="display:inline-block;background:#000;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">${isMember ? "Complete your profile" : "Claim and complete your profile"}</a></p>` +
-          `<p style="color:#64748b;font-size:12px"><a href="${esc(stop)}">I do not want e-mails like this</a></p>`,
+        subject: mail.subject,
+        text: `${mail.body}\n\nNo more e-mails like this: ${stop}`,
+        html: `${bodyToHtml(mail.body)}<p style="color:#64748b;font-size:12px"><a href="${esc(stop)}">I do not want e-mails like this</a></p>`,
       });
+      await logMail({ companyKey: r.key, companyId: r.id, kind: "completion", to, subject: mail.subject, body: mail.body, via: "bulk", by: admin });
       await db.$executeRawUnsafe(
         `INSERT INTO profile_requests (company_key) VALUES ($1) ON CONFLICT (company_key) DO UPDATE SET last_sent_at = now(), times = profile_requests.times + 1`,
         r.key,
